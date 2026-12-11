@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inn Keeper</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Lebegő 2D vendég-sávok (Tűréshatár + Kiszolgáltság + Gyengeség ikon) -->
+  <div id="guest-bars-layer"></div>
+
+  <!-- Világ-térhez rögzített 2D UI elemek (Bejárati hullámjelző, Tavern Master szobajelzők, Kingdom Rush körmenü) -->
+  <div id="world-ui-layer" class="hidden">
+    <!-- Kingdom Rush stílusú bejárati következő-hullám előrejelző ikon -->
+    <button id="entrance-wave-caller" class="entrance-wave-caller hidden" title="Következő hullám indítása">
+      <div class="ewc-pulse"></div>
+      <div class="ewc-circle">
+        <span id="ewc-icon" class="ewc-icon"></span>
+      </div>
+      <div id="ewc-label" class="ewc-label">1. hullám</div>
+      <div class="ewc-arrow"></div>
+    </button>
+
+    <!-- Tavern Master stílusú bővíthető szobák lebegő jelzőtáblái -->
+    <button id="room-badge-cellar" class="room-expand-badge hidden" data-room-skill="unlockCellar">
+      <div class="reb-icon" id="icon-lock-cellar"></div>
+      <div class="reb-text">
+        <strong>Pincehelyiség</strong>
+        <span class="reb-sub">+6 toronyhely • hosszabb út</span>
+        <span id="reb-cost-cellar" class="reb-cost">40 Hírnév</span>
+      </div>
+    </button>
+
+    <button id="room-badge-vip" class="room-expand-badge room-vip hidden" data-room-skill="unlockVip">
+      <div class="reb-icon" id="icon-lock-vip"></div>
+      <div class="reb-text">
+        <strong>VIP Különterem</strong>
+        <span class="reb-sub">+6 toronyhely • hosszabb út</span>
+        <span id="reb-cost-vip" class="reb-cost">55 Hírnév</span>
+      </div>
+    </button>
+
+    <!-- Kingdom Rush stílusú körmenü (Radial Menu) a kiválasztott torony körül -->
+    <div id="radial-menu" class="radial-menu hidden">
+      <div class="radial-ring"></div>
+      <div id="radial-title-pill" class="radial-title-pill">
+        <strong id="radial-name">Sörcsap-vető</strong>
+        <span id="radial-level">1. sz.</span>
+      </div>
+      <button id="btn-radial-upgrade" class="radial-btn radial-upgrade">
+        <span class="radial-btn-icon" id="icon-radial-up"></span>
+        <span id="radial-up-cost" class="radial-cost">45g</span>
+      </button>
+      <button id="btn-radial-sell" class="radial-btn radial-sell">
+        <span class="radial-btn-icon" id="icon-radial-sell"></span>
+        <span id="radial-sell-val" class="radial-cost">+35g</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Lebegő visszajelző feliratok (+Arany, Gyengeség!, Pajzs megtört!, stb.) -->
+  <div id="floating-text-layer"></div>
+
+  <!-- Interaktív Tutorial réteg (bekarikázás + popup kártya) -->
+  <div id="tutorial-layer" class="hidden">
+    <div id="tutorial-circle" class="tutorial-circle hidden">
+      <div class="tutorial-circle-pulse"></div>
+      <span id="tutorial-circle-tag" class="tutorial-circle-tag"></span>
+    </div>
+    <div id="tutorial-card" class="wood-panel tutorial-card">
+      <div class="tutorial-card-top">
+        <span id="tutorial-step-badge" class="tutorial-step-badge">1 / 5</span>
+        <button id="btn-tutorial-skip" class="tutorial-skip-btn">Kihagyás</button>
+      </div>
+      <h3 id="tutorial-title">Üdv a kocsmában!</h3>
+      <p id="tutorial-body"></p>
+      <div id="tutorial-actions" class="tutorial-actions hidden">
+        <button id="btn-tutorial-continue" class="iron-btn primary-btn">Értem, folytatás!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hullám értesítő szalag -->
+  <div id="wave-banner" class="hidden"></div>
+
+  <!-- Letisztult középkori fa-és-vas HUD -->
+  <div id="hud" class="hidden">
+    <!-- Felső sáv -->
+    <header id="top-bar" class="wood-panel">
+      <div class="stat-group">
+        <div class="stat-pill stat-hp" title="Kocsma Élete — Ha egy józan vendég eléri a Söntéspultot, csökken.">
+          <span class="stat-icon" id="icon-hp"></span>
+          <div class="stat-text">
+            <span class="stat-label">Kocsma Élete</span>
+            <strong id="hud-hp">20 / 20</strong>
+          </div>
+        </div>
+        <div class="stat-pill stat-gold" title="Arany — Menet közbeni fizetőeszköz tornyokra és fejlesztésekre.">
+          <span class="stat-icon" id="icon-gold"></span>
+          <div class="stat-text">
+            <span class="stat-label">Arany</span>
+            <strong id="hud-gold">160 g</strong>
+          </div>
+        </div>
+        <div class="stat-pill stat-hirnev" title="Hírnév — Maradandó valuta a Képességfához.">
+          <span class="stat-icon" id="icon-hirnev"></span>
+          <div class="stat-text">
+            <span class="stat-label">Hírnév</span>
+            <strong id="hud-hirnev">0</strong>
+          </div>
+        </div>
+        <div class="stat-pill stat-wave" title="Aktuális vendéghullám">
+          <span class="stat-icon" id="icon-wave"></span>
+          <div class="stat-text">
+            <span class="stat-label">Hullám</span>
+            <strong id="hud-wave">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-right-actions">
+        <div id="wave-preview" class="wave-preview"></div>
+        <button id="btn-next-wave" class="iron-btn primary-btn">
+          Következő hullám (1)
+        </button>
+      </div>
+    </header>
+
+    <!-- Építési segédlet sáv -->
+    <div id="build-hint" class="hidden">
+      Kattints egy megvilágított padlólapra az építéshez • Jobb klikk / ESC: Mégse
+    </div>
+
+    <!-- Letisztult alsó vezérlősáv -->
+    <footer id="bottom-bar" class="wood-panel">
+      <div class="build-section">
+        <div class="section-caption">Italtornyok</div>
+        <div id="turret-cards" class="card-row"></div>
+      </div>
+
+      <div id="station-divider" class="bar-divider hidden"></div>
+
+      <div id="station-section" class="build-section hidden">
+        <div class="section-caption">Támogató állomások</div>
+        <div id="station-cards" class="card-row"></div>
+      </div>
+
+      <div class="bar-divider"></div>
+
+      <div class="abilities-section">
+        <div class="section-caption">Csapos képességek</div>
+        <div id="ability-buttons" class="ability-row"></div>
+      </div>
+
+      <div class="bar-divider"></div>
+
+      <div class="controls-section">
+        <div class="control-row">
+          <button id="btn-pause" class="iron-btn small-btn" title="Szünet (Szóköz)">Szünet</button>
+          <button id="btn-speed" class="iron-btn small-btn" title="Játéksebesség váltása">1×</button>
+          <button id="btn-mute" class="iron-btn small-btn" title="Hang ki/be">Hang</button>
+        </div>
+        <button id="btn-skill-tree" class="iron-btn hirnev-btn skill-tree-btn">
+          Képességfa
+          <span id="skill-notify-dot" class="notify-dot hidden"></span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Lebegő dinamikus tooltip -->
+  <div id="tooltip" class="hidden"></div>
+
+  <!-- Letisztult Főmenü átfedés az élő 3D kocsma felett -->
+  <div id="main-menu" class="modal-backdrop">
+    <div class="wood-panel menu-card">
+      <div class="emblem-badge">INN KEEPER</div>
+      <h1 class="game-title"><span>Inn Keeper</span></h1>
+      <p class="menu-subtitle">
+        Szolgáld ki a szomjas vendégeket, mielőtt józanul a Söntéspulthoz érnek!
+        Kezdj a Sörcsap-vetővel, gyűjts Hírnevet, és oldj fel új ágyúkat és termeket a Képességfán!
+      </p>
+
+      <div class="menu-stats-row">
+        <div class="menu-stat">
+          <span>Hírnév</span>
+          <strong id="menu-hirnev">0</strong>
+        </div>
+        <div class="menu-stat">
+          <span>Legjobb hullám</span>
+          <strong id="menu-best-wave">0</strong>
+        </div>
+        <div class="menu-stat">
+          <span>Kiszolgálva</span>
+          <strong id="menu-served">0</strong>
+        </div>
+      </div>
+
+      <div class="menu-actions">
+        <button id="btn-start-run" class="iron-btn primary-btn large-btn">Játék indítása</button>
+        <button id="btn-menu-skills" class="iron-btn hirnev-btn large-btn">Képességfa</button>
+      </div>
+
+      <div class="menu-secondary-row">
+        <button id="btn-replay-tutorial" class="text-link-btn">Útmutató újrajátszása</button>
+        <span>•</span>
+        <span class="controls-hint-inline">WASD / húzás: kamera • Görgő: zoom • 1-3: képességek</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Játék vége / Menet összefoglaló ablak -->
+  <div id="gameover-modal" class="modal-backdrop hidden">
+    <div class="wood-panel menu-card">
+      <div class="emblem-badge danger-badge">A KOCSMA BEZÁRT</div>
+      <h2 class="modal-title">Kifogytak a hordók!</h2>
+      <p class="menu-subtitle">A vendégek elérték a Söntéspultot, de a szerzett Hírnévből erősebben térhetsz vissza.</p>
+
+      <div class="menu-stats-row">
+        <div class="menu-stat">
+          <span>Elért hullám</span>
+          <strong id="go-wave">1</strong>
+        </div>
+        <div class="menu-stat">
+          <span>Kiszolgálva</span>
+          <strong id="go-served">0</strong>
+        </div>
+        <div class="menu-stat">
+          <span>Szerzett Hírnév</span>
+          <strong id="go-hirnev">+0</strong>
+        </div>
+      </div>
+
+      <div class="menu-actions">
+        <button id="btn-retry" class="iron-btn primary-btn large-btn">Új menet indítása</button>
+        <button id="btn-go-skills" class="iron-btn hirnev-btn large-btn">Képességfa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Letisztult, 3 oszlopos Képességfa modális ablak -->
+  <div id="skill-tree-modal" class="modal-backdrop hidden">
+    <div class="wood-panel skill-modal-card">
+      <div class="skill-modal-header">
+        <div>
+          <h2 class="modal-title">Képességfa</h2>
+          <p class="skill-subtitle">Oldj fel új ágyúkat, állomásokat, állandó erősítéseket és új termeket Hírnévért!</p>
+        </div>
+        <div class="skill-header-right">
+          <div class="stat-pill stat-hirnev">
+            <span class="stat-icon" id="icon-skill-hirnev"></span>
+            <div class="stat-text">
+              <span class="stat-label">Elérhető Hírnév</span>
+              <strong id="skill-hirnev-val">0</strong>
+            </div>
+          </div>
+          <button id="btn-close-skills" class="iron-btn small-btn">Bezárás</button>
+        </div>
+      </div>
+
+      <div class="skill-columns">
+        <div class="skill-col">
+          <div class="skill-col-title">Új ágyúk és állomások</div>
+          <div id="skill-col-unlocks" class="skill-list"></div>
+        </div>
+        <div class="skill-col">
+          <div class="skill-col-title">Erősítések és gazdaság</div>
+          <div id="skill-col-upgrades" class="skill-list"></div>
+        </div>
+        <div class="skill-col">
+          <div class="skill-col-title">Kocsma bővítése</div>
+          <div id="skill-col-rooms" class="skill-list"></div>
+        </div>
+      </div>
+
+      <div id="skill-detail-bar" class="skill-detail-bar">
+        Kattints bármelyik fejlesztésre a feloldáshoz vagy fejlesztéshez!
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

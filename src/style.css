@@ -1,0 +1,1548 @@
+/* Kocsmavédelem: Az Utolsó Hordó — Középkori fa-és-vas HUD stílus */
+:root {
+  --wood-dark: #28170d;
+  --wood-mid: #3e2414;
+  --wood-light: #5c361e;
+  --iron: #464a52;
+  --iron-dark: #25282e;
+  --brass: #d9a43d;
+  --brass-bright: #ffd368;
+  --parchment: #f4e6c8;
+  --parchment-dim: #c9b592;
+  --danger: #d94646;
+  --blue-shield: #58a6ff;
+  --amber-intox: #f5a623;
+  --hirnev-purple: #c084fc;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #140d09;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: var(--parchment);
+}
+
+#game-canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Középkori fa és kovácsoltvas panel alap */
+.wood-panel {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 210, 150, 0.03) 0px,
+      rgba(255, 210, 150, 0.03) 2px,
+      transparent 2px,
+      transparent 26px
+    ),
+    linear-gradient(180deg, #432716 0%, #2b180d 100%);
+  border: 2px solid #75502c;
+  box-shadow:
+    inset 0 0 0 2px rgba(20, 11, 6, 0.85),
+    inset 0 1px 0 rgba(255, 214, 140, 0.25),
+    0 8px 28px rgba(0, 0, 0, 0.65);
+  border-radius: 10px;
+}
+
+/* Kovácsoltvas gombok */
+.iron-btn {
+  background: linear-gradient(180deg, #565b66 0%, #31343b 100%);
+  border: 2px solid #8c6a38;
+  color: var(--parchment);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 7px;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 3px 8px rgba(0, 0, 0, 0.45);
+  transition: transform 0.1s ease, filter 0.15s ease, border-color 0.15s ease;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.iron-btn:hover:not(:disabled) {
+  filter: brightness(1.16);
+  border-color: var(--brass-bright);
+  transform: translateY(-1px);
+}
+
+.iron-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.iron-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.primary-btn {
+  background: linear-gradient(180deg, #c97f24 0%, #8c4b10 100%);
+  border-color: #f3c46b;
+  color: #fff9ec;
+}
+
+.hirnev-btn {
+  background: linear-gradient(180deg, #6e3b94 0%, #42205e 100%);
+  border-color: #c595f5;
+  color: #f9f0ff;
+}
+
+.upgrade-btn {
+  background: linear-gradient(180deg, #327a44 0%, #1d4e29 100%);
+  border-color: #7ee096;
+}
+
+.sell-btn {
+  background: linear-gradient(180deg, #8c2e2e 0%, #571818 100%);
+  border-color: #e88080;
+}
+
+.small-btn {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.large-btn {
+  padding: 12px 24px;
+  font-size: 15px;
+}
+
+.iron-btn.active-toggle {
+  border-color: var(--brass-bright);
+  background: linear-gradient(180deg, #a6691e 0%, #6b3f0e 100%);
+}
+
+/* HUD konténer */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+#hud > * {
+  pointer-events: auto;
+}
+
+/* Felső sáv */
+#top-bar {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stat-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stat-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(18, 10, 6, 0.65);
+  border: 1px solid rgba(217, 164, 61, 0.4);
+  border-radius: 8px;
+  padding: 5px 11px;
+}
+
+.stat-icon {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.stat-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--parchment-dim);
+}
+
+.stat-text strong {
+  font-size: 15px;
+  color: var(--parchment);
+}
+
+.stat-hp strong { color: #ff8080; }
+.stat-gold strong { color: #ffd75e; }
+.stat-hirnev strong { color: #d8a8ff; }
+
+.top-right-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wave-preview {
+  font-size: 12px;
+  color: var(--parchment-dim);
+  background: rgba(18, 10, 6, 0.55);
+  border: 1px solid rgba(217, 164, 61, 0.25);
+  padding: 5px 10px;
+  border-radius: 7px;
+  max-width: 340px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Hullám értesítő szalag */
+#wave-banner {
+  position: fixed;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  padding: 10px 24px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.4px;
+  background: linear-gradient(180deg, rgba(66, 36, 18, 0.96), rgba(32, 16, 8, 0.96));
+  border: 2px solid var(--brass);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
+  color: #fff3d1;
+  pointer-events: none;
+  animation: bannerPop 0.28s ease-out;
+}
+
+#wave-banner.boss {
+  border-color: #ff5757;
+  background: linear-gradient(180deg, rgba(110, 22, 22, 0.97), rgba(48, 10, 10, 0.97));
+  color: #ffe08a;
+}
+
+#wave-banner.gold {
+  border-color: #ffd75e;
+  color: #ffe999;
+}
+
+@keyframes bannerPop {
+  from { opacity: 0; transform: translate(-50%, -12px) scale(0.95); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+/* Építési segédlet */
+#build-hint {
+  position: absolute;
+  bottom: 118px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(24, 14, 8, 0.9);
+  border: 1px solid var(--brass);
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #ffe7a8;
+  pointer-events: none;
+}
+
+/* Kijelölt torony panel (Fejlesztés / Eladás) */
+#inspector-panel {
+  position: absolute;
+  right: 14px;
+  top: 78px;
+  width: 268px;
+  padding: 12px 14px;
+}
+
+.inspector-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+
+.inspector-header h3 {
+  font-size: 16px;
+  color: var(--brass-bright);
+}
+
+.level-badge {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(217, 164, 61, 0.2);
+  border: 1px solid var(--brass);
+  border-radius: 5px;
+  padding: 1px 6px;
+  color: #ffe5a3;
+}
+
+.icon-close {
+  background: transparent;
+  border: none;
+  color: var(--parchment-dim);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.icon-close:hover { color: #fff; }
+
+.insp-desc {
+  font-size: 12px;
+  color: var(--parchment-dim);
+  line-height: 1.38;
+  margin-bottom: 10px;
+}
+
+.insp-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 12px;
+  background: rgba(16, 9, 5, 0.55);
+  border-radius: 7px;
+  padding: 8px;
+  font-size: 12px;
+}
+
+.insp-stat-item span {
+  display: block;
+  font-size: 10px;
+  color: var(--parchment-dim);
+}
+.insp-stat-item strong {
+  color: #fff2d6;
+}
+
+.insp-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Alsó vezérlősáv */
+#bottom-bar {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  overflow-x: auto;
+}
+
+.unlock-more-chip {
+  height: 68px;
+  padding: 6px 10px;
+  background: rgba(94, 52, 134, 0.25);
+  border: 1.5px dashed rgba(197, 149, 245, 0.65);
+  border-radius: 8px;
+  color: #e9d2ff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  max-width: 96px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.unlock-more-chip:hover {
+  background: rgba(110, 59, 148, 0.45);
+  border-color: #e9d2ff;
+}
+
+.unlock-more-chip span {
+  font-size: 10px;
+  color: #c9b592;
+  font-weight: 600;
+}
+
+.skill-tree-btn {
+  position: relative;
+}
+
+.notify-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ffd75e;
+  border: 2px solid #2b180d;
+  box-shadow: 0 0 8px #ffd75e;
+  animation: dotPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes dotPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.25); }
+}
+
+.section-caption {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--parchment-dim);
+  margin-bottom: 5px;
+}
+
+.bar-divider {
+  width: 2px;
+  height: 70px;
+  background: linear-gradient(180deg, transparent, rgba(217, 164, 61, 0.45), transparent);
+  flex-shrink: 0;
+}
+
+.card-row,
+.ability-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* Építési kártyák */
+.build-card {
+  position: relative;
+  width: 84px;
+  padding: 6px 5px 5px;
+  background: linear-gradient(180deg, #3c2313 0%, #22130a 100%);
+  border: 2px solid #6b4928;
+  border-radius: 8px;
+  color: var(--parchment);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.build-card:hover {
+  border-color: var(--brass);
+  transform: translateY(-2px);
+}
+
+.build-card.selected {
+  border-color: #79f298;
+  box-shadow: 0 0 12px rgba(121, 242, 152, 0.55);
+  background: linear-gradient(180deg, #4b3118 0%, #2c1b0d 100%);
+}
+
+.build-card.cant-afford {
+  opacity: 0.56;
+}
+
+.build-card .card-svg {
+  width: 32px;
+  height: 32px;
+}
+
+.build-card .card-name {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 76px;
+}
+
+.build-card .card-cost {
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffd75e;
+}
+
+/* Aktív képesség gombok (radiális cooldownnal) */
+.ability-btn {
+  position: relative;
+  width: 86px;
+  height: 68px;
+  padding: 5px;
+  background: linear-gradient(180deg, #4d2e18 0%, #261409 100%);
+  border: 2px solid var(--brass);
+  border-radius: 9px;
+  color: var(--parchment);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  overflow: hidden;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.ability-btn:hover:not(:disabled) {
+  filter: brightness(1.16);
+  transform: translateY(-2px);
+}
+
+.ability-btn:disabled {
+  cursor: not-allowed;
+  border-color: #55422e;
+}
+
+.ability-btn .ab-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.ability-btn .ab-name {
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.05;
+}
+
+.ability-btn .ab-hotkey {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-size: 9px;
+  font-weight: 800;
+  color: #ffe399;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.ability-cd-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(12, 8, 5, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+  pointer-events: none;
+}
+
+.ability-cd-ring {
+  position: absolute;
+  inset: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  transform: rotate(-90deg);
+}
+
+.controls-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 146px;
+}
+
+.control-row {
+  display: flex;
+  gap: 5px;
+}
+.control-row .iron-btn {
+  flex: 1;
+}
+
+/* Lebegő 2D vendég-sávok (Tűréshatár + Kiszolgáltság + Gyengeség) */
+#guest-bars-layer,
+#floating-text-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  overflow: hidden;
+  contain: layout style size;
+}
+
+.guest-bar-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  will-change: transform;
+  contain: layout style;
+}
+
+.guest-top-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.weakness-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(24, 15, 10, 0.88);
+  border: 1.5px solid #968775;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 900;
+  color: #d6cbb8;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+/* PlateUp!-szerű tiszta fehér buborék a felfedett italgyengeséghez */
+.plateup-bubble {
+  position: relative;
+  width: 34px;
+  height: 32px;
+  border-radius: 11px;
+  background: #ffffff;
+  border: 2.5px solid #2b211a;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 5px;
+  animation: bubblePop 0.3s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.plateup-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7px solid #2b211a;
+}
+
+.plateup-bubble::before {
+  content: '';
+  position: absolute;
+  bottom: -4.5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 4.5px solid transparent;
+  border-right: 4.5px solid transparent;
+  border-top: 5.5px solid #ffffff;
+  z-index: 1;
+}
+
+.plateup-bubble svg {
+  width: 22px;
+  height: 22px;
+}
+
+@keyframes bubblePop {
+  0% { transform: scale(0.35) translateY(6px); opacity: 0; }
+  70% { transform: scale(1.14) translateY(-2px); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.bar-track-tol {
+  position: relative;
+}
+
+.bar-track-tol.shattered {
+  animation: shieldFlash 0.55s ease-out;
+}
+
+.bar-track-tol.broken {
+  opacity: 0.35;
+}
+
+.shield-crack-burst {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  animation: crackBurst 0.6s ease-out forwards;
+}
+
+@keyframes shieldFlash {
+  0% { box-shadow: 0 0 12px 3px #7dd3fc; background: #ffffff; transform: scale(1.18); }
+  45% { box-shadow: 0 0 8px 2px #38bdf8; transform: scale(0.95) rotate(-3deg); }
+  100% { box-shadow: none; transform: scale(1); }
+}
+
+@keyframes crackBurst {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(0.7); }
+  40% { opacity: 1; transform: translate(-50%, -8px) scale(1.25); }
+  100% { opacity: 0; transform: translate(-50%, -20px) scale(1.4); }
+}
+
+.floating-popup.shatter {
+  color: #bae6fd;
+  font-size: 14.5px;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.9), 0 2px 4px #000;
+}
+
+/* --- VILÁG-TÉR UI: KINGDOM RUSH KÖRMENÜ, BEJÁRATI HULLÁMJELZŐ, TAVERN MASTER SZOBAJELZŐK --- */
+#world-ui-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+  overflow: hidden;
+  contain: layout style size;
+}
+
+/* 1. Kingdom Rush Bejárati Következő-Hullám Előrejelző Ikon */
+.entrance-wave-caller {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  will-change: transform;
+  transform: translate3d(-999px, -999px, 0);
+}
+
+.ewc-circle {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e04f3e 0%, #8f1d1d 72%, #520d0d 100%);
+  border: 3px solid #ffd56b;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.72), 0 0 14px rgba(235, 92, 52, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.entrance-wave-caller:hover .ewc-circle {
+  transform: scale(1.12);
+  filter: brightness(1.15);
+}
+
+.entrance-wave-caller.boss-wave .ewc-circle {
+  background: radial-gradient(circle at 35% 30%, #ff6b2b 0%, #a80f28 70%, #4d0410 100%);
+  border-color: #ffe875;
+  box-shadow: 0 0 20px rgba(255, 80, 60, 0.9), 0 4px 16px rgba(0, 0, 0, 0.8);
+}
+
+.ewc-pulse {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin-left: -26px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 213, 107, 0.85);
+  animation: tutRingPulse 1.5s ease-out infinite;
+  pointer-events: none;
+}
+
+.ewc-icon {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ewc-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.ewc-label {
+  margin-top: 3px;
+  background: rgba(30, 14, 10, 0.92);
+  border: 1.5px solid #d9a43d;
+  color: #ffe89e;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.ewc-arrow {
+  margin-top: 2px;
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 9px solid #ffd56b;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+  animation: arrowBob 1.1s ease-in-out infinite;
+}
+
+@keyframes arrowBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+
+/* 2. Tavern Master Bővíthető Szoba Jelzőtábla */
+.room-expand-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 13px;
+  background: linear-gradient(180deg, rgba(64, 38, 21, 0.94) 0%, rgba(36, 20, 11, 0.95) 100%);
+  border: 2px solid #8c6a3e;
+  border-radius: 10px;
+  color: var(--parchment);
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 224, 155, 0.25);
+  will-change: transform;
+  transform: translate3d(-999px, -999px, 0);
+  transition: border-color 0.15s ease, filter 0.15s ease;
+}
+
+.room-expand-badge:hover {
+  border-color: #ffd75e;
+  filter: brightness(1.14);
+}
+
+.room-expand-badge.affordable {
+  border-color: #ffd75e;
+  box-shadow: 0 0 18px rgba(255, 215, 94, 0.55), 0 6px 20px rgba(0, 0, 0, 0.75);
+}
+
+.reb-icon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.reb-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.reb-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.reb-text strong {
+  font-size: 13px;
+  color: #fff2cc;
+}
+
+.reb-sub {
+  font-size: 10.5px;
+  color: var(--parchment-dim);
+}
+
+.reb-cost {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #d8a8ff;
+}
+
+.room-expand-badge.affordable .reb-cost {
+  color: #79f298;
+}
+
+/* 3. Kingdom Rush Stílusú Körmenü (Radial Menu) */
+.radial-menu {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 152px;
+  height: 152px;
+  pointer-events: none;
+  will-change: transform;
+  transform: translate3d(-999px, -999px, 0);
+}
+
+.radial-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 215, 94, 0.85);
+  box-shadow: 0 0 16px rgba(255, 200, 60, 0.45), inset 0 0 12px rgba(255, 200, 60, 0.18);
+  animation: radialPop 0.18s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes radialPop {
+  from { transform: scale(0.55); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.radial-title-pill {
+  position: absolute;
+  top: 50%;
+  left: -14px;
+  transform: translate(-100%, -50%);
+  background: rgba(30, 17, 10, 0.94);
+  border: 1.5px solid #d9a43d;
+  border-radius: 8px;
+  padding: 5px 9px;
+  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+}
+
+.radial-title-pill strong {
+  font-size: 12px;
+  color: #ffe394;
+}
+
+.radial-title-pill span {
+  font-size: 10px;
+  color: var(--parchment-dim);
+}
+
+.radial-btn {
+  position: absolute;
+  left: 50%;
+  width: 54px;
+  height: 54px;
+  margin-left: -27px;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px solid #f0c96e;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.12s ease, filter 0.14s ease;
+}
+
+.radial-btn:hover:not(:disabled) {
+  transform: scale(1.12);
+  filter: brightness(1.16);
+}
+
+.radial-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  border-color: #7c6e5c;
+}
+
+.radial-upgrade {
+  top: -12px;
+  background: radial-gradient(circle at 35% 30%, #3ca655 0%, #1d5c2d 85%);
+}
+
+.radial-sell {
+  bottom: -12px;
+  background: radial-gradient(circle at 35% 30%, #c94038 0%, #6e1a16 85%);
+}
+
+.radial-btn-icon {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.radial-btn-icon svg {
+  width: 23px;
+  height: 23px;
+}
+
+.radial-cost {
+  position: absolute;
+  bottom: -9px;
+  background: #22130a;
+  border: 1.5px solid #e6b850;
+  color: #ffe58f;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 0px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.guest-name-tag {
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff6e0;
+  text-shadow: 0 1px 3px #000;
+  background: rgba(20, 12, 8, 0.72);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.guest-bar-wrap.boss .guest-name-tag {
+  color: #ffd75e;
+  background: rgba(95, 18, 18, 0.88);
+  border: 1px solid #ff7b54;
+}
+
+.guest-bar-wrap.tax .guest-name-tag {
+  color: #ff9c9c;
+  background: rgba(45, 15, 25, 0.88);
+}
+
+.dual-bars {
+  width: 66px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(14, 9, 6, 0.85);
+  padding: 2px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 225, 175, 0.25);
+}
+
+.guest-bar-wrap.boss .dual-bars {
+  width: 96px;
+}
+
+.bar-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bar-fill-tol {
+  height: 100%;
+  background: linear-gradient(90deg, #5d8ec2, #8cc8ff);
+}
+
+.bar-fill-intox {
+  height: 100%;
+  background: linear-gradient(90deg, #d98216, #ffd44d);
+}
+
+/* Lebegő feliratok */
+.floating-popup {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.92);
+  animation: floatUp 1.15s ease-out forwards;
+}
+
+.floating-popup.gold { color: #ffe066; }
+.floating-popup.weakness { color: #ff9f43; font-size: 14px; }
+.floating-popup.info { color: #7cd4ff; }
+.floating-popup.warn { color: #ffb347; }
+.floating-popup.danger { color: #ff6b6b; font-size: 15px; }
+
+@keyframes floatUp {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.85); }
+  15% { opacity: 1; transform: translate(-50%, -10px) scale(1.04); }
+  100% { opacity: 0; transform: translate(-50%, -48px) scale(0.95); }
+}
+
+/* Dinamikus Tooltip */
+#tooltip {
+  position: fixed;
+  z-index: 60;
+  max-width: 260px;
+  padding: 9px 12px;
+  background: rgba(26, 15, 9, 0.96);
+  border: 1.5px solid var(--brass);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--parchment);
+  pointer-events: none;
+}
+
+#tooltip strong {
+  display: block;
+  color: var(--brass-bright);
+  margin-bottom: 3px;
+  font-size: 13px;
+}
+
+/* Modális ablakok (Főmenü, Game Over, Képességfa) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(12, 7, 4, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.menu-card {
+  width: 100%;
+  max-width: 540px;
+  padding: 26px 28px;
+  text-align: center;
+}
+
+.emblem-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #ffe399;
+  background: rgba(217, 164, 61, 0.18);
+  border: 1px solid var(--brass);
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.danger-badge {
+  color: #ffb0b0;
+  background: rgba(217, 70, 70, 0.22);
+  border-color: #d94646;
+}
+
+.game-title {
+  font-size: 32px;
+  line-height: 1.15;
+  color: #fff3d6;
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.8);
+  margin-bottom: 10px;
+}
+
+.game-title span {
+  color: var(--brass-bright);
+}
+
+.modal-title {
+  font-size: 24px;
+  color: var(--brass-bright);
+  margin-bottom: 4px;
+}
+
+.menu-subtitle {
+  font-size: 13.5px;
+  color: var(--parchment-dim);
+  line-height: 1.45;
+  margin-bottom: 18px;
+}
+
+.menu-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.menu-stat {
+  background: rgba(16, 9, 5, 0.6);
+  border: 1px solid rgba(217, 164, 61, 0.35);
+  border-radius: 8px;
+  padding: 9px 6px;
+}
+
+.menu-stat span {
+  display: block;
+  font-size: 11px;
+  color: var(--parchment-dim);
+}
+
+.menu-stat strong {
+  font-size: 19px;
+  color: var(--brass-bright);
+}
+
+.menu-tips {
+  text-align: left;
+  background: rgba(16, 9, 5, 0.55);
+  border-left: 3px solid var(--brass);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--parchment-dim);
+  margin-bottom: 20px;
+}
+
+.menu-tips strong {
+  color: var(--parchment);
+}
+
+.menu-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.menu-secondary-row {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--parchment-dim);
+}
+
+.text-link-btn {
+  background: none;
+  border: none;
+  color: #ffe08a;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.text-link-btn:hover {
+  color: #fff;
+}
+
+/* Interaktív Tutorial réteg (bekarikázás + útmutató kártya) */
+#tutorial-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  pointer-events: none;
+}
+
+.tutorial-circle {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 3.5px solid #ffd75e;
+  box-shadow:
+    0 0 0 4px rgba(255, 215, 94, 0.25),
+    0 0 24px rgba(255, 200, 60, 0.85),
+    inset 0 0 18px rgba(255, 215, 94, 0.28);
+  pointer-events: none;
+  will-change: transform;
+  transform: translate3d(-999px, -999px, 0);
+}
+
+.tutorial-circle-pulse {
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 215, 94, 0.75);
+  animation: tutRingPulse 1.25s ease-out infinite;
+}
+
+@keyframes tutRingPulse {
+  0% { transform: scale(0.92); opacity: 0.95; }
+  100% { transform: scale(1.36); opacity: 0; }
+}
+
+.tutorial-circle-tag {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: rgba(28, 16, 8, 0.94);
+  border: 1.5px solid #ffd75e;
+  color: #ffe89e;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+}
+
+.tutorial-card {
+  position: fixed;
+  left: 16px;
+  top: 82px;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  padding: 13px 15px;
+  pointer-events: auto;
+  border-color: #ffd75e;
+  box-shadow:
+    inset 0 0 0 2px rgba(20, 11, 6, 0.85),
+    0 10px 30px rgba(0, 0, 0, 0.78);
+  animation: tutCardIn 0.22s ease-out;
+}
+
+@keyframes tutCardIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.tutorial-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.tutorial-step-badge {
+  font-size: 11px;
+  font-weight: 800;
+  color: #261409;
+  background: #ffd75e;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.tutorial-skip-btn {
+  background: transparent;
+  border: none;
+  color: var(--parchment-dim);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tutorial-skip-btn:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.tutorial-card h3 {
+  font-size: 15.5px;
+  color: #ffe394;
+  margin-bottom: 6px;
+}
+
+.tutorial-card p {
+  font-size: 12.8px;
+  line-height: 1.48;
+  color: var(--parchment);
+}
+
+.tutorial-card p strong {
+  color: #ffd75e;
+}
+
+.tutorial-actions {
+  margin-top: 11px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Letisztult 3 oszlopos Képességfa */
+.skill-modal-card {
+  width: 100%;
+  max-width: 920px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+}
+
+.skill-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.skill-subtitle {
+  font-size: 12.5px;
+  color: var(--parchment-dim);
+}
+
+.skill-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.skill-columns {
+  display: grid;
+  grid-template-columns: 1.15fr 1.15fr 0.85fr;
+  gap: 12px;
+  overflow-y: auto;
+  max-height: 58vh;
+  padding-right: 4px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 780px) {
+  .skill-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.skill-col {
+  background: rgba(16, 9, 5, 0.58);
+  border: 1px solid rgba(217, 164, 61, 0.3);
+  border-radius: 9px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skill-col-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--brass-bright);
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(217, 164, 61, 0.24);
+}
+
+.skill-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.skill-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: linear-gradient(180deg, #3c2313 0%, #231309 100%);
+  border: 1.5px solid #6b4d31;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--parchment);
+  transition: transform 0.1s ease, border-color 0.15s ease, filter 0.15s ease;
+}
+
+.skill-card:hover {
+  border-color: var(--brass-bright);
+  filter: brightness(1.1);
+}
+
+.skill-card.can-buy {
+  border-color: #c595f5;
+  box-shadow: 0 0 10px rgba(192, 132, 252, 0.28);
+}
+
+.skill-card.unlocked {
+  border-color: #d9a43d;
+}
+
+.skill-card.maxed {
+  border-color: #5eead4;
+  background: linear-gradient(180deg, #273b2c 0%, #162419 100%);
+}
+
+.skill-card.locked-req {
+  opacity: 0.55;
+}
+
+.skill-card-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.skill-card-icon svg {
+  width: 30px;
+  height: 30px;
+}
+
+.skill-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.skill-card-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #fff4d9;
+  line-height: 1.15;
+}
+
+.skill-card-meta {
+  font-size: 11px;
+  color: var(--parchment-dim);
+  margin-top: 2px;
+}
+
+.skill-card-price {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #d8a8ff;
+  white-space: nowrap;
+}
+
+.skill-card-price.cant {
+  color: #ff9c9c;
+}
+
+.skill-card-price.done {
+  color: #6ee7b7;
+}
+
+.skill-detail-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(16, 9, 5, 0.72);
+  border: 1px solid rgba(217, 164, 61, 0.35);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  min-height: 54px;
+}
