@@ -13,6 +13,8 @@ const DEFAULT_SAVE = {
     // Új tornyok és állomások feloldása (induláskor csak a Sörágyú aktív!)
     unlockPalinka: 0,
     unlockKoktel: 0,
+    unlockKoktelLv2: 0,
+    unlockKoktelLv3: 0,
     unlockRum: 0,
     unlockRendeles: 0,
     unlockDarts: 0,
@@ -109,7 +111,12 @@ export class MetaStorage {
     if (towerId === 'sorcsap') {
       if (this.getSkillRank('unlockSorLv3') > 0) return 3;
       if (this.getSkillRank('unlockSorLv2') > 0) return 2;
-      return 1; // Alapból a Sörágyú nem fejleszthető, amíg a Képességfán fel nem oldod!
+      return 1;
+    }
+    if (towerId === 'koktel') {
+      if (this.getSkillRank('unlockKoktelLv3') > 0) return 3;
+      if (this.getSkillRank('unlockKoktelLv2') > 0) return 2;
+      return 1;
     }
     return 3;
   }

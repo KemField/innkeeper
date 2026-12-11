@@ -70,8 +70,8 @@ export const TOWERS = {
   koktel: {
     id: 'koktel',
     kind: 'turret',
-    name: 'Koktél-keverő',
-    shortName: 'Koktél',
+    name: 'Koktélágyú',
+    shortName: 'Koktélágyú',
     drinkType: 'koktel',
     cost: 90,
     range: 6.2,
@@ -82,7 +82,7 @@ export const TOWERS = {
     arcHeight: 1.4,
     splashRadius: 2.15,
     upgradeBaseCost: 75,
-    description: 'Színes koktélokat lő kisebb területi fröccsenéssel. A Hölgyek és Nemesek fő gyengesége!',
+    description: 'Színes koktélokat lő rugós katapult-kanállal és területi fröccsenéssel. A Hölgyek fő gyengesége! 2. és 3. szintje a Képességfán oldható fel.',
     color: '#e8488a',
   },
   rum: {
@@ -304,7 +304,7 @@ export const SKILL_TREE_NODES = [
   },
   {
     id: 'unlockKoktel',
-    name: 'Koktél-keverő',
+    name: 'Koktélágyú (1. szint)',
     category: 'unlocks',
     icon: 'koktel',
     unlocksTower: 'koktel',
@@ -314,9 +314,39 @@ export const SKILL_TREE_NODES = [
     requires: [],
     effectText: (r) =>
       r > 0
-        ? 'Feloldva! Területi fröccsenésű koktél-torony, Hölgyek gyengesége!'
-        : 'Feloldja a Koktél-keverő tornyot (területi hatás, Hölgyek gyengesége).',
-    nextEffectText: () => 'Új italtorony feloldása: Koktél-keverő (90g)',
+        ? 'Feloldva! Alap Koktélkeverő területi fröccsenéssel, Hölgyek gyengesége!'
+        : 'Feloldja az Alap Koktélkeverő tornyot (területi hatás, Hölgyek gyengesége).',
+    nextEffectText: () => 'Új italtorony feloldása: Koktélágyú (90g)',
+  },
+  {
+    id: 'unlockKoktelLv2',
+    name: 'Koktélágyú 2. szint',
+    category: 'unlocks',
+    icon: 'koktel',
+    maxRank: 1,
+    baseCost: 22,
+    costStep: 0,
+    requires: ['unlockKoktel'],
+    effectText: (r) =>
+      r > 0
+        ? 'Feloldva! A Koktélágyú fejleszthető 2. szintre (keverőtartály, esernyő-kar, csapóajtós pohártár).'
+        : 'Engedélyezi a Koktélágyú 2. szintre fejlesztését (Fejlesztett Koktélágyú).',
+    nextEffectText: () => 'Feloldja a 2. szintű Fejlesztett Koktélágyút!',
+  },
+  {
+    id: 'unlockKoktelLv3',
+    name: 'Koktélágyú 3. szint (MAX)',
+    category: 'unlocks',
+    icon: 'koktel',
+    maxRank: 1,
+    baseCost: 36,
+    costStep: 0,
+    requires: ['unlockKoktelLv2'],
+    effectText: (r) =>
+      r > 0
+        ? 'Feloldva! A Koktélágyú fejleszthető 3. szintre (dupla tartályos Mester Koktélgyár).'
+        : 'Engedélyezi a Koktélágyú 3. szintre fejlesztését (Mester Koktélgyár MAX).',
+    nextEffectText: () => 'Feloldja a 3. szintű Mester Koktélgyár tornyot!',
   },
   {
     id: 'unlockRum',

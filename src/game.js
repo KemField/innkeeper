@@ -462,10 +462,16 @@ export class TavernGame {
     }
     const maxUnlocked = this.storage.getMaxTowerLevel(tower.typeId);
     if (tower.level >= maxUnlocked) {
+      let reqSkillName = 'Képességfa fejlesztés';
+      if (tower.typeId === 'sorcsap') {
+        reqSkillName = tower.level === 1 ? 'Sörágyú 2. szint' : 'Sörágyú 3. szint (MAX)';
+      } else if (tower.typeId === 'koktel') {
+        reqSkillName = tower.level === 1 ? 'Koktélágyú 2. szint' : 'Koktélágyú 3. szint (MAX)';
+      }
       return {
         status: 'locked',
         cost: null,
-        reqSkillName: tower.level === 1 ? 'Sörágyú 2. szint' : 'Sörágyú 3. szint (MAX)',
+        reqSkillName,
       };
     }
     return {
@@ -530,11 +536,11 @@ export class TavernGame {
     tower.level += 1;
     tower.totalSpent += cost;
 
-    if (tower.typeId === 'sorcsap') {
-      // A Sörágyú 3D modellje látványosan átalakul 2. és 3. szintre (sárgaréz + nyomásmérő -> ikercsövű nehéz ágyú!)
+    if (tower.typeId === 'sorcsap' || tower.typeId === 'koktel') {
+      // A Sörágyú és a Koktélágyú 3D modellje látványosan átalakul 2. és 3. szintre!
       const prevRotY = tower.mesh.userData.head ? tower.mesh.userData.head.rotation.y : 0;
       this.scene.remove(tower.mesh);
-      const nextMesh = createTowerMesh('sorcsap', tower.level);
+      const nextMesh = createTowerMesh(tower.typeId, tower.level);
       nextMesh.position.set(tower.pad.x, 0.1, tower.pad.z);
       if (nextMesh.userData.head) nextMesh.userData.head.rotation.y = prevRotY;
       this.scene.add(nextMesh);
@@ -1132,7 +1138,7 @@ export class TavernGame {
           if (prop) {
             prop.visible = p > 0.15 && p < 0.85;
             const lift = Math.sin(Math.min(1, Math.max(0, (p - 0.15) / 0.7)) * Math.PI);
-            const baseY = tower.typeId === 'sorcsap' ? 0.02 : 0.48;
+            const baseY = tower.typeId === 'sorcsap' || tower.typeId === 'koktel' ? 0.02 : 0.48;
             prop.position.y = baseY + lift * 0.52;
             prop.rotation.y += dt * 5;
           }

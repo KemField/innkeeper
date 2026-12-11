@@ -654,6 +654,12 @@ export class TavernUI {
           : tower.level === 2
           ? '2. szint (Fejlesztett)'
           : '3. szint (Nehéz MAX)'
+        : tower.typeId === 'koktel'
+        ? tower.level === 1
+          ? '1. szint (Alap Koktélkeverő)'
+          : tower.level === 2
+          ? '2. szint (Fejlesztett)'
+          : '3. szint (Mester Koktélgyár)'
         : `${tower.level}. szint`;
 
     if (upState.status === 'max') {
