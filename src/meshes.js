@@ -2015,19 +2015,29 @@ export function createBuildPadMesh(padData) {
   return g;
 }
 
-// Friss ital-kellék (megosztott geometriákkal és anyagokkal)
+// Friss ital-kellék és lövedékek (Sörágyú = Repülő Hordólövedék!)
 export function createDrinkPropMesh(drinkType) {
   const g = new THREE.Group();
   if (drinkType === 'sor') {
-    const mug = new THREE.Mesh(getCylGeo(0.16, 0.18, 0.36, 7), lowMat(0xe5a324));
-    mug.position.y = 0.18;
-    g.add(mug);
-    const foam = new THREE.Mesh(getDodecaGeo(0.18), lowMat(0xfff7e2));
-    foam.position.y = 0.39;
+    // Hordólövedék (Repülő hordó vaspántokkal és habcseppel, a Sörágyú tervrajz alapján!)
+    const keg = new THREE.Mesh(getCylGeo(0.18, 0.18, 0.42, 8), lowMat(0x8c5628));
+    keg.rotation.x = Math.PI / 2;
+    keg.position.y = 0.2;
+    g.add(keg);
+    const bulge = new THREE.Mesh(getCylGeo(0.215, 0.215, 0.24, 8), lowMat(0x9c6230));
+    bulge.rotation.x = Math.PI / 2;
+    bulge.position.y = 0.2;
+    g.add(bulge);
+    const iron = lowMat(0x3a3d45);
+    for (const dz of [-0.14, 0.14]) {
+      const band = new THREE.Mesh(getCylGeo(0.205, 0.205, 0.045, 8), iron);
+      band.rotation.x = Math.PI / 2;
+      band.position.set(0, 0.2, dz);
+      g.add(band);
+    }
+    const foam = new THREE.Mesh(getDodecaGeo(0.12), lowMat(0xfff6dc));
+    foam.position.set(0, 0.22, -0.24);
     g.add(foam);
-    const handle = new THREE.Mesh(getTorusGeo(0.1, 0.03, 5, 7), lowMat(0xd4b27c));
-    handle.position.set(0.18, 0.18, 0);
-    g.add(handle);
   } else if (drinkType === 'palinka') {
     const glass = new THREE.Mesh(
       getCylGeo(0.16, 0.1, 0.3, 6),
@@ -2064,8 +2074,271 @@ export function createDrinkPropMesh(drinkType) {
   return g;
 }
 
+// 3 szintű, részletes low-poly SÖRÁGYÚ (a beküldött Sörágyú toronyterv alapján!)
+function createBeerCannonMesh(level = 1) {
+  const g = new THREE.Group();
+  const wood = lowMat(0x7c4c26);
+  const woodDark = lowMat(0x523117);
+  const woodDeck = lowMat(0x986435);
+  const iron = lowMat(0x3f434c);
+  const ironLight = lowMat(0x69707d);
+  const brass = lowMat(0xdca83b);
+  const copper = lowMat(0xc46b32);
+  const foamMat = lowMat(0xfff6dc);
+
+  // Forgatható fa talpazat (minden szinten)
+  const deck = new THREE.Mesh(getCylGeo(0.92, 0.96, 0.14, 14), woodDeck);
+  deck.position.y = 0.08;
+  deck.receiveShadow = true;
+  g.add(deck);
+
+  // Talpazat perem + 2-3. szinten kovácsoltvas peremkapcsok (8 db)
+  const trimRing = new THREE.Mesh(
+    getCylGeo(0.95, 0.98, 0.11, 14),
+    new THREE.MeshLambertMaterial({
+      color: level === 1 ? 0x5c371c : level === 2 ? 0x4b4e57 : 0x3b3f48,
+      flatShading: true,
+    })
+  );
+  trimRing.position.y = 0.05;
+  g.add(trimRing);
+
+  if (level >= 2) {
+    const clampGeo = getBoxGeo(0.14, 0.16, 0.18);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const clamp = new THREE.Mesh(clampGeo, ironLight);
+      clamp.position.set(Math.cos(a) * 0.91, 0.11, Math.sin(a) * 0.91);
+      clamp.rotation.y = -a;
+      g.add(clamp);
+    }
+  }
+
+  // Rugós csapóajtó & újratöltő nyílás a talpazat hátsó/bal oldalán
+  const hole = new THREE.Mesh(getBoxGeo(0.46, 0.08, 0.44), lowMat(0x18100a));
+  hole.position.set(-0.42, 0.14, -0.34);
+  g.add(hole);
+  const hatchRim = new THREE.Mesh(getBoxGeo(0.54, 0.06, 0.52), iron);
+  hatchRim.position.set(-0.42, 0.13, -0.34);
+  g.add(hatchRim);
+
+  const trapdoorPivot = new THREE.Group();
+  trapdoorPivot.position.set(-0.42, 0.17, -0.56);
+  const doorMesh = new THREE.Mesh(getBoxGeo(0.46, 0.06, 0.44), wood);
+  doorMesh.position.set(0, 0.02, 0.22);
+  trapdoorPivot.add(doorMesh);
+  const latch = new THREE.Mesh(getBoxGeo(0.14, 0.07, 0.1), level >= 2 ? brass : ironLight);
+  latch.position.set(0, 0.05, 0.36);
+  trapdoorPivot.add(latch);
+  g.add(trapdoorPivot);
+
+  // Csapóajtó alól felemelkedő friss hordólövedék
+  const reloadProp = createDrinkPropMesh('sor');
+  reloadProp.position.set(-0.42, -0.05, -0.34);
+  reloadProp.scale.setScalar(0.85);
+  reloadProp.visible = false;
+  g.add(reloadProp);
+
+  // Forgó felső ágyúegység (talpazaton forog a célpont felé!)
+  const head = new THREE.Group();
+  head.position.set(0, 0.16, 0);
+  g.add(head);
+
+  // Segédfüggvény egy hordó-ágyúcső felépítéséhez (Lv1: vaspántos, Lv2/3: sárgaréz abroncsos + réz torkolat)
+  const buildBarrelTube = (bx, by, bz, scale = 1, ornate = false) => {
+    const bg = new THREE.Group();
+    bg.position.set(bx, by, bz);
+
+    const hoopMat = ornate ? brass : iron;
+    // Hordó test (enyhén hasas sziluett 3 szegmensből)
+    const rear = new THREE.Mesh(getCylGeo(0.32 * scale, 0.25 * scale, 0.34 * scale, 10), wood);
+    rear.rotation.x = Math.PI / 2;
+    rear.position.z = -0.32 * scale;
+    bg.add(rear);
+
+    const mid = new THREE.Mesh(getCylGeo(0.32 * scale, 0.32 * scale, 0.38 * scale, 10), lowMat(0x8c5628));
+    mid.rotation.x = Math.PI / 2;
+    mid.castShadow = true;
+    bg.add(mid);
+
+    const front = new THREE.Mesh(getCylGeo(0.24 * scale, 0.32 * scale, 0.36 * scale, 10), wood);
+    front.rotation.x = Math.PI / 2;
+    front.position.z = 0.33 * scale;
+    bg.add(front);
+
+    // Abroncsok (vas vagy sárgaréz)
+    for (const [hz, hr] of [
+      [-0.24 * scale, 0.325 * scale],
+      [0.08 * scale, 0.335 * scale],
+      [0.34 * scale, 0.295 * scale],
+    ]) {
+      const band = new THREE.Mesh(getCylGeo(hr, hr, 0.065 * scale, 10), hoopMat);
+      band.rotation.x = Math.PI / 2;
+      band.position.z = hz;
+      bg.add(band);
+    }
+
+    // Torkolatgyűrű + sötét csőszáj
+    const muzzle = new THREE.Mesh(
+      getCylGeo(0.26 * scale, 0.24 * scale, 0.14 * scale, 10),
+      ornate ? brass : woodDark
+    );
+    muzzle.rotation.x = Math.PI / 2;
+    muzzle.position.z = 0.56 * scale;
+    bg.add(muzzle);
+
+    const bore = new THREE.Mesh(getCylGeo(0.16 * scale, 0.16 * scale, 0.06 * scale, 8), lowMat(0x1b120b));
+    bore.rotation.x = Math.PI / 2;
+    bore.position.z = 0.61 * scale;
+    bg.add(bore);
+
+    return bg;
+  };
+
+  if (level === 1) {
+    // --- 1. SZINT: ALAP SÖRÁGYÚ (rusztikus fa A-keret, hajtókar, vaspántos hordócső) ---
+    for (const sx of [-0.34, 0.34]) {
+      const skid = new THREE.Mesh(getBoxGeo(0.12, 0.1, 0.88), woodDark);
+      skid.position.set(sx, 0.05, 0);
+      head.add(skid);
+      const strutF = new THREE.Mesh(getBoxGeo(0.1, 0.56, 0.12), wood);
+      strutF.position.set(sx, 0.32, 0.16);
+      strutF.rotation.x = -0.32;
+      head.add(strutF);
+      const strutB = new THREE.Mesh(getBoxGeo(0.1, 0.56, 0.12), wood);
+      strutB.position.set(sx, 0.32, -0.16);
+      strutB.rotation.x = 0.32;
+      head.add(strutB);
+    }
+    // Kis hajtókar oldalra
+    const crank = new THREE.Mesh(getBoxGeo(0.18, 0.24, 0.06), ironLight);
+    crank.position.set(-0.46, 0.42, 0);
+    head.add(crank);
+
+    head.add(buildBarrelTube(0, 0.56, 0.06, 1.0, false));
+  } else if (level === 2) {
+    // --- 2. SZINT: FEJLESZTETT SÖRÁGYÚ (sárgaréz abroncsok, fogaskerék, nyomásmérő, 2 hordós lőszertár!) ---
+    const turnPlate = new THREE.Mesh(getCylGeo(0.55, 0.58, 0.08, 10), iron);
+    turnPlate.position.y = 0.04;
+    head.add(turnPlate);
+
+    for (const sx of [-0.36, 0.36]) {
+      const frame = new THREE.Mesh(getBoxGeo(0.14, 0.62, 0.68), woodDark);
+      frame.position.set(sx, 0.36, 0);
+      head.add(frame);
+      const cap = new THREE.Mesh(getBoxGeo(0.16, 0.12, 0.34), ironLight);
+      cap.position.set(sx, 0.64, 0);
+      head.add(cap);
+    }
+
+    // Bronz/fa fogaskerék a bal oldalon
+    const gear = new THREE.Mesh(getCylGeo(0.24, 0.24, 0.08, 10), copper);
+    gear.rotation.z = Math.PI / 2;
+    gear.position.set(-0.46, 0.34, 0.08);
+    head.add(gear);
+
+    const barrel = buildBarrelTube(0, 0.62, 0.08, 1.08, true);
+    head.add(barrel);
+
+    // Nyomásmérő óra + réz habszelep az ágyú oldalán
+    const gaugeRim = new THREE.Mesh(getCylGeo(0.13, 0.13, 0.06, 8), brass);
+    gaugeRim.rotation.z = Math.PI / 2;
+    gaugeRim.position.set(-0.36, 0.72, 0.1);
+    head.add(gaugeRim);
+    const gaugeFace = new THREE.Mesh(getCylGeo(0.1, 0.1, 0.07, 8), lowMat(0xf7f1df));
+    gaugeFace.rotation.z = Math.PI / 2;
+    gaugeFace.position.set(-0.36, 0.72, 0.1);
+    head.add(gaugeFace);
+    const valvePipe = new THREE.Mesh(getCylGeo(0.035, 0.035, 0.24, 6), copper);
+    valvePipe.position.set(-0.34, 0.56, 0.1);
+    head.add(valvePipe);
+    const foamTop = new THREE.Mesh(getDodecaGeo(0.11), foamMat);
+    foamTop.position.set(-0.18, 0.96, 0.08);
+    head.add(foamTop);
+
+    // Lőszertár (Hordó rack 2 kis tartalék hordóval a talpazat jobb oldalán!)
+    const rack = new THREE.Mesh(getBoxGeo(0.42, 0.08, 0.56), woodDark);
+    rack.position.set(0.56, 0.08, 0.18);
+    head.add(rack);
+    for (const rz of [0.02, 0.34]) {
+      const mini = createDrinkPropMesh('sor');
+      mini.position.set(0.56, 0.08, rz);
+      mini.rotation.y = Math.PI / 2;
+      mini.scale.setScalar(0.88);
+      head.add(mini);
+    }
+  } else {
+    // --- 3. SZINT: NEHÉZ SÖRÁGYÚ (MAX) — IKERCSÖVES, páncélozott vaskerettel, réz habcsövekkel és nagy lőszertárral! ---
+    const heavyTurn = new THREE.Mesh(getCylGeo(0.68, 0.72, 0.12, 12), iron);
+    heavyTurn.position.y = 0.06;
+    head.add(heavyTurn);
+
+    // Páncélozott acél ágyútalp
+    for (const sx of [-0.52, 0, 0.52]) {
+      const plate = new THREE.Mesh(getBoxGeo(0.13, 0.72, 0.76), ironLight);
+      plate.position.set(sx, 0.44, 0);
+      head.add(plate);
+    }
+    const crank = new THREE.Mesh(getBoxGeo(0.16, 0.3, 0.07), brass);
+    crank.position.set(-0.64, 0.46, 0.06);
+    head.add(crank);
+
+    // KÉT PÁRHUZAMOS SÁRGARÉZ ABRONCSOS ÁGYÚCSŐ (IKERÁGYÚ!)
+    head.add(buildBarrelTube(-0.27, 0.72, 0.12, 0.92, true));
+    head.add(buildBarrelTube(0.27, 0.72, 0.12, 0.92, true));
+
+    // Felső réz nyomáskiegyenlítő habcsövek + habzó gőzszelepek a csövek tetején
+    const pipeBar = new THREE.Mesh(getCylGeo(0.04, 0.04, 0.62, 6), copper);
+    pipeBar.rotation.z = Math.PI / 2;
+    pipeBar.position.set(0, 1.12, -0.1);
+    head.add(pipeBar);
+    for (const px of [-0.27, 0.27]) {
+      const riser = new THREE.Mesh(getCylGeo(0.04, 0.04, 0.26, 6), copper);
+      riser.position.set(px, 1.0, -0.1);
+      head.add(riser);
+      const puff = new THREE.Mesh(getDodecaGeo(0.14), foamMat);
+      puff.position.set(px, 1.18, -0.16);
+      head.add(puff);
+    }
+
+    // Nagy lőszertár (3 álló/pakolt hordó jobbra + 1 balra hátul)
+    const rack = new THREE.Mesh(getBoxGeo(0.48, 0.08, 0.72), woodDark);
+    rack.position.set(0.64, 0.08, -0.05);
+    g.add(rack);
+    for (const [rx, ry, rz] of [
+      [0.64, 0.26, -0.26],
+      [0.64, 0.26, 0.16],
+      [0.64, 0.56, -0.05],
+      [-0.68, 0.24, 0.28],
+    ]) {
+      const keg = new THREE.Mesh(getCylGeo(0.14, 0.14, 0.34, 8), wood);
+      keg.position.set(rx, ry, rz);
+      g.add(keg);
+      const hoop = new THREE.Mesh(getCylGeo(0.15, 0.15, 0.05, 8), iron);
+      hoop.position.set(rx, ry, rz);
+      g.add(hoop);
+    }
+  }
+
+  g.userData = {
+    typeId: 'sorcsap',
+    level,
+    head,
+    arm: null,
+    trapdoorPivot,
+    reloadProp,
+    trimRing,
+    isTwinBarrel: level >= 3,
+  };
+  return g;
+}
+
 // 4 Italtorony (mechanikus csapóajtóval) és 3 Támogató Állomás
-export function createTowerMesh(typeId) {
+export function createTowerMesh(typeId, level = 1) {
+  if (typeId === 'sorcsap') {
+    return createBeerCannonMesh(level);
+  }
+
   const g = new THREE.Group();
   const wood = lowMat(0x6b4123);
   const woodLight = lowMat(0x8e5c34);
@@ -2080,7 +2353,7 @@ export function createTowerMesh(typeId) {
   trimRing.position.y = 0.12;
   g.add(trimRing);
 
-  const isTurret = ['sorcsap', 'palinka', 'koktel', 'rum'].includes(typeId);
+  const isTurret = ['palinka', 'koktel', 'rum'].includes(typeId);
 
   if (isTurret) {
     const base = new THREE.Mesh(getCylGeo(0.76, 0.82, 0.62, 9), wood);
@@ -2102,14 +2375,7 @@ export function createTowerMesh(typeId) {
     trapdoorPivot.add(latch);
     g.add(trapdoorPivot);
 
-    const drinkKey =
-      typeId === 'sorcsap'
-        ? 'sor'
-        : typeId === 'palinka'
-        ? 'palinka'
-        : typeId === 'koktel'
-        ? 'koktel'
-        : 'rum';
+    const drinkKey = typeId === 'palinka' ? 'palinka' : typeId === 'koktel' ? 'koktel' : 'rum';
     const reloadProp = createDrinkPropMesh(drinkKey);
     reloadProp.position.set(0.32, 0.45, 0.24);
     reloadProp.scale.setScalar(0.82);
@@ -2122,28 +2388,7 @@ export function createTowerMesh(typeId) {
 
     let arm = null;
 
-    if (typeId === 'sorcsap') {
-      const keg = new THREE.Mesh(getCylGeo(0.36, 0.36, 0.86, 8), lowMat(0x9a6328));
-      keg.rotation.x = Math.PI / 2;
-      keg.position.set(0, 0.35, 0);
-      keg.castShadow = true;
-      head.add(keg);
-
-      const band = new THREE.Mesh(getCylGeo(0.38, 0.38, 0.1, 8), brass);
-      band.rotation.x = Math.PI / 2;
-      band.position.set(0, 0.35, 0.22);
-      head.add(band);
-
-      const barrel = new THREE.Mesh(getCylGeo(0.14, 0.18, 0.65, 7), brass);
-      barrel.rotation.x = Math.PI / 2;
-      barrel.position.set(0, 0.35, 0.56);
-      head.add(barrel);
-
-      const handle = new THREE.Mesh(getCylGeo(0.04, 0.04, 0.45, 6), lowMat(0xf5e6c8));
-      handle.position.set(0, 0.78, 0.2);
-      handle.rotation.x = -0.25;
-      head.add(handle);
-    } else if (typeId === 'palinka') {
+    if (typeId === 'palinka') {
       const copper = lowMat(0xc96528);
       const still = new THREE.Mesh(getCylGeo(0.28, 0.42, 0.62, 8), copper);
       still.position.set(-0.22, 0.32, -0.18);

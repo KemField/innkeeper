@@ -81,6 +81,7 @@ export class TavernUI {
       radialName: document.getElementById('radial-name'),
       radialLevel: document.getElementById('radial-level'),
       btnRadialUpgrade: document.getElementById('btn-radial-upgrade'),
+      iconRadialUp: document.getElementById('icon-radial-up'),
       radialUpCost: document.getElementById('radial-up-cost'),
       btnRadialSell: document.getElementById('btn-radial-sell'),
       radialSellVal: document.getElementById('radial-sell-val'),
@@ -332,21 +333,32 @@ export class TavernUI {
       if (!t) return;
       const spec = TOWERS[t.typeId];
       const stats = this.game.getTowerStats(t);
-      const upCost = this.game.getUpgradeCost(t);
+      const upState = this.game.getUpgradeStatus(t);
       const detail =
         spec.kind === 'turret'
           ? `Hatótáv: ${stats.range.toFixed(1)} m • Tűzgyorsaság: ${stats.fireRate.toFixed(2)}/mp • Kiszolgálás: ${Math.round(stats.intoxicationDamage)}%`
           : t.typeId === 'rendeles'
           ? `Szkennelési táv: ${stats.range.toFixed(1)} m • Bónusz: +${Math.round((stats.scanBonus - 1) * 100)}%`
           : `Hatótáv: ${stats.range.toFixed(1)} m • Feltartás: ${stats.holdDuration.toFixed(1)} mp (${stats.maxTargets} fő)`;
-      this.showTooltip(
-        e.clientX,
-        e.clientY,
-        upCost === null ? `${spec.name} (Max. szint)` : `Fejlesztés → ${t.level + 1}. szint (${upCost}g)`,
-        `${detail}<br/><span style="color:#79f298">${
-          upCost === null ? 'Maximális szint elérve!' : '+35% erő, +12% hatótáv!'
-        }</span>`
-      );
+      if (upState.status === 'locked') {
+        this.showTooltip(
+          e.clientX,
+          e.clientY,
+          `${spec.name} — Fejlesztés zárolva`,
+          `${detail}<br/><span style="color:#d8a8ff">Oldd fel a <strong>${upState.reqSkillName}</strong> csomópontot a Képességfán Hírnévért!</span>`
+        );
+      } else {
+        this.showTooltip(
+          e.clientX,
+          e.clientY,
+          upState.status === 'max'
+            ? `${spec.name} (Max. szint)`
+            : `Fejlesztés → ${t.level + 1}. szint (${upState.cost}g)`,
+          `${detail}<br/><span style="color:#79f298">${
+            upState.status === 'max' ? 'Maximális szint elérve!' : '+35% erő, +12% hatótáv!'
+          }</span>`
+        );
+      }
     });
     this.el.btnRadialUpgrade.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
     this.el.btnRadialUpgrade.addEventListener('mouseleave', () => this.hideTooltip());
@@ -470,19 +482,19 @@ export class TavernUI {
       this.el.tutStepBadge.textContent = '1 / 5';
       this.el.tutTitle.textContent = 'Üdv, Csapos! Készülj fel!';
       this.el.tutBody.innerHTML =
-        'Hamarosan szomjas vendégek érkeznek a kocsmába, akiket ki kell szolgálnod.<br/><br/>Kezdésként kattints lent a <strong>Sörcsap-vető</strong> kártyára!';
+        'Hamarosan szomjas vendégek érkeznek a kocsmába, akiket ki kell szolgálnod.<br/><br/>Kezdésként kattints lent a <strong>Sörágyú</strong> kártyára!';
       this.el.tutCircleTag.textContent = 'Válaszd ki!';
     } else if (step === 'place_turret') {
       this.el.tutStepBadge.textContent = '2 / 5';
       this.el.tutTitle.textContent = 'Rakj le egy sörágyút!';
       this.el.tutBody.innerHTML =
-        'Remek! Most kattints a <strong>bekarikázott padlólapra</strong> az ösvény mellett, hogy felállítsd az első Sörcsap-vetődet! (Többet is letehetsz később.)';
+        'Remek! Most kattints a <strong>bekarikázott padlólapra</strong> az ösvény mellett, hogy felállítsd az első Sörágyúdat! (Többet is letehetsz később.)';
       this.el.tutCircleTag.textContent = 'Kattints ide!';
     } else if (step === 'start_wave') {
       this.el.tutStepBadge.textContent = '3 / 5';
       this.el.tutTitle.textContent = 'Jöhetnek a vendégek!';
       this.el.tutBody.innerHTML =
-        'A Sörcsap-vető készen áll! Kattints fent a <strong>Következő hullám</strong> gombra az első vendégek beengedéséhez!';
+        'A Sörágyú készen áll! Kattints fent a <strong>Következő hullám</strong> gombra (vagy a bejáratnál lévő jelre) az első vendégek beengedéséhez!';
       this.el.tutCircleTag.textContent = 'Hullám indítása';
     } else if (step === 'inspect_guest') {
       this.el.tutStepBadge.textContent = '4 / 5';
@@ -630,19 +642,32 @@ export class TavernUI {
       return;
     }
     const spec = TOWERS[tower.typeId];
-    const upCost = this.game.getUpgradeCost(tower);
+    const upState = this.game.getUpgradeStatus(tower);
     const sellVal = this.game.getSellValue(tower);
 
     this.el.radialMenu.classList.remove('hidden');
     this.el.radialName.textContent = spec.name;
-    this.el.radialLevel.textContent = `${tower.level}. szint`;
+    this.el.radialLevel.textContent =
+      tower.typeId === 'sorcsap'
+        ? tower.level === 1
+          ? '1. szint (Alap)'
+          : tower.level === 2
+          ? '2. szint (Fejlesztett)'
+          : '3. szint (Nehéz MAX)'
+        : `${tower.level}. szint`;
 
-    if (upCost === null) {
+    if (upState.status === 'max') {
       this.el.radialUpCost.textContent = 'MAX';
+      this.el.iconRadialUp.innerHTML = getSvgIcon('upgradeArrow');
+      this.el.btnRadialUpgrade.disabled = true;
+    } else if (upState.status === 'locked') {
+      this.el.radialUpCost.textContent = 'Hírnév kell';
+      this.el.iconRadialUp.innerHTML = getSvgIcon('padlock');
       this.el.btnRadialUpgrade.disabled = true;
     } else {
-      this.el.radialUpCost.textContent = `${upCost}g`;
-      this.el.btnRadialUpgrade.disabled = this.game.gold < upCost;
+      this.el.radialUpCost.textContent = `${upState.cost}g`;
+      this.el.iconRadialUp.innerHTML = getSvgIcon('upgradeArrow');
+      this.el.btnRadialUpgrade.disabled = this.game.gold < upState.cost;
     }
     this.el.radialSellVal.textContent = `+${sellVal}g`;
     this.updateWorldOverlays();

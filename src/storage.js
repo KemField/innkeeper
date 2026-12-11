@@ -7,7 +7,10 @@ const DEFAULT_SAVE = {
   hirnev: 0,
   tutorialDone: false,
   skills: {
-    // Új tornyok és állomások feloldása (induláskor csak a Sörcsap-vető aktív!)
+    // Sörágyú fejlesztési szintek feloldása (induláskor csak 1. szintű!)
+    unlockSorLv2: 0,
+    unlockSorLv3: 0,
+    // Új tornyok és állomások feloldása (induláskor csak a Sörágyú aktív!)
     unlockPalinka: 0,
     unlockKoktel: 0,
     unlockRum: 0,
@@ -100,6 +103,15 @@ export class MetaStorage {
     };
     const skillId = map[towerId];
     return skillId ? this.getSkillRank(skillId) > 0 : false;
+  }
+
+  getMaxTowerLevel(towerId) {
+    if (towerId === 'sorcsap') {
+      if (this.getSkillRank('unlockSorLv3') > 0) return 3;
+      if (this.getSkillRank('unlockSorLv2') > 0) return 2;
+      return 1; // Alapból a Sörágyú nem fejleszthető, amíg a Képességfán fel nem oldod!
+    }
+    return 3;
   }
 
   hasAnyAffordableSkill() {

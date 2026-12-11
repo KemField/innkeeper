@@ -143,6 +143,34 @@ export class ParticleSystem {
     }
   }
 
+  // Sörhabos torkolattűz a Sörágyú csövéből (arany villanás + fehér habfelhő)
+  burstFoamMuzzle(x, y, z, angleY, isTwin = false) {
+    const sinA = Math.sin(angleY);
+    const cosA = Math.cos(angleY);
+    const offsets = isTwin ? [-0.26, 0.26] : [0];
+    for (const off of offsets) {
+      const mx = x + sinA * 0.72 + cosA * off;
+      const mz = z + cosA * 0.72 - sinA * off;
+      for (let i = 0; i < 6; i++) {
+        const spread = (Math.random() - 0.5) * 0.65;
+        const spd = 2.2 + Math.random() * 2.4;
+        const isAmber = i < 2;
+        this.spawnOne(
+          mx,
+          y + (Math.random() - 0.5) * 0.12,
+          mz,
+          Math.sin(angleY + spread) * spd,
+          0.7 + Math.random() * 1.1,
+          Math.cos(angleY + spread) * spd,
+          isAmber ? 0xffcf4d : 0xfff8e6,
+          isAmber ? 1.15 : 0.95 + Math.random() * 0.35,
+          0.26 + Math.random() * 0.14,
+          -2.5
+        );
+      }
+    }
+  }
+
   burstDrinkSplash(pos, colorHex, count = 6) {
     const n = Math.min(count, 8);
     for (let i = 0; i < n; i++) {

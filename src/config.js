@@ -35,18 +35,18 @@ export const TOWERS = {
   sorcsap: {
     id: 'sorcsap',
     kind: 'turret',
-    name: 'Sörcsap-vető',
-    shortName: 'Sörcsap',
+    name: 'Sörágyú',
+    shortName: 'Sörágyú',
     drinkType: 'sor',
     cost: 50,
     range: 5.8,
-    fireRate: 1.55, // shots per second
-    toleranceDamage: 1.0, // 15 beers strips 15-tolerance Melós
+    fireRate: 1.5, // shots per second
+    toleranceDamage: 1.0, // 15 shots strips 15-tolerance Melós
     intoxicationDamage: 18,
-    projectileSpeed: 15,
+    projectileSpeed: 15.5,
     splashRadius: 0,
-    upgradeBaseCost: 45,
-    description: 'Gyors tüzelésű alaptorony habzó söröskorsókkal. Kicsi tűréshatár-csökkentés, magas tűzgyorsaság.',
+    upgradeBaseCost: 55,
+    description: 'Alap hordó-ágyú repülő söröshordókkal és csapóajtós újratöltéssel. 2. és 3. szintje a Képességfán oldható fel!',
     color: '#d99526',
   },
   palinka: {
@@ -255,7 +255,37 @@ export const ABILITIES = {
 };
 
 export const SKILL_TREE_NODES = [
-  // --- 1. OSZLOP: ÚJ ITALTORNYOK ÉS ÁLLOMÁSOK FELOLDÁSA ---
+  // --- 1. OSZLOP: ÚJ ITALTORNYOK, SÖRÁGYÚ FEJLESZTÉSEK ÉS ÁLLOMÁSOK ---
+  {
+    id: 'unlockSorLv2',
+    name: 'Sörágyú 2. szint',
+    category: 'unlocks',
+    icon: 'sor',
+    maxRank: 1,
+    baseCost: 14,
+    costStep: 0,
+    requires: [],
+    effectText: (r) =>
+      r > 0
+        ? 'Feloldva! A Sörágyú fejleszthető 2. szintre (sárgaréz abroncsok, nyomásmérő, hordó lőszertár).'
+        : 'Engedélyezi a Sörágyú 2. szintre fejlesztését (Fejlesztett Sörágyú).',
+    nextEffectText: () => 'Feloldja a 2. szintű Fejlesztett Sörágyút a játékban!',
+  },
+  {
+    id: 'unlockSorLv3',
+    name: 'Sörágyú 3. szint (MAX)',
+    category: 'unlocks',
+    icon: 'sor',
+    maxRank: 1,
+    baseCost: 28,
+    costStep: 0,
+    requires: ['unlockSorLv2'],
+    effectText: (r) =>
+      r > 0
+        ? 'Feloldva! A Sörágyú fejleszthető 3. szintre (ikercsövű Nehéz Sörágyú).'
+        : 'Engedélyezi a Sörágyú 3. szintre fejlesztését (ikercsövű Nehéz Sörágyú).',
+    nextEffectText: () => 'Feloldja a 3. szintű ikercsövű Nehéz Sörágyút!',
+  },
   {
     id: 'unlockPalinka',
     name: 'Pálinkás-katapult',

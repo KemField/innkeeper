@@ -451,8 +451,27 @@ export class TavernGame {
 
   getUpgradeCost(tower) {
     if (tower.level >= 3) return null;
+    if (tower.level >= this.storage.getMaxTowerLevel(tower.typeId)) return null;
     const spec = TOWERS[tower.typeId];
     return Math.round(spec.upgradeBaseCost * Math.pow(1.65, tower.level - 1));
+  }
+
+  getUpgradeStatus(tower) {
+    if (tower.level >= 3) {
+      return { status: 'max', cost: null };
+    }
+    const maxUnlocked = this.storage.getMaxTowerLevel(tower.typeId);
+    if (tower.level >= maxUnlocked) {
+      return {
+        status: 'locked',
+        cost: null,
+        reqSkillName: tower.level === 1 ? 'Sörágyú 2. szint' : 'Sörágyú 3. szint (MAX)',
+      };
+    }
+    return {
+      status: 'ok',
+      cost: this.getUpgradeCost(tower),
+    };
   }
 
   getSellValue(tower) {
@@ -468,7 +487,7 @@ export class TavernGame {
     }
 
     this.gold -= spec.cost;
-    const mesh = createTowerMesh(typeId);
+    const mesh = createTowerMesh(typeId, 1);
     mesh.position.set(pad.x, 0.1, pad.z);
     this.scene.add(mesh);
 
@@ -511,14 +530,25 @@ export class TavernGame {
     tower.level += 1;
     tower.totalSpent += cost;
 
-    // Vizuális fejlesztés: fényesebb réz/arany gyűrű és enyhe méretnövekedés
-    const trim = tower.mesh.userData.trimRing;
-    if (trim) {
-      trim.material.color.setHex(tower.level === 2 ? 0xdca83b : 0xffe066);
-      trim.material.emissive.setHex(tower.level === 2 ? 0x4a3105 : 0x7a5108);
-      trim.material.emissiveIntensity = 0.45;
+    if (tower.typeId === 'sorcsap') {
+      // A Sörágyú 3D modellje látványosan átalakul 2. és 3. szintre (sárgaréz + nyomásmérő -> ikercsövű nehéz ágyú!)
+      const prevRotY = tower.mesh.userData.head ? tower.mesh.userData.head.rotation.y : 0;
+      this.scene.remove(tower.mesh);
+      const nextMesh = createTowerMesh('sorcsap', tower.level);
+      nextMesh.position.set(tower.pad.x, 0.1, tower.pad.z);
+      if (nextMesh.userData.head) nextMesh.userData.head.rotation.y = prevRotY;
+      this.scene.add(nextMesh);
+      tower.mesh = nextMesh;
+    } else {
+      // Vizuális fejlesztés más tornyokhoz: fényesebb arany gyűrű és enyhe méretnövekedés
+      const trim = tower.mesh.userData.trimRing;
+      if (trim) {
+        trim.material.color.setHex(tower.level === 2 ? 0xdca83b : 0xffe066);
+        trim.material.emissive.setHex(tower.level === 2 ? 0x4a3105 : 0x7a5108);
+        trim.material.emissiveIntensity = 0.45;
+      }
+      tower.mesh.scale.setScalar(1 + (tower.level - 1) * 0.06);
     }
-    tower.mesh.scale.setScalar(1 + (tower.level - 1) * 0.06);
 
     this.sfx.playUpgrade();
     this.particles.burstCelebration(new THREE.Vector3(tower.pad.x, 0.5, tower.pad.z));
@@ -720,12 +750,24 @@ export class TavernGame {
     const spec = TOWERS[tower.typeId];
     const stats = this.getTowerStats(tower);
 
-    // Torony elfordítása a célpont felé
+    // Torony elfordítása a célpont felé + Sörhabos torkolattűz a Sörágyúnál!
     const head = tower.mesh.userData.head;
+    let aimAngle = 0;
     if (head) {
       const dx = target.mesh.position.x - tower.pad.x;
       const dz = target.mesh.position.z - tower.pad.z;
-      head.rotation.y = Math.atan2(dx, dz);
+      aimAngle = Math.atan2(dx, dz);
+      head.rotation.y = aimAngle;
+    }
+
+    if (tower.typeId === 'sorcsap') {
+      this.particles.burstFoamMuzzle(
+        tower.pad.x,
+        tower.level >= 3 ? 0.96 : 0.84,
+        tower.pad.z,
+        aimAngle,
+        tower.level >= 3
+      );
     }
 
     // Csapóajtó újratöltési animáció elindítása
@@ -1090,7 +1132,8 @@ export class TavernGame {
           if (prop) {
             prop.visible = p > 0.15 && p < 0.85;
             const lift = Math.sin(Math.min(1, Math.max(0, (p - 0.15) / 0.7)) * Math.PI);
-            prop.position.y = 0.48 + lift * 0.52;
+            const baseY = tower.typeId === 'sorcsap' ? 0.02 : 0.48;
+            prop.position.y = baseY + lift * 0.52;
             prop.rotation.y += dt * 5;
           }
         } else {
