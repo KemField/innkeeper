@@ -651,6 +651,7 @@ export class TavernGame {
     this.selectTower(null);
     this.hideRange();
     this.hideAbilityPreview();
+    this.clearActiveShiftEntities();
     this.upstairsModalOpen = false;
     this.keys = {};
 
@@ -681,6 +682,24 @@ export class TavernGame {
       perfect,
       clockStr,
     });
+  }
+
+  // Aktív vendégek, lövedékek, hordók, érmék és lebegő sávjaik teljes letakarítása nap végén / kilépéskor
+  clearActiveShiftEntities() {
+    for (const g of this.guests) this.scene.remove(g.mesh);
+    for (const p of this.projectiles) this.releaseProjectileMesh(p.drinkType, p.mesh);
+    for (const b of this.barrels) this.scene.remove(b.mesh);
+    for (const d of this.goldDrops) this.scene.remove(d.mesh);
+    for (const s of this.barrelSlams) this.scene.remove(s.mesh);
+    for (const ft of this.foamTrails) this.scene.remove(ft.mesh);
+    this.guests = [];
+    this.projectiles = [];
+    this.barrels = [];
+    this.goldDrops = [];
+    this.barrelSlams = [];
+    this.foamTrails = [];
+    this.shiftQueue = [];
+    this.cb.onUpdateGuestBars?.([]);
   }
 
   setUpstairsModalOpen(flag) {
@@ -1566,13 +1585,22 @@ export class TavernGame {
       const subSteps = simDt > 0.045 ? Math.min(4, Math.ceil(simDt / 0.04)) : 1;
       const stepDt = simDt / subSteps;
       for (let s = 0; s < subSteps; s++) {
+        if (this.mode !== 'playing') break;
         this.updateAbilities(stepDt);
         this.updateShiftSpawner(stepDt);
+        if (this.mode !== 'playing') break;
         this.updateTowers(stepDt);
         this.updateProjectiles(stepDt);
         this.updateBarrels(stepDt);
         this.updateGuests(stepDt);
       }
+    }
+
+    if (this.mode === 'upstairs') {
+      this.cb.onUpdateGuestBars?.([]);
+      this.renderer.render(this.upstairsScene, this.camera);
+      this.cb.onWorldOverlayTick?.();
+      return;
     }
 
     this.particles.update(simDt > 0 ? simDt : rawDt * 0.45);
@@ -2270,6 +2298,10 @@ export class TavernGame {
 
   // 3D -> 2D vetítés a vendégek feletti két sávhoz és gyengeség ikonhoz (zéró Vector3 allokáció)
   updateFloatingBars() {
+    if (this.mode !== 'playing') {
+      this.cb.onUpdateGuestBars([]);
+      return;
+    }
     const w = this.viewW;
     const h = this.viewH;
     const items = [];
@@ -2918,6 +2950,7 @@ export class TavernGame {
     this.selectedBuildType = null;
     this.selectTower(null);
     this.hideRange();
+    this.clearActiveShiftEntities();
     this.camPitch = 0.72;
     this.camYaw = 0.44;
     this.targetCamTarget.set(0, 0.2, 0.2);

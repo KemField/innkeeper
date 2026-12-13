@@ -736,6 +736,7 @@ export class TavernUI {
     this.el.handbookModal.classList.add('hidden');
     for (const entry of this.guestBarEls.values()) entry.el.remove();
     this.guestBarEls.clear();
+    this.el.floatingTextLayer.innerHTML = '';
 
     this.el.upstairsHud.classList.remove('hidden');
     this.el.upstairsWorldLayer.classList.remove('hidden');
