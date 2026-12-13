@@ -3506,27 +3506,26 @@ body {
   position: absolute;
   top: 0;
   left: 0;
-  pointer-events: auto;
-  cursor: pointer;
+  pointer-events: none;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   padding: 6px 12px 7px;
   border-radius: 10px;
-  background: linear-gradient(180deg, rgba(48, 28, 15, 0.92), rgba(29, 17, 9, 0.94));
+  background: linear-gradient(180deg, rgba(48, 28, 15, 0.9), rgba(29, 17, 9, 0.92));
   border: 2px solid #c69244;
   color: #fff3d6;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 226, 150, 0.35);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
   white-space: nowrap;
+  opacity: 0.86;
 }
 
-.upstairs-world-tag:hover,
 .upstairs-world-tag.is-near {
+  opacity: 1;
   border-color: #ffe37d;
-  box-shadow: 0 0 20px rgba(255, 212, 84, 0.72), 0 8px 20px rgba(0, 0, 0, 0.6);
-  filter: brightness(1.08);
+  box-shadow: 0 0 22px rgba(255, 212, 84, 0.78), 0 8px 20px rgba(0, 0, 0, 0.6);
 }
 
 .upstairs-world-tag strong {
@@ -3701,4 +3700,246 @@ body {
 @keyframes sleepFloat {
   0%, 100% { transform: translateY(0px); opacity: 0.85; }
   50% { transform: translateY(-7px); opacity: 1; }
+}
+
+.up-tag-badge.handbook-badge {
+  background: #8a2c24;
+  border-color: #ffb88c;
+}
+
+.up-e-prompt {
+  margin-top: 2px;
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #ffe27a, #d8961c);
+  border: 1.5px solid #fff5c4;
+  color: #2c1505;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  box-shadow: 0 0 12px rgba(255, 216, 86, 0.7);
+  animation: ePromptPulse 1.1s ease-in-out infinite;
+}
+
+@keyframes ePromptPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+.sleep-transition.sunrise-mode {
+  background: radial-gradient(circle at 50% 40%, rgba(168, 108, 52, 0.94), rgba(34, 24, 38, 0.97));
+}
+
+.sleep-stats {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.sleep-stat {
+  min-width: 115px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(14, 10, 16, 0.68);
+  border: 1px solid rgba(214, 168, 90, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sleep-stat span {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #c7b494;
+}
+
+.sleep-stat strong {
+  font-size: 18px;
+  font-weight: 900;
+  color: #ffe285;
+}
+
+/* 18:00–04:00 műszak óra előrehaladási sáv és fázis-címke */
+.shift-clock-meta {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.shift-progress-track {
+  width: 170px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(20, 13, 8, 0.85);
+  border: 1.5px solid #9c6e34;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.shift-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #ff9d47 0%, #ffd45e 45%, #7ba4ff 78%, #ffe4a3 100%);
+  transition: width 0.25s linear;
+}
+
+.shift-phase-pill {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: rgba(26, 16, 10, 0.82);
+  border: 1px solid rgba(214, 160, 74, 0.5);
+  color: #f3dfb6;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* Dühös vendég beszólás buborék, ha józanul a pulthoz ér */
+.floating-popup.insult {
+  padding: 5px 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fff5dc, #f0dbb2);
+  border: 2px solid #9e221b;
+  color: #5e110c;
+  font-size: 12.5px;
+  font-weight: 900;
+  text-shadow: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+  animation: insultFloatUp 2.35s ease-out forwards;
+}
+
+@keyframes insultFloatUp {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.86); }
+  12% { opacity: 1; transform: translate(-50%, -10px) scale(1.03); }
+  75% { opacity: 1; transform: translate(-50%, -32px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -52px) scale(0.96); }
+}
+
+/* Parafatabla (Corkboard) vizuális stílus */
+.corkboard-surface {
+  background:
+    radial-gradient(circle at 22% 28%, rgba(255, 224, 168, 0.14), transparent 55%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(92, 52, 22, 0.08) 0px,
+      rgba(92, 52, 22, 0.08) 3px,
+      transparent 3px,
+      transparent 9px
+    ),
+    linear-gradient(180deg, #b8844c 0%, #9b6a38 52%, #86572b 100%) !important;
+  box-shadow: inset 0 0 28px rgba(46, 23, 8, 0.62);
+}
+
+.corkboard-esc-hint {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #f3dfb6;
+  background: rgba(26, 15, 8, 0.65);
+  border: 1px solid rgba(214, 160, 74, 0.45);
+  padding: 5px 12px;
+  border-radius: 8px;
+}
+
+/* „Hogyan vezessünk jó kocsmát?” illusztrált Kézikönyv modál */
+.handbook-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(940px, 95vw);
+}
+
+.handbook-plaque {
+  font-size: 17px;
+  letter-spacing: 1px;
+  padding: 8px 26px;
+}
+
+.handbook-top-hirnev {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  z-index: 4;
+}
+
+.handbook-cover {
+  width: 100%;
+  min-height: 390px;
+}
+
+.handbook-spread {
+  min-height: 360px;
+}
+
+.handbook-page {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 22px 18px !important;
+}
+
+.handbook-chapter-head {
+  text-align: center;
+  border-bottom: 1.5px solid rgba(110, 66, 26, 0.35);
+  padding-bottom: 10px;
+}
+
+.hb-chapter-num {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(138, 44, 36, 0.16);
+  color: #7c1f18;
+  border: 1px solid rgba(138, 44, 36, 0.4);
+  margin-bottom: 4px;
+}
+
+.handbook-chapter-head h3 {
+  margin: 2px 0 4px;
+  font-size: 18px;
+  color: #3c200b;
+}
+
+.handbook-chapter-head p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #613d1c;
+}
+
+.handbook-tree-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 210px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.handbook-nodes-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.handbook-node-wrap .st-circ-label {
+  max-width: 112px;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.15;
+}
+
+.handbook-detail-plaque {
+  width: 100%;
+  max-width: 940px;
 }

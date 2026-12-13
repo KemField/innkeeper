@@ -1,4 +1,4 @@
-// Kocsmavédelem: Az Utolsó Hordó — Belépési pont
+// Inn keeper — Belépési pont
 import { SoundFX } from './audio.js';
 import { TavernGame } from './game.js';
 import { MetaStorage } from './storage.js';
@@ -17,7 +17,6 @@ const game = new TavernGame(canvas, storage, sfx, {
   onUpdateGuestBars: (items) => ui.updateGuestBars(items),
   onFloatingText: (x, y, z, text, kind) => ui.spawnFloatingText(x, y, z, text, kind),
   onBanner: (text, style) => ui.showBanner(text, style),
-  onGameOver: (summary) => ui.showGameOver(summary),
   onUpstairsEntered: (info) => ui.showUpstairsBedroom(info),
   onUpstairsAction: (actionId) => ui.handleUpstairsAction(actionId),
   onWorldOverlayTick: () => ui.updateWorldOverlays(),

@@ -12,25 +12,15 @@
   <!-- Lebegő 2D vendég-sávok (Tűréshatár + Kiszolgáltság + Gyengeség ikon) -->
   <div id="guest-bars-layer"></div>
 
-  <!-- Világ-térhez rögzített 2D UI elemek (Bejárati hullámjelző, Tavern Master szobajelzők, Kingdom Rush körmenü) -->
+  <!-- Világ-térhez rögzített 2D UI elemek (Tavern Master szobajelzők, Kocsmáros címke, Kingdom Rush körmenü) -->
   <div id="world-ui-layer" class="hidden">
-    <!-- Kingdom Rush stílusú bejárati következő-hullám előrejelző ikon -->
-    <button id="entrance-wave-caller" class="entrance-wave-caller hidden" title="Következő hullám indítása">
-      <div class="ewc-pulse"></div>
-      <div class="ewc-circle">
-        <span id="ewc-icon" class="ewc-icon"></span>
-      </div>
-      <div id="ewc-label" class="ewc-label">1. hullám</div>
-      <div class="ewc-arrow"></div>
-    </button>
-
     <!-- Tavern Master stílusú bővíthető szobák lebegő jelzőtáblái -->
     <button id="room-badge-cellar" class="room-expand-badge hidden" data-room-skill="unlockCellar">
       <div class="reb-icon" id="icon-lock-cellar"></div>
       <div class="reb-text">
         <strong>Pincehelyiség</strong>
         <span class="reb-sub">+6 toronyhely • hosszabb út</span>
-        <span id="reb-cost-cellar" class="reb-cost">35 Hírnév</span>
+        <span id="reb-cost-cellar" class="reb-cost">45 Hírnév</span>
       </div>
     </button>
 
@@ -39,7 +29,7 @@
       <div class="reb-text">
         <strong>VIP Különterem</strong>
         <span class="reb-sub">+6 toronyhely • hosszabb út</span>
-        <span id="reb-cost-vip" class="reb-cost">45 Hírnév</span>
+        <span id="reb-cost-vip" class="reb-cost">50 Hírnév</span>
       </div>
     </button>
 
@@ -51,12 +41,12 @@
     <div id="radial-menu" class="radial-menu hidden">
       <div class="radial-ring"></div>
       <div id="radial-title-pill" class="radial-title-pill">
-        <strong id="radial-name">Sörcsap-vető</strong>
+        <strong id="radial-name">Sörágyú</strong>
         <span id="radial-level">1. sz.</span>
       </div>
       <button id="btn-radial-upgrade" class="radial-btn radial-upgrade">
         <span class="radial-btn-icon" id="icon-radial-up"></span>
-        <span id="radial-up-cost" class="radial-cost">45g</span>
+        <span id="radial-up-cost" class="radial-cost">55g</span>
       </button>
       <button id="btn-radial-sell" class="radial-btn radial-sell">
         <span class="radial-btn-icon" id="icon-radial-sell"></span>
@@ -69,28 +59,30 @@
     </div>
   </div>
 
-  <!-- Emeleti szoba 3D lebegő interakciós jelvények (Falitábla / Lépcső / Ágy) -->
+  <!-- Emeleti hálószoba 3D lebegő [E] interakciós jelzők (NEM kattintható gombok — KIZÁRÓLAG [E] billentyű!) -->
   <div id="upstairs-world-layer" class="hidden">
-    <button id="up-tag-board" class="upstairs-world-tag up-tag-board" title="Falitábla — Képességfa megnyitása">
-      <span class="up-tag-badge">FALITÁBLA</span>
-      <strong>Képességfa</strong>
-      <span id="up-board-hint" class="up-tag-hint">Kattints vagy menj oda!</span>
+    <div id="up-tag-board" class="upstairs-world-tag up-tag-board">
+      <span class="up-tag-badge">PARAFATABLA</span>
+      <strong>Tervrajzok &amp; Arzenál</strong>
+      <span class="up-e-prompt hidden">[E] Megnyitás</span>
       <span id="up-board-dot" class="notify-dot hidden"></span>
-    </button>
+    </div>
 
-    <button id="up-tag-stairs" class="upstairs-world-tag up-tag-stairs" title="Lépcső le a kocsmába — Következő nap indítása">
-      <span class="up-tag-badge stairs-badge">LÉPCSŐ LE</span>
-      <strong id="up-stairs-title">Következő nap</strong>
-      <span id="up-stairs-hint" class="up-tag-hint">Vissza a kocsmába</span>
-    </button>
+    <div id="up-tag-handbook" class="upstairs-world-tag up-tag-handbook">
+      <span class="up-tag-badge handbook-badge">KÉZIKÖNYV</span>
+      <strong>„Hogyan vezessünk jó kocsmát?”</strong>
+      <span class="up-e-prompt hidden">[E] Olvasás</span>
+      <span id="up-handbook-dot" class="notify-dot hidden"></span>
+    </div>
 
-    <button id="up-tag-bed" class="upstairs-world-tag up-tag-bed" title="Ágy — Pihenés a napok között">
+    <div id="up-tag-bed" class="upstairs-world-tag up-tag-bed">
       <span class="up-tag-badge bed-badge">ÁGY</span>
-      <span id="up-bed-hint" class="up-tag-hint">Pihenőhely</span>
-    </button>
+      <strong id="up-bed-title">Alvás → Következő nap</strong>
+      <span class="up-e-prompt hidden">[E] Lefekvés (18:00)</span>
+    </div>
   </div>
 
-  <!-- Emeleti szoba (A kocsma fölötti szobád) letisztult HUD -->
+  <!-- Emeleti hálószoba letisztult HUD (extra képernyőgombok nélkül — WASD + [E]!) -->
   <div id="upstairs-hud" class="hidden">
     <header class="upstairs-top-bar">
       <div class="rivet-badge stat-hirnev">
@@ -105,7 +97,7 @@
         <div class="wave-chain wave-chain-left"></div>
         <div class="wave-chain wave-chain-right"></div>
         <div class="wave-plaque">
-          <span class="wave-plaque-text">EMELETI SZOBA • <strong id="up-day-label">1. NAP ELŐTT</strong></span>
+          <span class="wave-plaque-text">EMELETI HÁLÓSZOBA • <strong id="up-day-label">1. NAP ELŐTT</strong></span>
         </div>
       </div>
 
@@ -116,32 +108,35 @@
 
     <div class="upstairs-bottom-bar">
       <div class="upstairs-controls-pill">
-        <span><strong>WASD / Nyilak</strong>: Séta</span>
+        <span><strong>WASD</strong>: Séta a szobában</span>
         <span>•</span>
-        <span><strong>Falitábla [E]</strong>: Képességfa</span>
+        <span><strong>[E] Parafatabla</strong>: Felújítások &amp; Arzenál</span>
         <span>•</span>
-        <span><strong>Lépcső [E]</strong>: Következő nap</span>
-      </div>
-      <div class="upstairs-quick-actions">
-        <button id="btn-up-open-board" class="iron-btn hirnev-btn small-btn">Falitábla (Képességfa)</button>
-        <button id="btn-up-next-day" class="iron-btn primary-btn small-btn">Következő nap indítása</button>
+        <span><strong>[E] Kézikönyv</strong>: Kocsmáros</span>
+        <span>•</span>
+        <span><strong>[E] Ágy</strong>: Alvás &amp; Következő nap</span>
       </div>
     </div>
   </div>
 
-  <!-- Alvás / Éjszakai áttűnés réteg, amikor felmegy a szobájába pihenni -->
+  <!-- Nap vége / Alvás átmenet (részletes összefoglalóval vagy reggeli ébredéssel) -->
   <div id="sleep-transition" class="sleep-transition hidden">
     <div class="sleep-card">
-      <div class="sleep-zzz">Zzz...</div>
-      <h2 id="sleep-title">Pihenés a kocsma fölötti szobában</h2>
-      <p id="sleep-subtitle">Ébredés után sétálj a Falitáblához a Képességfáért, vagy menj le a lépcsőn a következő napra!</p>
+      <div id="sleep-badge" class="sleep-zzz">Zzz...</div>
+      <h2 id="sleep-title">Pihenés az emeleti hálószobában</h2>
+      <p id="sleep-subtitle">Sétálj a Parafatablához vagy a Kézikönyvhöz [E], majd feküdj le az Ágyba a következő napért!</p>
+      <div id="sleep-stats" class="sleep-stats hidden">
+        <div class="sleep-stat"><span>Kiszolgálva</span><strong id="sleep-served">0</strong></div>
+        <div class="sleep-stat"><span>Szerzett Hírnév</span><strong id="sleep-hirnev">+0</strong></div>
+        <div class="sleep-stat"><span>Záróra</span><strong id="sleep-clock">04:00</strong></div>
+      </div>
     </div>
   </div>
 
-  <!-- Lebegő visszajelző feliratok (+Arany, Gyengeség!, Pajzs megtört!, stb.) -->
+  <!-- Lebegő visszajelző feliratok (+Arany, Gyengeség!, Pajzs megtört!, dühös vendég beszólások) -->
   <div id="floating-text-layer"></div>
 
-  <!-- Interaktív Kocsmáros Tutorial réteg (bekarikázás + bal felső pergamen + alsó Kocsmáros párbeszédablak!) -->
+  <!-- Interaktív 4 lépéses Kocsmáros Tutorial réteg -->
   <div id="tutorial-layer" class="hidden">
     <div id="tutorial-circle" class="tutorial-circle hidden">
       <div class="tutorial-circle-pulse"></div>
@@ -151,7 +146,7 @@
     <!-- Bal felső pergamen feladat-tekercs -->
     <div id="tutorial-scroll" class="tutorial-scroll">
       <div class="tutorial-scroll-head">
-        <span id="tutorial-title">OKTATÓ MÓD: AZ ELSŐ LÉPÉSEK</span>
+        <span id="tutorial-title">OKTATÓ MÓD: ÉDESAPÁD HAGYATÉKA</span>
         <span id="tutorial-step-badge" class="tutorial-step-badge">1 / 4</span>
       </div>
       <ul id="tutorial-checklist" class="tutorial-checklist"></ul>
@@ -175,31 +170,31 @@
     </div>
   </div>
 
-  <!-- Hullám értesítő szalag -->
+  <!-- Értesítő szalag -->
   <div id="wave-banner" class="hidden"></div>
 
-  <!-- Középkori szegecselt vas-és-fa HUD (tervrajz szerinti elrendezés) -->
+  <!-- Középkori szegecselt vas-és-fa HUD (esti műszak: 18:00 – 04:00) -->
   <div id="hud" class="hidden">
-    <!-- FELSŐ SÁV: Bal (Élet / Arany / Hírnév), Közép (Láncos Hullám tábla), Jobb (1x–4x + Menü) -->
+    <!-- FELSŐ SÁV: Bal (Türelem / Arany / Hírnév), Közép (Láncos Nap & Óra tábla), Jobb (1x–4x + Menü) -->
     <header id="top-bar">
       <div class="stat-group">
-        <div class="rivet-badge stat-hp" title="Kocsma Élete — Ha egy józan vendég eléri a Söntéspultot, csökken.">
+        <div class="rivet-badge stat-hp" title="Kocsmáros Türelme — Ha egy józan vendég eléri a Söntéspultot, csökken. Ha eléri a 0-t: Betelt a pohár — Záróra!">
           <span class="badge-overflow-icon" id="icon-hp"></span>
           <div class="rivet-badge-inner">
-            <span class="stat-label">ÉLET:</span>
-            <strong id="hud-hp">20/20</strong>
+            <span class="stat-label">TÜRELEM:</span>
+            <strong id="hud-hp">10/10</strong>
           </div>
         </div>
 
-        <div class="rivet-badge stat-gold" title="Arany — Napi fizetőeszköz tornyokra és fejlesztésekre.">
+        <div class="rivet-badge stat-gold" title="Arany — Napi fizetőeszköz italtornyokra, állomásokra és fejlesztésekre.">
           <span class="badge-overflow-icon" id="icon-gold"></span>
           <div class="rivet-badge-inner">
             <span class="stat-label">ARANY:</span>
-            <strong id="hud-gold">160</strong>
+            <strong id="hud-gold">220</strong>
           </div>
         </div>
 
-        <button id="btn-skill-tree" class="rivet-badge stat-hirnev clickable-badge" title="Hírnév — A Képességfa a kocsma fölötti szobában, a napok között nyitható meg a falitáblánál!">
+        <button id="btn-skill-tree" class="rivet-badge stat-hirnev clickable-badge" title="Hírnév — Az Emeleti hálószobában (Parafatabla és Kézikönyv [E]) költhető el a napok között!">
           <span class="badge-overflow-icon" id="icon-hirnev"></span>
           <div class="rivet-badge-inner">
             <span class="stat-label">HÍRNÉV:</span>
@@ -209,18 +204,18 @@
         </button>
       </div>
 
-      <!-- Középső, láncokon függő NAP + HULLÁM tábla -->
+      <!-- Középső, láncokon függő NAP + ÉLŐ ÓRA (18:00 – 04:00) tábla -->
       <div class="wave-sign-wrap">
         <div class="wave-chain wave-chain-left"></div>
         <div class="wave-chain wave-chain-right"></div>
-        <div class="wave-plaque" title="Aktuális nap és vendéghullám">
-          <span class="wave-plaque-text"><strong id="hud-day">1. NAP</strong> • HULLÁM: <strong id="hud-wave">0</strong></span>
+        <div class="wave-plaque" title="Folyamatos esti műszak: 18:00-tól hajnali 04:00-ig">
+          <span class="wave-plaque-text"><strong id="hud-day">1. NAP</strong> • <strong id="hud-clock">18:00</strong></span>
         </div>
-        <div class="wave-sub-actions">
-          <button id="btn-next-wave" class="rivet-action-btn wave-start-btn">
-            Következő hullám (1)
-          </button>
-          <div id="wave-preview" class="wave-preview hidden"></div>
+        <div class="shift-clock-meta">
+          <div class="shift-progress-track">
+            <div id="shift-progress-fill" class="shift-progress-fill"></div>
+          </div>
+          <span id="hud-phase" class="shift-phase-pill">Esti nyitás</span>
         </div>
       </div>
 
@@ -232,7 +227,7 @@
           <button class="speed-seg" data-speed="3">3x</button>
           <button class="speed-seg" data-speed="4">4x</button>
         </div>
-        <button id="btn-hud-menu" class="menu-plaque-btn" title="Játékmenü, Szünet, Kamerakövetés, Hang, Képességfa">
+        <button id="btn-hud-menu" class="menu-plaque-btn" title="Játékmenü, Szünet, Kamerakövetés, Hang">
           MENÜ
         </button>
       </div>
@@ -247,7 +242,7 @@
     </div>
 
     <!-- BAL ALSÓ SAROK: VENDÉGLISTA gomb -->
-    <button id="btn-guest-list" class="guest-list-dock" title="Vendéglista és hullám előrejelzés megnyitása">
+    <button id="btn-guest-list" class="guest-list-dock" title="Vendéglista és esti vendégek megnyitása">
       <div class="guest-list-inner">
         <span id="icon-guest-book" class="guest-book-icon"></span>
         <span class="guest-list-label">VENDÉGLISTA</span>
@@ -273,14 +268,14 @@
   <!-- Lebegő dinamikus tooltip -->
   <div id="tooltip" class="hidden"></div>
 
-  <!-- Letisztult Főmenü átfedés az élő 3D kocsma felett -->
+  <!-- Főmenü átfedés az élő 3D kocsma felett -->
   <div id="main-menu" class="modal-backdrop">
     <div class="wood-panel menu-card">
-      <div class="emblem-badge">ROGUELITE KOCSMAVÉDELEM</div>
+      <div class="emblem-badge">ÉDESAPÁD HAGYATÉKA</div>
       <h1 class="game-title"><span>Inn keeper</span></h1>
       <p class="menu-subtitle">
-        Építsd újjá a lepukkant kocsmát napról napra! Szolgáld ki a szomjas vendégeket, gyűjts Hírnevet,
-        majd a nap végén menj fel a kocsma fölötti szobádba, és a falitáblánál fejleszd az arzenált, a kocsmát és a Kocsmárost!
+        Édesapád ránk hagyta ezt az öreg, lepukkant kocsmát — a te feladatod, hogy újra felvirágoztasd!
+        Szolgáld ki a szomjas vendégeket esténként 18:00-tól 04:00-ig, őrizd meg a Türelmed, majd pihenj meg az emeleti hálószobában!
       </p>
 
       <div class="menu-stats-row">
@@ -293,8 +288,8 @@
           <strong id="menu-hirnev">0</strong>
         </div>
         <div class="menu-stat">
-          <span>Legjobb hullám</span>
-          <strong id="menu-best-wave">0</strong>
+          <span>Legjobb nap</span>
+          <strong id="menu-best-day">0</strong>
         </div>
         <div class="menu-stat">
           <span>Kiszolgálva</span>
@@ -303,58 +298,27 @@
       </div>
 
       <div class="menu-actions">
-        <button id="btn-start-run" class="iron-btn primary-btn large-btn">1. nap indítása</button>
-        <button id="btn-menu-skills" class="iron-btn hirnev-btn large-btn">Emeleti szoba (Falitábla)</button>
+        <button id="btn-start-run" class="iron-btn primary-btn large-btn">1. nap indítása (18:00)</button>
+        <button id="btn-menu-skills" class="iron-btn hirnev-btn large-btn">Emeleti hálószoba</button>
       </div>
 
       <div class="menu-secondary-row">
         <button id="btn-replay-tutorial" class="text-link-btn">Útmutató újrajátszása</button>
         <span>•</span>
-        <span class="controls-hint-inline">WASD: Kocsmáros • C: kamerakövetés • Húzás/görgő: kamera • 1-3: képességek</span>
+        <span class="controls-hint-inline">WASD: Kocsmáros • E: Interakció • C: kamerakövetés • 1-3: képességek</span>
       </div>
     </div>
   </div>
 
-  <!-- Nap vége / Győzelem összefoglaló ablak -->
-  <div id="gameover-modal" class="modal-backdrop hidden">
-    <div class="wood-panel menu-card">
-      <div id="go-badge" class="emblem-badge danger-badge">1. NAP VÉGET ÉRT</div>
-      <h2 id="go-title" class="modal-title">Kifogytak a hordók!</h2>
-      <p id="go-subtitle" class="menu-subtitle">A vendégek elérték a Söntéspultot. Menj fel a kocsma fölötti szobádba pihenni, és a falitáblánál költsd el a szerzett Hírnevet a következő nap előtt!</p>
-
-      <div class="menu-stats-row">
-        <div class="menu-stat">
-          <span>Elért hullám</span>
-          <strong id="go-wave">1</strong>
-        </div>
-        <div class="menu-stat">
-          <span>Kiszolgálva</span>
-          <strong id="go-served">0</strong>
-        </div>
-        <div class="menu-stat">
-          <span>Szerzett Hírnév</span>
-          <strong id="go-hirnev">+0</strong>
-        </div>
-      </div>
-
-      <div class="menu-actions">
-        <button id="btn-go-skills" class="iron-btn primary-btn large-btn">Felmegyek aludni (Emeleti szoba)</button>
-        <button id="btn-retry" class="iron-btn hirnev-btn large-btn">Következő nap indítása</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3 FÜLES PERGAMEN KÉPESSÉGFA — FALITÁBLA A KOCSMA FÖLÖTTI SZOBÁBAN (NAPOK KÖZÖTT)! -->
+  <!-- 1. EMELETI MODÁL: PARAFATABLA (Tervrajzok & Arzenál — 1. és 2. fül, piros/arany fonalakkal!) -->
   <div id="skill-tree-modal" class="modal-backdrop hidden">
-    <div class="st-stage">
-      <!-- Felső szegecselt KÉPESSÉGFA (FALITÁBLA • NAPOK KÖZÖTT) fejléc-tábla -->
-      <div class="st-header-plaque">
-        <span>KÉPESSÉGFA</span>
-        <small>(FALITÁBLA • NAPOK KÖZÖTT)</small>
+    <div class="st-stage corkboard-stage">
+      <div class="st-header-plaque corkboard-header">
+        <span>PARAFATABLA</span>
+        <small>(TERVRAJZOK ÉS ARZENÁL • NAPOK KÖZÖTT)</small>
       </div>
 
-      <div class="st-frame">
-        <!-- Felső sáv: balra Hírnév, jobbra KÖVETKEZŐ NAP INDÍTÁSA + Bezárás -->
+      <div class="st-frame corkboard-frame">
         <div class="st-top-bar">
           <div class="rivet-badge stat-hirnev st-hirnev-badge">
             <span class="badge-overflow-icon" id="icon-skill-hirnev"></span>
@@ -364,20 +328,19 @@
             </div>
           </div>
           <div class="st-top-right">
-            <button id="btn-skill-start-run" class="st-start-run-btn">KÖVETKEZŐ NAP INDÍTÁSA</button>
-            <button id="btn-close-skills" class="st-close-btn" title="Vissza a szobába">✕</button>
+            <span class="corkboard-esc-hint">Bezárás: ESC • Következő nap: Ágy [E]</span>
+            <button id="btn-close-skills" class="st-close-btn" title="Vissza az Emeleti hálószobába (ESC)">✕</button>
           </div>
         </div>
 
-        <!-- 3 mappa-fül a pergamen tetején -->
-        <nav class="st-folder-tabs" aria-label="Képességfa fülek">
-          <button class="st-folder-tab" data-st-tab="arsenal">1. SÖNTÉS ÉS ARZENÁL</button>
-          <button class="st-folder-tab active" data-st-tab="tavern">2. KOCSMA FELÚJÍTÁSA</button>
-          <button class="st-folder-tab" data-st-tab="bartender">3. KOCSMÁROS ÉS HÁZIREND</button>
+        <!-- 2 parafatabla fül: 1. Söntés és Arzenál, 2. Kocsma Felújítása -->
+        <nav class="st-folder-tabs" aria-label="Parafatabla fülek">
+          <button class="st-folder-tab" data-st-tab="arsenal">1. SÖNTÉS ÉS ARZENÁL (SZINERGIA CETLIK)</button>
+          <button class="st-folder-tab active" data-st-tab="tavern">2. KOCSMA FELÚJÍTÁSA (TERVRAJZOK)</button>
         </nav>
 
-        <!-- Széles pergamen tartalom-terület (mind a 3 fül egyedi elrendezést rajzol bele!) -->
-        <div class="st-tab-parchment">
+        <!-- Parafatabla felület kitűzött tervrajzokkal és piros/arany fonalakkal -->
+        <div class="st-tab-parchment corkboard-surface">
           <div id="st-canvas-wrap" class="st-canvas-wrap">
             <svg id="st-canvas-svg" class="st-connectors-svg" viewBox="0 0 800 420" preserveAspectRatio="none"></svg>
             <div id="st-canvas-nodes" class="st-arsenal-nodes"></div>
@@ -388,27 +351,100 @@
       <!-- Alsó szegecselt pergamen részletező és vásárló sáv -->
       <div id="skill-detail-bar" class="st-detail-plaque">
         <div class="st-detail-inner">
-          <div class="st-detail-desc">Kattints bármelyik csomópontra a feloldáshoz vagy megtekintéshez!</div>
+          <div class="st-detail-desc">Kattints bármelyik kitűzött tervrajzra vagy jegyzetre a feloldáshoz!</div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- VENDÉGLISTA: Kinyitott bőrkötésű középkori könyv (Törzsvendégek / Különleges vendégek / Főalkeszek) -->
+  <!-- 2. EMELETI MODÁL: „HOGYAN VEZESSÜNK JÓ KOCSMÁT?” ILLUSZTRÁLT KÉZIKÖNYV (3. ág: Kocsmáros & Képességek) -->
+  <div id="handbook-modal" class="modal-backdrop hidden">
+    <div class="handbook-stage">
+      <div class="guest-book-header-plaque handbook-plaque">
+        <span>HOGYAN VEZESSÜNK JÓ KOCSMÁT?</span>
+      </div>
+
+      <button id="btn-close-handbook" class="guest-book-close" title="Kézikönyv bezárása (ESC)">
+        <span class="gbc-x">✕</span>
+        <span class="gbc-label">(BEZÁRÁS)</span>
+      </button>
+
+      <div class="handbook-top-hirnev">
+        <div class="rivet-badge stat-hirnev st-hirnev-badge">
+          <span class="badge-overflow-icon" id="icon-handbook-hirnev"></span>
+          <div class="rivet-badge-inner">
+            <span class="stat-label">HÍRNÉV:</span>
+            <strong id="handbook-hirnev-val">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="guest-book-cover handbook-cover">
+        <div class="book-corner bc-tl"></div>
+        <div class="book-corner bc-tr"></div>
+        <div class="book-corner bc-bl"></div>
+        <div class="book-corner bc-br"></div>
+
+        <div class="guest-book-spread handbook-spread">
+          <div class="book-spine-crease"></div>
+
+          <!-- Bal oldal: I. Fejezet — Kocsmáros Mestersége -->
+          <div class="book-page book-page-left handbook-page">
+            <div class="page-ornament po-tl"></div>
+            <div class="page-ornament po-tr"></div>
+            <div class="page-ornament po-bl"></div>
+            <div class="page-ornament po-br"></div>
+            <div class="handbook-chapter-head">
+              <span class="hb-chapter-num">I. FEJEZET</span>
+              <h3>A Kocsmáros Mestersége</h3>
+              <p>Édesapád régi feljegyzései a fürge kiszolgálásról és a Házigazda Auráról.</p>
+            </div>
+            <div class="handbook-tree-wrap">
+              <svg id="hb-svg-left" class="st-connectors-svg" viewBox="0 0 360 220" preserveAspectRatio="none"></svg>
+              <div id="hb-nodes-left" class="handbook-nodes-layer"></div>
+            </div>
+          </div>
+
+          <!-- Jobb oldal: II. Fejezet — Aktív Házirend Képességek -->
+          <div class="book-page book-page-right handbook-page">
+            <div class="page-ornament po-tl"></div>
+            <div class="page-ornament po-tr"></div>
+            <div class="page-ornament po-bl"></div>
+            <div class="page-ornament po-br"></div>
+            <div class="handbook-chapter-head">
+              <span class="hb-chapter-num">II. FEJEZET</span>
+              <h3>Aktív Házirend Képességek</h3>
+              <p>Oldd fel sorban a [1], [2], [3] kocsmáros képességeket, majd erősítsd tovább őket!</p>
+            </div>
+            <div class="handbook-tree-wrap">
+              <svg id="hb-svg-right" class="st-connectors-svg" viewBox="0 0 360 220" preserveAspectRatio="none"></svg>
+              <div id="hb-nodes-right" class="handbook-nodes-layer"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alsó részletező és vásárló sáv a Kézikönyvhöz -->
+      <div id="handbook-detail-bar" class="st-detail-plaque handbook-detail-plaque">
+        <div class="st-detail-inner">
+          <div class="st-detail-desc">Kattints bármelyik fejezet-képességre a feloldáshoz vagy fejlesztéshez!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VENDÉGLISTA: Kinyitott bőrkötésű középkori könyv -->
   <div id="guest-list-modal" class="modal-backdrop hidden">
     <div class="guest-book-stage">
-      <!-- Felső szegecselt VENDÉGLISTA tábla -->
       <div class="guest-book-header-plaque">
         <span>VENDÉGLISTA</span>
       </div>
 
-      <!-- Jobb felső bezárás gomb -->
       <button id="btn-close-guest-list" class="guest-book-close" title="Vendéglista bezárása (ESC)">
         <span class="gbc-x">✕</span>
         <span class="gbc-label">(BEZÁRÁS)</span>
       </button>
 
-      <!-- Bőrkötésű könyvtest + jobb oldali fül-könyvjelzők -->
       <div class="guest-book-shell">
         <div class="guest-book-cover">
           <div class="book-corner bc-tl"></div>
@@ -416,11 +452,9 @@
           <div class="book-corner bc-bl"></div>
           <div class="book-corner bc-br"></div>
 
-          <!-- Pergamen oldalpár -->
           <div class="guest-book-spread">
             <div class="book-spine-crease"></div>
 
-            <!-- Bal oldal -->
             <div class="book-page book-page-left">
               <div class="page-ornament po-tl"></div>
               <div class="page-ornament po-tr"></div>
@@ -433,7 +467,6 @@
               </div>
             </div>
 
-            <!-- Jobb oldal -->
             <div class="book-page book-page-right">
               <div class="page-ornament po-tl"></div>
               <div class="page-ornament po-tr"></div>
@@ -448,7 +481,6 @@
           </div>
         </div>
 
-        <!-- Jobb oldali 5 pergamen könyvjelző fül -->
         <nav class="guest-book-tabs" aria-label="Vendéglista kategóriák">
           <button class="book-tab active" data-guest-tab="melosok">
             <span class="book-tab-title">MELÓSOK</span>
@@ -470,12 +502,12 @@
     </div>
   </div>
 
-  <!-- Játékmenü (MENÜ gomb) modális ablak (Képességfa szigorúan a napok között nyitható!) -->
+  <!-- Játékmenü (MENÜ gomb) modális ablak -->
   <div id="pause-menu-modal" class="modal-backdrop hidden">
     <div class="wood-panel pause-menu-card">
       <div class="emblem-badge">KOCSMA MENÜ</div>
       <h2 class="modal-title">Játék szüneteltetve</h2>
-      <p class="menu-subtitle">A Képességfa a kocsma fölötti szobában, a napok között nyitható meg a falitáblánál. Nap közben Aranyból építs és fejlessz!</p>
+      <p class="menu-subtitle">A Parafatabla és a Kézikönyv az Emeleti hálószobában, a napok között nyitható meg [E] gombbal. Nap közben Aranyból építs és fejlessz!</p>
 
       <div class="pause-menu-buttons">
         <button id="btn-resume-game" class="iron-btn primary-btn large-btn">Játék folytatása</button>

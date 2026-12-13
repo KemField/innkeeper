@@ -370,9 +370,9 @@ export class TavernUI {
       gold: document.getElementById('hud-gold'),
       hirnev: document.getElementById('hud-hirnev'),
       hudDay: document.getElementById('hud-day'),
-      wave: document.getElementById('hud-wave'),
-      wavePreview: document.getElementById('wave-preview'),
-      btnNextWave: document.getElementById('btn-next-wave'),
+      hudClock: document.getElementById('hud-clock'),
+      hudPhase: document.getElementById('hud-phase'),
+      shiftProgressFill: document.getElementById('shift-progress-fill'),
       turretCards: document.getElementById('turret-cards'),
       abilityButtons: document.getElementById('ability-buttons'),
       speedButtons: Array.from(document.querySelectorAll('#speed-control .speed-seg')),
@@ -400,32 +400,30 @@ export class TavernUI {
       btnPauseUpstairs: document.getElementById('btn-pause-upstairs'),
       btnPauseRestart: document.getElementById('btn-pause-restart'),
       btnPauseMainMenu: document.getElementById('btn-pause-mainmenu'),
-      // Emeleti szoba (A kocsma fölötti hálószoba) HUD és 3D világ-címkék
+      // Emeleti hálószoba HUD és 3D [E] világ-címkék
       upstairsWorldLayer: document.getElementById('upstairs-world-layer'),
       upstairsHud: document.getElementById('upstairs-hud'),
       upHirnev: document.getElementById('up-hirnev'),
       upDayLabel: document.getElementById('up-day-label'),
       btnUpMainMenu: document.getElementById('btn-up-mainmenu'),
-      btnUpOpenBoard: document.getElementById('btn-up-open-board'),
-      btnUpNextDay: document.getElementById('btn-up-next-day'),
       upTagBoard: document.getElementById('up-tag-board'),
-      upBoardHint: document.getElementById('up-board-hint'),
       upBoardDot: document.getElementById('up-board-dot'),
-      upTagStairs: document.getElementById('up-tag-stairs'),
-      upStairsTitle: document.getElementById('up-stairs-title'),
-      upStairsHint: document.getElementById('up-stairs-hint'),
+      upTagHandbook: document.getElementById('up-tag-handbook'),
+      upHandbookDot: document.getElementById('up-handbook-dot'),
       upTagBed: document.getElementById('up-tag-bed'),
-      upBedHint: document.getElementById('up-bed-hint'),
+      upBedTitle: document.getElementById('up-bed-title'),
       sleepTransition: document.getElementById('sleep-transition'),
+      sleepBadge: document.getElementById('sleep-badge'),
       sleepTitle: document.getElementById('sleep-title'),
       sleepSubtitle: document.getElementById('sleep-subtitle'),
-      // Világ-UI: Kocsmáros felirat, Bejárati hullámjelző, Tavern Master szobajelzők, Kingdom Rush körmenü
+      sleepStats: document.getElementById('sleep-stats'),
+      sleepServed: document.getElementById('sleep-served'),
+      sleepHirnev: document.getElementById('sleep-hirnev'),
+      sleepClock: document.getElementById('sleep-clock'),
+      // Világ-UI: Kocsmáros felirat, Tavern Master szobajelzők, Kingdom Rush körmenü
       worldUiLayer: document.getElementById('world-ui-layer'),
       heroNameTag: document.getElementById('hero-name-tag'),
       heroWasdHint: document.getElementById('hero-wasd-hint'),
-      entranceWaveCaller: document.getElementById('entrance-wave-caller'),
-      ewcIcon: document.getElementById('ewc-icon'),
-      ewcLabel: document.getElementById('ewc-label'),
       roomBadgeCellar: document.getElementById('room-badge-cellar'),
       roomBadgeVip: document.getElementById('room-badge-vip'),
       iconLockCellar: document.getElementById('icon-lock-cellar'),
@@ -449,28 +447,28 @@ export class TavernUI {
       mainMenu: document.getElementById('main-menu'),
       menuDay: document.getElementById('menu-day'),
       menuHirnev: document.getElementById('menu-hirnev'),
-      menuBestWave: document.getElementById('menu-best-wave'),
+      menuBestDay: document.getElementById('menu-best-day'),
       menuServed: document.getElementById('menu-served'),
       btnStartRun: document.getElementById('btn-start-run'),
       btnMenuSkills: document.getElementById('btn-menu-skills'),
       btnReplayTutorial: document.getElementById('btn-replay-tutorial'),
-      gameoverModal: document.getElementById('gameover-modal'),
-      goBadge: document.getElementById('go-badge'),
-      goTitle: document.getElementById('go-title'),
-      goSubtitle: document.getElementById('go-subtitle'),
-      goWave: document.getElementById('go-wave'),
-      goServed: document.getElementById('go-served'),
-      goHirnev: document.getElementById('go-hirnev'),
-      btnRetry: document.getElementById('btn-retry'),
-      btnGoSkills: document.getElementById('btn-go-skills'),
+      // Parafatabla modál (1. és 2. fül)
       skillModal: document.getElementById('skill-tree-modal'),
       skillHirnevVal: document.getElementById('skill-hirnev-val'),
-      btnSkillStartRun: document.getElementById('btn-skill-start-run'),
       stFolderTabs: Array.from(document.querySelectorAll('.st-folder-tabs .st-folder-tab')),
       stCanvasSvg: document.getElementById('st-canvas-svg'),
       stCanvasNodes: document.getElementById('st-canvas-nodes'),
       skillDetailBar: document.getElementById('skill-detail-bar'),
       btnCloseSkills: document.getElementById('btn-close-skills'),
+      // „Hogyan vezessünk jó kocsmát?” illusztrált Kézikönyv modál (3. ág)
+      handbookModal: document.getElementById('handbook-modal'),
+      handbookHirnevVal: document.getElementById('handbook-hirnev-val'),
+      hbSvgLeft: document.getElementById('hb-svg-left'),
+      hbNodesLeft: document.getElementById('hb-nodes-left'),
+      hbSvgRight: document.getElementById('hb-svg-right'),
+      hbNodesRight: document.getElementById('hb-nodes-right'),
+      handbookDetailBar: document.getElementById('handbook-detail-bar'),
+      btnCloseHandbook: document.getElementById('btn-close-handbook'),
       // Tutorial elemek (Kocsmáros párbeszédablak + bal felső pergamen)
       tutLayer: document.getElementById('tutorial-layer'),
       tutCircle: document.getElementById('tutorial-circle'),
@@ -492,19 +490,20 @@ export class TavernUI {
     document.getElementById('icon-up-hirnev').innerHTML = getSvgIcon('hirnev');
     document.getElementById('icon-guest-book').innerHTML = getSvgIcon('guestBook');
     document.getElementById('icon-skill-hirnev').innerHTML = getSvgIcon('hirnev');
+    document.getElementById('icon-handbook-hirnev').innerHTML = getSvgIcon('hirnev');
     document.getElementById('icon-radial-up').innerHTML = getSvgIcon('upgradeArrow');
     document.getElementById('icon-radial-sell').innerHTML = getSvgIcon('sellCoin');
     document.getElementById('icon-radial-prio').innerHTML = getSvgIcon('targetCrosshair');
     this.el.iconLockCellar.innerHTML = getSvgIcon('padlock');
     this.el.iconLockVip.innerHTML = getSvgIcon('padlock');
-    this.el.ewcIcon.innerHTML = getSvgIcon('waveHorn');
 
     this.guestBarEls = new Map();
     this.buildCardEls = new Map();
     this.abilityBtnEls = new Map();
     this.bannerTimeout = null;
     this.sleepTimeout = null;
-    this.selectedSkillId = 'kandallo';
+    this.selectedSkillId = 'padloDeszkak';
+    this.selectedHandbookSkillId = 'furgeLeptek';
     this.activeSkillTab = 'tavern';
     this.guestBookTab = 'melosok';
     this.guestBookSpread = 0;
@@ -580,7 +579,7 @@ export class TavernUI {
           <div class="unlock-parchment">+${lockedCount}</div>
         </div>
         <div class="unlock-sub">Új ágyúk</div>
-        <div class="unlock-hint">Képességfa</div>
+        <div class="unlock-hint">Parafatabla</div>
       `;
       chip.addEventListener('click', () => {
         this.activeSkillTab = 'arsenal';
@@ -592,7 +591,7 @@ export class TavernUI {
           e.clientX,
           e.clientY,
           'Új ágyúk és állomások',
-          'Nyisd meg a Képességfát, és oldj fel új italtornyokat (Pálinka, Koktél, Rum) és támogató állomásokat Hírnévért!'
+          'Az Emeleti hálószoba Parafatabláján [E] oldhatsz fel új italtornyokat (Pálinka, Koktél, Rum) és támogató állomásokat Hírnévért!'
         );
       });
       chip.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
@@ -627,9 +626,8 @@ export class TavernUI {
 
       btn.addEventListener('click', () => {
         if (!this.storage.isAbilityUnlocked(id)) {
-          this.activeSkillTab = 'bartender';
-          this.selectedSkillId = spec.skillId;
-          this.openSkillTree();
+          this.selectedHandbookSkillId = spec.skillId;
+          this.openHandbook();
           return;
         }
         if (this.game) this.game.triggerAbility(id);
@@ -642,7 +640,7 @@ export class TavernUI {
             e.clientX,
             e.clientY,
             `${spec.name} — Zárolva`,
-            `${spec.description}<br/><span style="color:#d8a8ff">Oldd fel a Képességfa → Kocsmáros fülén (${cost} Hírnév)!</span>`
+            `${spec.description}<br/><span style="color:#d8a8ff">Oldd fel az Emeleti hálószoba Kézikönyvében [E] (${cost} Hírnév)!</span>`
           );
           return;
         }
@@ -671,8 +669,8 @@ export class TavernUI {
     this.sfx.ensureContext();
     this.hideSleepOverlay();
     this.el.mainMenu.classList.add('hidden');
-    this.el.gameoverModal.classList.add('hidden');
     this.el.skillModal.classList.add('hidden');
+    this.el.handbookModal.classList.add('hidden');
     this.el.pauseMenuModal.classList.add('hidden');
     this.el.guestListModal.classList.add('hidden');
     this.el.upstairsHud.classList.add('hidden');
@@ -683,20 +681,20 @@ export class TavernUI {
     this.game?.startNewRun();
   }
 
-  goUpstairs(fromSleep = false) {
+  goUpstairs(options = {}) {
     this.sfx.ensureContext();
     this.setTutorialStep(null);
     this.hideTooltip();
     this.el.mainMenu.classList.add('hidden');
-    this.el.gameoverModal.classList.add('hidden');
     this.el.skillModal.classList.add('hidden');
+    this.el.handbookModal.classList.add('hidden');
     this.el.pauseMenuModal.classList.add('hidden');
     this.el.guestListModal.classList.add('hidden');
     this.el.hud.classList.add('hidden');
     this.el.worldUiLayer.classList.add('hidden');
     for (const entry of this.guestBarEls.values()) entry.el.remove();
     this.guestBarEls.clear();
-    this.game?.enterUpstairsBedroom({ fromSleep });
+    this.game?.enterUpstairsBedroom(options);
   }
 
   hideSleepOverlay() {
@@ -705,48 +703,105 @@ export class TavernUI {
       this.sleepTimeout = null;
     }
     this.el.sleepTransition.classList.add('hidden');
-    this.el.sleepTransition.classList.remove('fade-out');
+    this.el.sleepTransition.classList.remove('fade-out', 'sunrise-mode');
+    if (this.game && this.game.mode === 'upstairs') {
+      const anyModal =
+        !this.el.skillModal.classList.contains('hidden') ||
+        !this.el.handbookModal.classList.contains('hidden');
+      this.game.setUpstairsModalOpen(anyModal);
+    }
   }
 
-  showUpstairsBedroom({ fromSleep = false, day = 1 } = {}) {
+  showUpstairsBedroom(info = {}) {
+    const {
+      fromDayEnd = false,
+      survived = false,
+      day = 1,
+      nextDay = this.storage.getCurrentDay(),
+      served = 0,
+      hirnevEarned = 0,
+      perfect = false,
+      clockStr = '04:00',
+    } = info;
+
+    // Lenti HUD és vendég-sávok biztos elrejtése (akkor is, ha a game.endDay hívta meg!)
+    this.setTutorialStep(null);
+    this.hideTooltip();
+    this.el.hud.classList.add('hidden');
+    this.el.worldUiLayer.classList.add('hidden');
+    this.el.pauseMenuModal.classList.add('hidden');
+    this.el.guestListModal.classList.add('hidden');
+    this.el.mainMenu.classList.add('hidden');
+    this.el.skillModal.classList.add('hidden');
+    this.el.handbookModal.classList.add('hidden');
+    for (const entry of this.guestBarEls.values()) entry.el.remove();
+    this.guestBarEls.clear();
+
     this.el.upstairsHud.classList.remove('hidden');
     this.el.upstairsWorldLayer.classList.remove('hidden');
     this.refreshUpstairsUI();
+    this.refreshMainMenuStats();
 
-    if (fromSleep) {
+    if (fromDayEnd) {
       this.hideSleepOverlay();
-      this.el.sleepTitle.textContent = `Pihenés a kocsma fölötti szobában...`;
-      this.el.sleepSubtitle.textContent = `Készülj a(z) ${day}. napra! Sétálj a Falitáblához a Képességfáért, majd menj le a lépcsőn.`;
-      this.el.sleepTransition.classList.remove('hidden', 'fade-out');
+      this.el.sleepStats.classList.remove('hidden');
+      this.el.sleepServed.textContent = `${served}`;
+      this.el.sleepHirnev.textContent = `+${hirnevEarned}`;
+      this.el.sleepClock.textContent = clockStr;
+
+      if (survived) {
+        this.el.sleepBadge.textContent = perfect
+          ? `${day}. NAP HIBÁTLANUL TELJESÍTVE!`
+          : `${day}. NAP TELJESÍTVE!`;
+        this.el.sleepTitle.textContent = '04:00 — Záróra! Édesapád büszke lenne rád!';
+        this.el.sleepSubtitle.textContent = `Sétálj a Parafatablához vagy a Kézikönyvhöz [E], majd feküdj le az Ágyba a(z) ${nextDay}. napért!`;
+      } else {
+        this.el.sleepBadge.textContent = `A(Z) ${day}. NAP VÉGET ÉRT`;
+        this.el.sleepTitle.textContent = 'Betelt a pohár — Záróra!';
+        this.el.sleepSubtitle.textContent = `Felmész az emeleti hálószobába. Költsd el a szerzett Hírnevet a Parafatablánál vagy Kézikönyvnél [E], majd aludj a(z) ${nextDay}. napért!`;
+      }
+
+      this.el.sleepTransition.classList.remove('hidden', 'fade-out', 'sunrise-mode');
       this.sleepTimeout = setTimeout(() => {
         this.el.sleepTransition.classList.add('fade-out');
         this.sleepTimeout = setTimeout(() => {
           this.hideSleepOverlay();
         }, 420);
-      }, 1100);
+      }, 2400);
     }
+  }
+
+  sleepAndStartNextDay() {
+    const nextDay = this.storage.getCurrentDay();
+    this.hideSleepOverlay();
+    this.game?.setUpstairsModalOpen(true);
+    this.el.sleepStats.classList.add('hidden');
+    this.el.sleepBadge.textContent = 'Zzz... ☀';
+    this.el.sleepTitle.textContent = `Virrad a(z) ${nextDay}. NAP!`;
+    this.el.sleepSubtitle.textContent = '18:00 — Újra kinyit édesapád kocsmája minden új felújítással!';
+    this.el.sleepTransition.classList.remove('hidden', 'fade-out');
+    this.el.sleepTransition.classList.add('sunrise-mode');
+    this.sleepTimeout = setTimeout(() => {
+      this.startNextDay();
+    }, 1050);
   }
 
   refreshUpstairsUI() {
     const day = this.storage.getCurrentDay();
     this.el.upHirnev.textContent = `${this.storage.getHirnev()}`;
     this.el.upDayLabel.textContent = `${day}. NAP ELŐTT`;
-    this.el.upStairsTitle.textContent = `${day}. nap indítása`;
-    this.el.btnUpNextDay.textContent = `${day}. nap indítása`;
-    this.el.btnSkillStartRun.textContent = `${day}. NAP INDÍTÁSA`;
-    this.el.upBoardDot.classList.toggle('hidden', !this.storage.hasAnyAffordableSkill());
+    this.el.upBedTitle.textContent = `Alvás → ${day}. nap (18:00)`;
+    this.el.upBoardDot.classList.toggle('hidden', !this.storage.hasAnyAffordableCorkboardSkill());
+    this.el.upHandbookDot.classList.toggle('hidden', !this.storage.hasAnyAffordableHandbookSkill());
   }
 
   handleUpstairsAction(actionId) {
     if (actionId === 'board') {
       this.openSkillTree();
-    } else if (actionId === 'stairs') {
-      this.startNextDay();
+    } else if (actionId === 'handbook') {
+      this.openHandbook();
     } else if (actionId === 'bed') {
-      this.showBanner(
-        'Kipihented magad! Sétálj a Falitáblához a Képességfáért, vagy le a lépcsőn a következő napra!',
-        'gold'
-      );
+      this.sleepAndStartNextDay();
     }
   }
 
@@ -760,50 +815,25 @@ export class TavernUI {
       this.startNextDay();
     });
 
-    this.el.btnRetry.addEventListener('click', () => {
-      this.startNextDay();
+    // Nap vége / alvás átfedés kattintásra gyorsítható (kivéve reggeli ébredésnél)
+    this.el.sleepTransition.addEventListener('click', () => {
+      if (!this.el.sleepTransition.classList.contains('sunrise-mode')) {
+        this.hideSleepOverlay();
+      }
     });
 
-    // Emeleti szoba UI események
-    this.el.sleepTransition.addEventListener('click', () => this.hideSleepOverlay());
-    this.el.upTagBoard.addEventListener('click', () => this.game?.interactUpstairs('board', true));
-    this.el.upTagStairs.addEventListener('click', () => this.game?.interactUpstairs('stairs', true));
-    this.el.upTagBed.addEventListener('click', () => this.game?.interactUpstairs('bed', true));
-    this.el.btnUpOpenBoard.addEventListener('click', () => this.game?.interactUpstairs('board', true));
-    this.el.btnUpNextDay.addEventListener('click', () => this.startNextDay());
     this.el.btnUpMainMenu.addEventListener('click', () => {
       this.hideSleepOverlay();
       this.el.upstairsHud.classList.add('hidden');
       this.el.upstairsWorldLayer.classList.add('hidden');
+      this.el.skillModal.classList.add('hidden');
+      this.el.handbookModal.classList.add('hidden');
       this.game?.returnToMainMenu();
       this.el.mainMenu.classList.remove('hidden');
       this.refreshMainMenuStats();
     });
 
-    this.el.btnNextWave.addEventListener('click', () => {
-      this.sfx.ensureContext();
-      this.hideTooltip();
-      if (this.game) this.game.startNextWave();
-    });
-    this.el.btnNextWave.addEventListener('mouseenter', (e) => {
-      const next = this.game?.nextWaveSpec;
-      if (!next || this.game.waveActive) return;
-      const lines = Object.entries(next.counts)
-        .map(([k, cnt]) => `• ${cnt}× ${GUEST_TYPES[k]?.name || k}`)
-        .join('<br/>');
-      this.showTooltip(
-        e.clientX,
-        e.clientY,
-        next.isBossWave
-          ? `${next.waveNum}. hullám — FŐELLENSÉG!`
-          : `${next.waveNum}. hullám előrejelzés`,
-        lines
-      );
-    });
-    this.el.btnNextWave.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
-    this.el.btnNextWave.addEventListener('mouseleave', () => this.hideTooltip());
-
-    // ESC zárja a Vendéglista / Menü / Képességfa ablakokat is
+    // ESC zárja a Vendéglista / Menü / Parafatabla / Kézikönyv ablakokat
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'Escape') return;
       if (!this.el.guestListModal.classList.contains('hidden')) {
@@ -812,6 +842,8 @@ export class TavernUI {
         this.closePauseMenu(true);
       } else if (!this.el.skillModal.classList.contains('hidden')) {
         this.closeSkillTree();
+      } else if (!this.el.handbookModal.classList.contains('hidden')) {
+        this.closeHandbook();
       }
     });
 
@@ -892,7 +924,7 @@ export class TavernUI {
     });
     this.el.btnPauseUpstairs.addEventListener('click', () => {
       this.closePauseMenu(false);
-      this.goUpstairs(true);
+      this.goUpstairs({ fromDayEnd: false });
     });
     this.el.btnPauseRestart.addEventListener('click', () => {
       this.closePauseMenu(false);
@@ -921,32 +953,30 @@ export class TavernUI {
       this.el.btnMute.classList.toggle('active-toggle', next);
     });
 
-    // Képességfa SZIGORÚAN a kocsma fölötti szobában, napok között nyitható meg!
+    // Parafatabla & Kézikönyv SZIGORÚAN az Emeleti hálószobában, napok között nyitható meg [E] gombbal!
     this.el.btnSkillTree.addEventListener('click', () => {
       if (this.game && this.game.mode === 'playing') {
-        this.showBanner('A Képességfa a kocsma fölötti szobában, a napok között nyitható meg a falitáblánál!', 'warn');
+        this.showBanner('A Parafatabla és a Kézikönyv az Emeleti hálószobában, a napok között nyitható meg [E] gombbal!', 'warn');
         return;
       }
       this.openSkillTree();
     });
-    this.el.btnMenuSkills.addEventListener('click', () => this.goUpstairs(false));
-    this.el.btnGoSkills.addEventListener('click', () => this.goUpstairs(true));
+    this.el.btnMenuSkills.addEventListener('click', () => this.goUpstairs({ fromDayEnd: false }));
     this.el.btnCloseSkills.addEventListener('click', () => this.closeSkillTree());
-
-    // KÖVETKEZŐ NAP INDÍTÁSA gomb közvetlenül a Képességfa tetején
-    this.el.btnSkillStartRun.addEventListener('click', () => {
-      this.startNextDay();
+    this.el.btnCloseHandbook.addEventListener('click', () => this.closeHandbook());
+    this.el.handbookModal.addEventListener('click', (e) => {
+      if (e.target === this.el.handbookModal) this.closeHandbook();
     });
 
-    // 3 mappa-fül váltása a Képességfán
+    // 2 mappa-fül váltása a Parafatablán (1. Söntés és Arzenál / 2. Kocsma Felújítása)
     for (const tabBtn of this.el.stFolderTabs) {
       tabBtn.addEventListener('click', () => {
-        this.activeSkillTab = tabBtn.dataset.stTab || 'tavern';
+        this.activeSkillTab = tabBtn.dataset.stTab === 'arsenal' ? 'arsenal' : 'tavern';
         this.sfx.playPageFlip();
         const firstInTab = SKILL_TREE_NODES.find((n) =>
           this.activeSkillTab === 'arsenal'
             ? n.branch === 'arsenal' || n.branch === 'synergy'
-            : n.branch === this.activeSkillTab
+            : n.branch === 'tavern'
         );
         if (firstInTab) this.selectedSkillId = firstInTab.id;
         this.renderSkillTree();
@@ -1033,37 +1063,12 @@ export class TavernUI {
     this.el.btnRadialPrio.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
     this.el.btnRadialPrio.addEventListener('mouseleave', () => this.hideTooltip());
 
-    // Kingdom Rush Bejárati Következő-Hullám Előrejelző Ikon
-    this.el.entranceWaveCaller.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.hideTooltip();
-      this.sfx.ensureContext();
-      if (this.game) this.game.startNextWave();
-    });
-    this.el.entranceWaveCaller.addEventListener('mouseenter', (e) => {
-      const next = this.game?.nextWaveSpec;
-      if (!next) return;
-      const lines = Object.entries(next.counts)
-        .map(([k, cnt]) => `• ${cnt}× ${GUEST_TYPES[k]?.name || k}`)
-        .join('<br/>');
-      this.showTooltip(
-        e.clientX,
-        e.clientY,
-        next.isBossWave
-          ? `${next.waveNum}. hullám — FŐELLENSÉG!`
-          : `${next.waveNum}. hullám előrejelzés`,
-        `${lines}<br/><span style="color:#ffe08a">Kattints az azonnali indításhoz!</span>`
-      );
-    });
-    this.el.entranceWaveCaller.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
-    this.el.entranceWaveCaller.addEventListener('mouseleave', () => this.hideTooltip());
-
     // Bővíthető szobák jelzőtáblái: nap közben jelzi, hogy a termek a napok között nyithatók fel!
     for (const btn of [this.el.roomBadgeCellar, this.el.roomBadgeVip]) {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         this.showBanner(
-          'A szobák az emeleti falitáblán (Képességfa 2. fül) nyithatók meg a napok között!',
+          'A szobák az Emeleti hálószoba Parafatabláján (2. fül) nyithatók meg a napok között!',
           'warn'
         );
       });
@@ -1075,17 +1080,17 @@ export class TavernUI {
         this.setTutorialStep('place_sorcsap');
       } else if (this.tutorialStep === 'place_sorcsap') {
         this.setTutorialStep(
-          this.storage.isTowerUnlocked('rendeles') ? 'place_rendeles' : 'start_wave'
+          this.storage.isTowerUnlocked('rendeles') ? 'place_rendeles' : 'start_shift'
         );
       } else if (this.tutorialStep === 'place_rendeles') {
-        this.setTutorialStep('start_wave');
+        this.setTutorialStep('start_shift');
       } else {
         this.finishTutorial();
       }
     });
   }
 
-  // --- INTERAKTÍV 4 LÉPÉSES KOCSMÁROS MONOLÓG OKTATÁS ---
+  // --- INTERAKTÍV 4 LÉPÉSES KOCSMÁROS MONOLÓG OKTATÁS (ÉDESAPÁD HAGYATÉKA) ---
   handleTutorialEvent(event, payload) {
     if (this.storage.isTutorialDone()) return;
 
@@ -1104,18 +1109,18 @@ export class TavernUI {
       const placedType = payload?.typeId;
       if (this.tutorialStep === 'move_hero' || this.tutorialStep === 'place_sorcsap') {
         if (placedType === 'rendeles' || !this.storage.isTowerUnlocked('rendeles')) {
-          this.setTutorialStep('start_wave');
+          this.setTutorialStep('start_shift');
         } else {
           this.setTutorialStep('place_rendeles');
         }
       } else if (this.tutorialStep === 'place_rendeles') {
         if (placedType === 'rendeles' || (this.game && this.game.towers.some((t) => t.typeId === 'rendeles'))) {
-          this.setTutorialStep('start_wave');
+          this.setTutorialStep('start_shift');
         }
       }
-    } else if (event === 'wave_started' && this.tutorialStep) {
-      this.finishTutorial();
-      this.showBanner('Oktatás kész! Védd meg az utolsó hordót!', 'gold');
+    } else if (event === 'shift_started' && this.tutorialStep) {
+      this.storage.setTutorialDone(true);
+      this.setTutorialStep(null);
     }
   }
 
@@ -1138,26 +1143,26 @@ export class TavernUI {
 
     if (step === 'move_hero') {
       this.el.tutStepBadge.textContent = '1 / 4';
-      this.el.tutTitle.textContent = 'OKTATÓ MÓD: MOZGÁS (WASD)';
+      this.el.tutTitle.textContent = 'OKTATÓ MÓD: ÉDESAPÁD HAGYATÉKA';
       setChecklist([
         'Mozogj a Kocsmárossal a [W][A][S][D] gombokkal!',
         'Sétálj a kijelölt ragyogó építési helyhez!',
       ]);
       this.el.tutBody.innerHTML =
-        'Ide figyelj, barátom! Ez itt az én kocsmám, és az utolsó hordó sört védjük! Mozogj velem a <strong>[W][A][S][D]</strong> gombokkal a ragyogó padlólaphoz — az arany <strong>Házigazda Aurám</strong> gyorsítja a közeli tornyokat!';
+        'Üdv itthon! <strong>Édesapád ránk hagyta ezt a régi kocsmát</strong> — a mi dolgunk, hogy újra felvirágoztassuk! Mozogj velem a <strong>[W][A][S][D]</strong> gombokkal a ragyogó padlólaphoz: az arany <strong>Házigazda Aurám</strong> felgyorsítja a közeli tornyokat!';
       this.el.tutCircleTag.textContent = 'Menj ide!';
       this.el.tutActions.classList.remove('hidden');
       this.el.btnTutContinue.textContent = 'Tovább ➔';
       this.game?.setPadBeacon(this.game.getRecommendedTutorialPad());
     } else if (step === 'place_sorcsap') {
       this.el.tutStepBadge.textContent = '2 / 4';
-      this.el.tutTitle.textContent = 'OKTATÓ MÓD: ELSŐ SÖRÁGYÚ';
+      this.el.tutTitle.textContent = 'OKTATÓ MÓD: AZ ELSŐ SÖRÁGYÚ';
       setChecklist([
         'Válaszd ki lent a Sörágyú (50) kártyát!',
         'Kattints a ragyogó padlólapra az építéshez!',
       ]);
       this.el.tutBody.innerHTML =
-        'Nagyszerű! Most válaszd ki lent a <strong>Sörágyú</strong> kártyát, és helyezd le a kijelölt padlólapra! A padló csapóajtajából előbújó korsó-ágyú habos sörrel árasztja el a szomjas vendégeket.';
+        'Szép munka! Most válaszd ki lent a <strong>Sörágyú</strong> kártyát, és helyezd le a padlólapra! A csapóajtós korsó-kilövő habos sörrel fogadja az este érkező vendégeket, hogy mosolyogva távozzanak.';
       this.el.tutCircleTag.textContent = 'Sörágyú!';
       this.game?.setPadBeacon(this.game.getRecommendedTutorialPad());
     } else if (step === 'place_rendeles') {
@@ -1165,22 +1170,24 @@ export class TavernUI {
       this.el.tutTitle.textContent = 'OKTATÓ MÓD: RENDELÉSFELVEVŐ PULT';
       setChecklist([
         'Válaszd ki lent a Pult (70) kártyát!',
-        'Tedd le az ösvény mellé, hogy felfedje a gyengeségeket!',
+        'Tedd le az ösvény mellé a gyengeségek felfedéséhez!',
       ]);
       this.el.tutBody.innerHTML =
-        'Minden vendégnek van egy rejtett <strong>italgyengesége</strong>! Helyezz le egy <strong>Rendelésfelvevő pultot</strong> az ösvény mellé: beolvassa az érkezőket, és felfedi, milyen itallal ütheted át egyből a Tűréshatár pajzsukat!';
+        'Minden vendégnek megvan a maga kedvenc itala! Helyezz le egy <strong>Rendelésfelvevő pultot</strong> az ösvény mellé, így egyből látod a fejük felett, mivel szolgálhatod ki őket a leggyorsabban!';
       this.el.tutCircleTag.textContent = 'Pult!';
       this.game?.setPadBeacon(this.game.getRecommendedTutorialPad());
-    } else if (step === 'start_wave') {
+    } else if (step === 'start_shift') {
       this.el.tutStepBadge.textContent = '4 / 4';
-      this.el.tutTitle.textContent = 'OKTATÓ MÓD: 1. HULLÁM!';
+      this.el.tutTitle.textContent = 'OKTATÓ MÓD: ESTI NYITÁS (18:00)';
       setChecklist([
-        'Kattints a Következő hullám gombra (vagy a bejáratnál)!',
-        'Használd a Kocsmáros auráját és a képességeket!',
+        'Az esti műszak folyamatosan tart 18:00-tól 04:00-ig!',
+        'Vigyázz a Türelmedre — a nap végén az emeleten fejleszthetsz!',
       ]);
       this.el.tutBody.innerHTML =
-        'Minden készen áll a nyitásra! Kattints fent a <strong>Következő hullám</strong> gombra (vagy a bejáratnál lévő jelre), és fogadjuk az első szomjas vendégeket!';
-      this.el.tutCircleTag.textContent = '1. Hullám!';
+        'Minden készen áll! <strong>18:00-tól hajnali 04:00-ig</strong> folyamatosan érkeznek a vendégek. Ha valaki józanul eléri a pultot, beszólogat és fogy a <strong>Türelmed</strong>. Nyissuk ki édesapád kocsmáját!';
+      this.el.tutCircleTag.textContent = '18:00 Nyitás!';
+      this.el.tutActions.classList.remove('hidden');
+      this.el.btnTutContinue.textContent = 'Kocsma kinyitása (18:00) ➔';
       this.game?.setPadBeacon(null);
     }
 
@@ -1242,11 +1249,11 @@ export class TavernUI {
           this.el.tutCircleTag.textContent = 'Pult!';
         }
       }
-    } else if (this.tutorialStep === 'start_wave') {
-      const r = this.el.btnNextWave.getBoundingClientRect();
+    } else if (this.tutorialStep === 'start_shift') {
+      const r = this.el.btnTutContinue.getBoundingClientRect();
       cx = r.left + r.width / 2;
       cy = r.top + r.height / 2;
-      size = Math.max(r.width + 26, 124);
+      size = Math.max(r.width + 24, 128);
     }
 
     if (cx !== null && cy !== null) {
@@ -1264,41 +1271,35 @@ export class TavernUI {
   finishTutorial() {
     this.storage.setTutorialDone(true);
     this.setTutorialStep(null);
+    this.game?.beginNightShift();
   }
 
   refreshMainMenuStats() {
     const day = this.storage.getCurrentDay();
     if (this.el.menuDay) this.el.menuDay.textContent = `${day}. nap`;
     this.el.menuHirnev.textContent = this.storage.getHirnev();
-    this.el.menuBestWave.textContent = this.storage.data.bestWave;
+    if (this.el.menuBestDay) {
+      this.el.menuBestDay.textContent = this.storage.data.bestDay || this.storage.data.bestWave || 0;
+    }
     this.el.menuServed.textContent = this.storage.data.totalServed;
-    this.el.btnStartRun.textContent = `${day}. nap indítása`;
-    this.el.btnSkillStartRun.textContent = `${day}. NAP INDÍTÁSA`;
+    this.el.btnStartRun.textContent = `${day}. nap indítása (18:00)`;
   }
 
   refreshHUD() {
     if (!this.game) return;
-    const day = this.storage.getCurrentDay();
+    const day = this.game.currentDay || this.storage.getCurrentDay();
     this.el.hp.textContent = `${this.game.tavernHp}/${this.game.maxTavernHp}`;
     this.el.gold.textContent = `${Math.floor(this.game.gold)}`;
     this.el.hirnev.textContent = `${this.storage.getHirnev()}`;
     if (this.el.hudDay) this.el.hudDay.textContent = `${day}. NAP`;
-    this.el.wave.textContent = `${this.game.wave}`;
+    if (this.el.hudClock) this.el.hudClock.textContent = this.game.getFormattedClock();
+    if (this.el.hudPhase) this.el.hudPhase.textContent = this.game.getShiftPhaseLabel();
+    if (this.el.shiftProgressFill) {
+      const pct = Math.max(0, Math.min(100, (this.game.shiftTime / Math.max(1, this.game.shiftDuration)) * 100));
+      this.el.shiftProgressFill.style.width = `${pct.toFixed(1)}%`;
+    }
     if (this.game.mode === 'upstairs') {
       this.refreshUpstairsUI();
-    }
-
-    this.el.btnNextWave.disabled = this.game.waveActive;
-    this.el.btnNextWave.textContent = `Következő hullám (${this.game.wave + 1})`;
-
-    const preview = this.game.waveActive ? this.game.currentWaveSpec : this.game.nextWaveSpec;
-    if (preview) {
-      const parts = Object.entries(preview.counts).map(([k, cnt]) => {
-        return `${cnt}× ${GUEST_TYPES[k]?.name || k}`;
-      });
-      this.el.wavePreview.textContent =
-        (this.game.waveActive ? 'Érkezők: ' : 'Következik: ') + parts.join(', ');
-      this.el.wavePreview.classList.toggle('hidden', !this.game.waveActive);
     }
 
     this.el.btnPause.textContent = this.game.paused ? 'Szünet: Be' : 'Szünet: Ki';
@@ -1319,7 +1320,6 @@ export class TavernUI {
       btn.classList.toggle('active', spd === this.game.speedMultiplier);
     }
 
-    // Képességfa értesítő pötty elrejtve aktív menet közben (csak runok között elérhető!)
     this.el.skillNotifyDot.classList.add('hidden');
 
     for (const [id, btn] of this.buildCardEls.entries()) {
@@ -1384,7 +1384,7 @@ export class TavernUI {
       <div class="book-entry-header">
         <div class="book-entry-title">${spec.name}</div>
         <div class="book-entry-subtitle">${spec.subtitle || 'Kocsmai vendég'}</div>
-        ${inWaveCount > 0 ? `<div class="book-wave-badge">${inWaveCount}× érkezik ebben a hullámban</div>` : ''}
+        ${inWaveCount > 0 ? `<div class="book-wave-badge">${inWaveCount}× érkezik ma este (18:00–04:00)</div>` : ''}
       </div>
 
       <div class="book-entry-mid">
@@ -1443,15 +1443,13 @@ export class TavernUI {
       },
       bossok: {
         title: 'Bossok csarnoka',
-        text: 'Minden 5. hullámban megérkezik a Kocsmatöltelék Bajnok! Óriási tűréshatárral bír, de bőséges Hírnevet ad.',
+        text: 'Minden 5. napon éjfélkor (00:00) megérkezik a Kocsmatöltelék Bajnok! Óriási tűréshatárral bír, de bőséges Hírnevet ad.',
       },
-    }[tabKey] || { title: 'Vendéglista', text: 'További bejegyzések a következő hullámokban érkeznek.' };
+    }[tabKey] || { title: 'Vendéglista', text: 'További bejegyzések a következő estéken érkeznek.' };
 
     let waveHtml = '';
     if (waveSpec) {
-      const waveTitle = this.game?.waveActive
-        ? `Aktuális ${this.game.wave}. hullám:`
-        : `Következő (${(this.game?.wave || 0) + 1}.) hullám:`;
+      const waveTitle = `Mai műszak (${waveSpec.dayNum}. NAP • 18:00–04:00):`;
       const parts = Object.entries(waveSpec.counts).map(
         ([k, cnt]) => `<strong>${cnt}×</strong> ${GUEST_TYPES[k]?.name || k}`
       );
@@ -1469,11 +1467,7 @@ export class TavernUI {
   }
 
   renderGuestList() {
-    const waveSpec = this.game
-      ? this.game.waveActive
-        ? this.game.currentWaveSpec
-        : this.game.nextWaveSpec
-      : null;
+    const waveSpec = this.game?.shiftSpec || null;
 
     for (const tabBtn of this.el.guestBookTabs) {
       tabBtn.classList.toggle('active', tabBtn.dataset.guestTab === this.guestBookTab);
@@ -1598,22 +1592,17 @@ export class TavernUI {
       const pts = this.game.upstairsEnv.interactPoints;
       const near = this.game.upstairsPlayer?.nearInteract;
 
-      const placeTag = (el, pos) => {
+      const placeTag = (el, pos, isNear) => {
         const sp = this.game.projectToScreen(pos.x, pos.y, pos.z);
         el.style.transform = `translate3d(${Math.round(sp.x)}px, ${Math.round(sp.y)}px, 0) translate(-50%, -100%)`;
+        el.classList.toggle('is-near', isNear);
+        const prompt = el.querySelector('.up-e-prompt');
+        if (prompt) prompt.classList.toggle('hidden', !isNear);
       };
 
-      placeTag(this.el.upTagBoard, pts.board.labelPos);
-      this.el.upTagBoard.classList.toggle('is-near', near === 'board');
-      this.el.upBoardHint.textContent = near === 'board' ? '[E] Megnyitás' : 'Kattints vagy menj oda!';
-
-      placeTag(this.el.upTagStairs, pts.stairs.labelPos);
-      this.el.upTagStairs.classList.toggle('is-near', near === 'stairs');
-      this.el.upStairsHint.textContent = near === 'stairs' ? '[E] Lemegyek a kocsmába' : 'Vissza a kocsmába';
-
-      placeTag(this.el.upTagBed, pts.bed.labelPos);
-      this.el.upTagBed.classList.toggle('is-near', near === 'bed');
-      this.el.upBedHint.textContent = near === 'bed' ? '[E] Pihenés' : 'Pihenőhely';
+      placeTag(this.el.upTagBoard, pts.board.labelPos, near === 'board');
+      placeTag(this.el.upTagHandbook, pts.handbook.labelPos, near === 'handbook');
+      placeTag(this.el.upTagBed, pts.bed.labelPos, near === 'bed');
       return;
     }
 
@@ -1646,28 +1635,7 @@ export class TavernUI {
       this.el.radialMenu.style.transform = `translate3d(${Math.round(p.x - 76)}px, ${Math.round(p.y - 76)}px, 0)`;
     }
 
-    // 2. Kingdom Rush Bejárati Következő-Hullám Előrejelző Ikon (a főbejárat felett, ha nincs aktív hullám)
-    if (!this.game.waveActive && this.game.nextWaveSpec) {
-      const next = this.game.nextWaveSpec;
-      const ep = this.game.projectToScreen(-8.0, 2.35, -8.35);
-      this.el.entranceWaveCaller.classList.remove('hidden');
-      this.el.entranceWaveCaller.classList.toggle('boss-wave', !!next.isBossWave);
-      this.el.ewcLabel.textContent = next.isBossWave
-        ? `${next.waveNum}. BOSS!`
-        : `${next.waveNum}. hullám`;
-      const wantBoss = next.isBossWave ? '1' : '0';
-      if (this.el.ewcIcon.dataset.boss !== wantBoss) {
-        this.el.ewcIcon.dataset.boss = wantBoss;
-        this.el.ewcIcon.innerHTML = getSvgIcon(next.isBossWave ? 'bossCrown' : 'waveHorn');
-      }
-      this.el.entranceWaveCaller.style.transform = `translate3d(${Math.round(ep.x)}px, ${Math.round(
-        ep.y
-      )}px, 0) translate(-50%, -85%)`;
-    } else {
-      this.el.entranceWaveCaller.classList.add('hidden');
-    }
-
-    // 3. Tavern Master Bővíthető Szobák Jelzőtáblái (Pincehelyiség és VIP Különterem)
+    // 2. Tavern Master Bővíthető Szobák Jelzőtáblái (Pincehelyiség és VIP Különterem)
     const bonuses = this.storage.getBonuses();
 
     if (!bonuses.unlockCellar) {
@@ -1840,7 +1808,7 @@ export class TavernUI {
     el.style.left = `${screen.x}px`;
     el.style.top = `${screen.y}px`;
     this.el.floatingTextLayer.appendChild(el);
-    setTimeout(() => el.remove(), 1160);
+    setTimeout(() => el.remove(), kind === 'insult' ? 2350 : 1160);
   }
 
   showBanner(text, style = 'normal') {
@@ -1855,50 +1823,19 @@ export class TavernUI {
     }, 3200);
   }
 
-  showGameOver(summary) {
-    this.setTutorialStep(null);
-    this.el.guestListModal.classList.add('hidden');
-    this.el.pauseMenuModal.classList.add('hidden');
-    this.el.hud.classList.add('hidden');
-    this.el.worldUiLayer.classList.add('hidden');
-    this.el.upstairsHud.classList.add('hidden');
-    this.el.upstairsWorldLayer.classList.add('hidden');
-    this.el.gameoverModal.classList.remove('hidden');
-
-    const dayNum = summary.day || 1;
-    const nextDay = summary.nextDay || this.storage.getCurrentDay();
-
-    if (summary.victory) {
-      this.el.goBadge.textContent = `${dayNum}. NAP TELJESÍTVE!`;
-      this.el.goBadge.classList.remove('danger-badge');
-      this.el.goTitle.textContent = 'A kocsma megmenekült!';
-      this.el.goSubtitle.textContent =
-        `Minden hullámot sikerrel kiszolgáltál! Menj fel a kocsma fölötti szobádba pihenni, és a falitáblánál fejleszd tovább a kocsmát a(z) ${nextDay}. nap előtt!`;
-    } else {
-      this.el.goBadge.textContent = `A(Z) ${dayNum}. NAP VÉGET ÉRT`;
-      this.el.goBadge.classList.add('danger-badge');
-      this.el.goTitle.textContent = 'Kifogytak a hordók!';
-      this.el.goSubtitle.textContent =
-        `A vendégek elérték a Söntéspultot. Menj fel a kocsma fölötti szobádba aludni, és a falitáblánál költsd el a szerzett Hírnevet a(z) ${nextDay}. nap előtt!`;
-    }
-
-    this.el.goWave.textContent = `${summary.wave}`;
-    this.el.goServed.textContent = `${summary.served}`;
-    this.el.goHirnev.textContent = `+${summary.hirnevEarned}`;
-    this.el.btnRetry.textContent = `${nextDay}. nap indítása`;
-    this.refreshMainMenuStats();
-  }
-
-  // --- 3 FÜLES PERGAMEN KÉPESSÉGFA — FALITÁBLA A KOCSMA FÖLÖTTI SZOBÁBAN (NAPOK KÖZÖTT)! ---
+  // --- 1. EMELETI MODÁL: PARAFATABLA (1. Söntés és Arzenál + 2. Kocsma Felújítása — piros/arany fonalakkal!) ---
   openSkillTree() {
     if (this.game && this.game.mode === 'playing') {
-      this.showBanner('A Képességfa a kocsma fölötti szobában, a napok között nyitható meg a falitáblánál!', 'warn');
+      this.showBanner('A Parafatabla és a Kézikönyv az Emeleti hálószobában, a napok között nyitható meg [E] gombbal!', 'warn');
       return;
+    }
+    if (this.activeSkillTab !== 'arsenal' && this.activeSkillTab !== 'tavern') {
+      this.activeSkillTab = 'tavern';
     }
     if (this.game && this.game.mode === 'upstairs') {
       this.game.setUpstairsModalOpen(true);
     }
-    this.el.btnSkillStartRun.textContent = `${this.storage.getCurrentDay()}. NAP INDÍTÁSA`;
+    this.el.handbookModal.classList.add('hidden');
     this.el.skillModal.classList.remove('hidden');
     this.renderSkillTree();
   }
@@ -1922,14 +1859,181 @@ export class TavernUI {
       this.sfx.playUpgrade();
       this.rebuildBuildCardsUI();
       if (this.game) {
-        // Az élő 3D kocsma a háttérben azonnal átalakul, ahogy megveszel egy felújítást!
         this.game.applyRoomUnlocks(false);
         this.refreshHUD();
       }
       this.refreshMainMenuStats();
       this.refreshUpstairsUI();
-      this.renderSkillTree();
-      this.renderSkillDetail(node);
+      if (!this.el.skillModal.classList.contains('hidden')) {
+        this.renderSkillTree();
+        this.renderSkillDetail(node);
+      }
+      if (!this.el.handbookModal.classList.contains('hidden')) {
+        this.renderHandbook();
+        this.renderHandbookDetail(node);
+      }
+    }
+  }
+
+  // --- 2. EMELETI MODÁL: „HOGYAN VEZESSÜNK JÓ KOCSMÁT?” ILLUSZTRÁLT KÉZIKÖNYV (3. ág: Kocsmáros & Aktív Képességek) ---
+  openHandbook() {
+    if (this.game && this.game.mode === 'playing') {
+      this.showBanner('A Kézikönyv az Emeleti hálószobában, az íróasztalon nyitható meg [E] gombbal!', 'warn');
+      return;
+    }
+    if (this.game && this.game.mode === 'upstairs') {
+      this.game.setUpstairsModalOpen(true);
+    }
+    this.el.skillModal.classList.add('hidden');
+    this.el.handbookModal.classList.remove('hidden');
+    this.renderHandbook();
+  }
+
+  closeHandbook() {
+    this.el.handbookModal.classList.add('hidden');
+    this.rebuildBuildCardsUI();
+    this.refreshMainMenuStats();
+    if (this.game) {
+      if (this.game.mode === 'upstairs') {
+        this.game.setUpstairsModalOpen(false);
+        this.refreshUpstairsUI();
+      }
+      this.refreshHUD();
+    }
+  }
+
+  renderHandbook() {
+    this.el.handbookHirnevVal.textContent = this.storage.getHirnev();
+    const byId = Object.fromEntries(SKILL_TREE_NODES.map((n) => [n.id, n]));
+
+    const passiveIds = ['furgeLeptek', 'hazigazdaAura', 'batoritoKialtas'];
+    const activeIds = ['hazAjandekaPlus', 'zaroraKolompPlus', 'oriashordoPlus'];
+
+    const renderPageChain = (ids, svgEl, nodesEl) => {
+      svgEl.innerHTML = '';
+      nodesEl.innerHTML = '';
+      const coords = [
+        { x: 18, y: 48 },
+        { x: 50, y: 48 },
+        { x: 82, y: 48 },
+      ];
+      const svgParts = [
+        `<defs><filter id="hbGoldGlow" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`,
+      ];
+      for (let i = 0; i < ids.length - 1; i++) {
+        const active = this.storage.getSkillRank(ids[i]) > 0;
+        const x1 = coords[i].x * 3.6;
+        const y1 = coords[i].y * 2.2;
+        const x2 = coords[i + 1].x * 3.6;
+        const y2 = coords[i + 1].y * 2.2;
+        const outer = active ? '#6b3e08' : '#7b6851';
+        const inner = active ? '#ffe57d' : '#c7b59a';
+        const glow = active ? ' filter="url(#hbGoldGlow)"' : '';
+        svgParts.push(
+          `<path d="M ${x1} ${y1} L ${x2} ${y2}" fill="none" stroke="${outer}" stroke-width="8" stroke-linecap="round"/>`,
+          `<path d="M ${x1} ${y1} L ${x2} ${y2}" fill="none" stroke="${inner}" stroke-width="4" stroke-linecap="round"${glow}/>`
+        );
+      }
+      svgEl.innerHTML = svgParts.join('');
+
+      ids.forEach((id, idx) => {
+        const node = byId[id];
+        if (!node) return;
+        const rank = this.storage.getSkillRank(node.id);
+        const cost = this.storage.getSkillCost(node.id);
+        const isMax = rank >= node.maxRank;
+        const canBuy = this.storage.canBuySkill(node.id);
+        const missingReq = node.requires.find((req) => this.storage.getSkillRank(req) <= 0);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'st-flow-node-wrap handbook-node-wrap';
+        wrap.style.left = `${coords[idx].x}%`;
+        wrap.style.top = `${coords[idx].y}%`;
+
+        const btn = document.createElement('button');
+        btn.className = 'st-circ-node';
+        if (node.unlocksAbility && rank === 0) btn.classList.add('st-unlock-node');
+        if (isMax) btn.classList.add('maxed');
+        else if (canBuy) btn.classList.add('can-buy');
+        if (missingReq) btn.classList.add('locked-req');
+
+        const badgeText = isMax
+          ? '✓ MAX'
+          : missingReq
+          ? '🔒'
+          : node.unlocksAbility && rank === 0
+          ? `🔓 ${cost}H`
+          : `${rank}/${node.maxRank} • ${cost}H`;
+
+        btn.innerHTML = `
+          <div class="st-circ-inner">${getSvgIcon(node.icon)}</div>
+          <span class="st-node-price-tag">${badgeText}</span>
+        `;
+        const lbl = document.createElement('div');
+        lbl.className = 'st-circ-label';
+        lbl.textContent = node.shortName || node.name;
+
+        btn.addEventListener('click', () => {
+          this.selectedHandbookSkillId = node.id;
+          if (this.storage.canBuySkill(node.id)) this.buySkillAndRefresh(node);
+          else this.renderHandbookDetail(node);
+        });
+        btn.addEventListener('mouseenter', () => {
+          this.selectedHandbookSkillId = node.id;
+          this.renderHandbookDetail(node);
+        });
+
+        wrap.appendChild(btn);
+        wrap.appendChild(lbl);
+        nodesEl.appendChild(wrap);
+      });
+    };
+
+    renderPageChain(passiveIds, this.el.hbSvgLeft, this.el.hbNodesLeft);
+    renderPageChain(activeIds, this.el.hbSvgRight, this.el.hbNodesRight);
+
+    const activeNode = byId[this.selectedHandbookSkillId] || byId.furgeLeptek;
+    if (activeNode) this.renderHandbookDetail(activeNode);
+  }
+
+  renderHandbookDetail(node) {
+    const rank = this.storage.getSkillRank(node.id);
+    const isMax = rank >= node.maxRank;
+    const cost = this.storage.getSkillCost(node.id);
+    const canBuy = this.storage.canBuySkill(node.id);
+    const missingReqs = node.requires
+      .filter((req) => this.storage.getSkillRank(req) <= 0)
+      .map((req) => SKILL_TREE_NODES.find((n) => n.id === req)?.name || req);
+
+    const rankPart = node.maxRank > 1 ? ` [${rank}/${node.maxRank}]` : '';
+    const costPart = isMax ? ' — MAXIMÁLIS ✓' : ` — Költség: ${cost} Hírnév`;
+
+    this.el.handbookDetailBar.innerHTML = `
+      <div class="st-detail-inner">
+        <div>
+          <div class="st-detail-title">${node.name}${rankPart}${costPart}</div>
+          <div class="st-detail-desc">${node.effectText(rank)}</div>
+          ${
+            missingReqs.length > 0
+              ? `<div class="st-detail-req">Szükséges előfeltétel: ${missingReqs.join(' + ')}</div>`
+              : ''
+          }
+        </div>
+        <button id="btn-buy-handbook-skill" class="iron-btn hirnev-btn small-btn" ${!canBuy ? 'disabled' : ''}>
+          ${
+            isMax
+              ? 'Feloldva ✓'
+              : node.unlocksAbility && rank === 0
+              ? `Feloldás (${cost} H)`
+              : `Fejlesztés (${cost} H)`
+          }
+        </button>
+      </div>
+    `;
+
+    const buyBtn = document.getElementById('btn-buy-handbook-skill');
+    if (buyBtn && canBuy) {
+      buyBtn.addEventListener('click', () => this.buySkillAndRefresh(node));
     }
   }
 
@@ -1952,9 +2056,9 @@ export class TavernUI {
       </defs>`,
     ];
 
-    const addPipe = (d, active, locked = false, width = 8) => {
-      const outer = locked ? '#52555c' : active ? '#6b3e08' : '#785a2e';
-      const inner = locked ? '#9ca2ad' : active ? '#ffe57d' : '#c9a663';
+    const addPipe = (d, active, locked = false, width = 8, isRedString = false) => {
+      const outer = locked ? '#4a3a2c' : isRedString ? '#6e1612' : active ? '#6b3e08' : '#785a2e';
+      const inner = locked ? '#9e8d7c' : isRedString ? (active ? '#ff5545' : '#c9382b') : active ? '#ffe57d' : '#c9a663';
       const glow = active && !locked ? ' filter="url(#stGoldGlow)"' : '';
       svgParts.push(
         `<path d="${d}" fill="none" stroke="${outer}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`,
@@ -2002,7 +2106,7 @@ export class TavernUI {
             const x1 = pp.x * 8;
             const y1 = pp.y * 4.2;
             const active = this.storage.getSkillRank(reqId) > 0;
-            addPipe(`M ${x1} ${y1} L ${x2} ${y2}`, active, !active, 8);
+            addPipe(`M ${x1} ${y1} L ${x2} ${y2}`, active, !active, 7.2, true);
           }
         } else {
           const bothMet = node.requires.every((r) => this.storage.getSkillRank(r) > 0);
@@ -2013,7 +2117,7 @@ export class TavernUI {
             const x1 = pp.x * 8;
             const y1 = pp.y * 4.2;
             const active = bothMet || this.storage.getSkillRank(node.id) > 0;
-            addPipe(`M ${x1} ${y1} L ${x1} ${y2} L ${x2} ${y2}`, active, !bothMet, 6.8);
+            addPipe(`M ${x1} ${y1} L ${x1} ${y2} L ${x2} ${y2}`, active, !bothMet, 6.4, false);
           }
         }
       }
@@ -2099,41 +2203,7 @@ export class TavernUI {
       this.renderCircularFlowNodes(tabNodes);
     }
 
-    // ===== 3. FÜL: KOCSMÁROS ÉS HÁZIREND (Kocsmáros fejlesztések + 3 aktív képesség erősítése) =====
-    if (this.activeSkillTab === 'bartender') {
-      const tabNodes = SKILL_TREE_NODES.filter((n) => n.branch === 'bartender');
-      const connectRow = (fromId, toId) => {
-        const a = byId[fromId];
-        const b = byId[toId];
-        if (!a || !b) return;
-        const x1 = a.pos.x * 8;
-        const y1 = a.pos.y * 4.2;
-        const x2 = b.pos.x * 8;
-        const y2 = b.pos.y * 4.2;
-        const active = this.storage.getSkillRank(fromId) > 0;
-        addPipe(`M ${x1} ${y1} L ${x2} ${y2}`, active, !active, 9);
-      };
-      connectRow('furgeLeptek', 'hazigazdaAura');
-      connectRow('hazigazdaAura', 'batoritoKialtas');
-      connectRow('hazAjandekaPlus', 'zaroraKolompPlus');
-      connectRow('zaroraKolompPlus', 'oriashordoPlus');
-      this.el.stCanvasSvg.innerHTML = svgParts.join('');
-
-      const tag1 = document.createElement('div');
-      tag1.className = 'st-tab-section-tag';
-      tag1.style.top = '10px';
-      tag1.textContent = 'Kocsmáros passzív képességei (sorban)';
-      const tag2 = document.createElement('div');
-      tag2.className = 'st-tab-section-tag';
-      tag2.style.top = '52%';
-      tag2.textContent = 'Kocsmáros aktív képességei (feloldás és fejlesztés sorban)';
-      this.el.stCanvasNodes.appendChild(tag1);
-      this.el.stCanvasNodes.appendChild(tag2);
-
-      this.renderCircularFlowNodes(tabNodes);
-    }
-
-    const activeNode = byId[this.selectedSkillId] || SKILL_TREE_NODES[0];
+    const activeNode = byId[this.selectedSkillId] || byId.padloDeszkak || SKILL_TREE_NODES[0];
     if (activeNode) this.renderSkillDetail(activeNode);
   }
 

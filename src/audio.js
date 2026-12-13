@@ -352,7 +352,7 @@ export class SoundFX {
     osc.stop(t + 0.32);
   }
 
-  // Hullám indítás / Boss kürt
+  // Éjszakai műszak indítás / Boss kürt
   playWaveStart(isBoss = false) {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -428,5 +428,67 @@ export class SoundFX {
     bp.connect(gain);
     gain.connect(ctx.destination);
     noise.start(t);
+  }
+
+  // Reggeli ébredés harangjáték (Ágy [E] -> következő nap indulása)
+  playMorningChime() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+    notes.forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const st = t + i * 0.095;
+      osc.frequency.setValueAtTime(f, st);
+      gain.gain.setValueAtTime(0.09, st);
+      gain.gain.exponentialRampToValueAtTime(0.0008, st + 0.55);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(st);
+      osc.stop(st + 0.58);
+    });
+  }
+
+  // Méltatlankodó vendég morgás, ha józanul a pulthoz ér
+  playAngryMutters() {
+    if (!this.throttle('angry_mutter', 160)) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const freqs = [185, 155, 130];
+    freqs.forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      const st = t + i * 0.075;
+      osc.frequency.setValueAtTime(f, st);
+      osc.frequency.linearRampToValueAtTime(f * 0.82, st + 0.065);
+      gain.gain.setValueAtTime(0.055, st);
+      gain.gain.exponentialRampToValueAtTime(0.001, st + 0.08);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(st);
+      osc.stop(st + 0.085);
+    });
+  }
+
+  // Finom kattintás / fa koppanás az emeleti interakciókhoz
+  playClick() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(420, t);
+    osc.frequency.exponentialRampToValueAtTime(240, t + 0.06);
+    gain.gain.setValueAtTime(0.08, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.075);
   }
 }

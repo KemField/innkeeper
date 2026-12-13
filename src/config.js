@@ -1,4 +1,25 @@
-// Kocsmavédelem: Az Utolsó Hordó — Központi konfiguráció és magyar szövegek
+// Inn keeper — Központi konfiguráció és magyar szövegek
+
+export const SHIFT_CONFIG = {
+  startHour: 18,      // 18:00 (este 6)
+  durationHours: 10,  // 18:00 -> 04:00 (10 játékbeli óra)
+  durationSeconds: 110, // ~110 másodperc 1x sebességen
+};
+
+export const ANGRY_GUEST_INSULTS = [
+  'Itt még egy rendes sört se kapni!',
+  'Micsoda lepukkant csehó!',
+  'Soha többé nem teszem be ide a lábam!',
+  'Ezt hívják vendéglátásnak?!',
+  'Üres a pult, száraz a torkom — borzalom!',
+  'Ilyen kiszolgálást még nem láttam!',
+];
+
+export const TAX_COLLECTOR_INSULTS = [
+  'Rend nincs, az adó viszont az enyém!',
+  'Ez a lepukkant kocsma is adózik!',
+  'Kassza kiürítve — viszlát holnap!',
+];
 
 export const DRINK_TYPES = {
   sor: {
@@ -243,7 +264,7 @@ export const GUEST_TYPES = {
     isBoss: true,
     scale: 1.65,
     callouts: ['MÉG EGY HORDÓT!', 'HUKK! KI A BAJNOK?!', 'EZ AZ IGAZI!', 'PÁLINKÁT IDE!'],
-    description: 'Hatalmas termetű ivóbajnok, aki minden 5. hullámban teszi próbára a kocsmát. Óriási tűréshatárát nehéz áttörni, de erős Pálinka-tűzzel megfékezhető, és legyőzése +25 extra Hírnevet ad!',
+    description: 'Hatalmas termetű ivóbajnok, aki minden 5. napon (5., 10., 15. nap) éjfél körül teszi próbára a kocsmát. Óriási tűréshatárát nehéz áttörni, de erős Pálinka-tűzzel megfékezhető, és legyőzése +25 extra Hírnevet ad!',
   },
 };
 
@@ -696,8 +717,8 @@ export const SKILL_TREE_NODES = [
     requires: ['padloDeszkak'],
     effectText: (r) =>
       r >= 3
-        ? 'Teljes tölgyfa berendezés: több vendég hullámonként, +45% Arany és +45% Hírnév bevétel!'
-        : `Tölgyfa asztalokat, padokat és korsókat helyez ki a terembe: több vendéget vonz (+${(r + 1) * 15}% Arany és Hírnév bevétel)!`,
+        ? 'Teljes tölgyfa berendezés: több esti vendég, +45% Arany és +45% Hírnév bevétel!'
+        : `Tölgyfa asztalokat, padokat és korsókat helyez ki a terembe: több esti vendéget vonz (+${(r + 1) * 15}% Arany és Hírnév bevétel)!`,
   },
   {
     id: 'sontespult',
@@ -711,10 +732,10 @@ export const SKILL_TREE_NODES = [
     costStep: 22,
     requires: ['padloDeszkak'],
     effectText: (r) => {
-      const hps = [10, 15, 20];
+      const pts = [10, 15, 20];
       return r >= 2
-        ? 'Vasalt tölgyfa Söntéspult óriás hordópiramissal: 20 max Kocsma Élet!'
-        : `Megerősíti a düledező pultot vasalt tölgyfára és söröshordókra: max Élet ${hps[r]} → ${hps[r + 1]}!`;
+        ? 'Vasalt tölgyfa Söntéspult óriás hordópiramissal: 20 max Kocsmáros Türelem!'
+        : `Megerősíti a düledező pultot vasalt tölgyfára és söröshordókra: max Türelem ${pts[r]} → ${pts[r + 1]}!`;
     },
   },
   {
@@ -951,83 +972,109 @@ export function buildPathWaypoints(unlockedCellar, unlockedVip) {
   return pts;
 }
 
-// Hullámgenerátor — fokozatosan nehezedő roguelite hullámok, minden 5. hullámban Boss!
-// Az Asztalok és padok fejlesztés extra vendégeket vonz, így több Aranyat és Hírnevet hoz!
-export function generateWave(waveNum, tableRank = 0) {
-  const groups = [];
-  const isBossWave = waveNum % 5 === 0;
-  const scaleTol = 1 + (waveNum - 1) * 0.12;
-  const scaleIntox = 1 + (waveNum - 1) * 0.1;
+// Folyamatos esti műszak generátor (18:00 – 04:00, ~110 mp 1x sebességen)
+// Mérsékelt esti bemelegítés (18:00–21:00) -> Csúcsforgalom (21:00–02:00) -> Záróra előtti utolsó vendégek (02:00–04:00)
+// Minden 5. napon (5., 10., 15. NAP) éjfél körül (00:00) érkezik a Kocsmatöltelék Bajnok!
+export function generateDayShift(dayNum, tableRank = 0) {
+  const durationSeconds = SHIFT_CONFIG.durationSeconds;
+  const isBossDay = dayNum % 5 === 0;
+  const scaleTol = dayNum === 1 ? 0.68 : dayNum === 2 ? 0.85 : 1 + (dayNum - 3) * 0.12;
+  const scaleIntox = dayNum === 1 ? 0.82 : dayNum === 2 ? 0.92 : 1 + (dayNum - 3) * 0.1;
   const crowdMult = 1 + tableRank * 0.16;
 
-  if (waveNum === 1) {
-    groups.push({ type: 'holgy', count: Math.round(3 * crowdMult), interval: 2.0, tolMultOverride: 0.65, intoxMultOverride: 0.8 });
-    groups.push({ type: 'melos', count: Math.round(2 * crowdMult), interval: 2.3, tolMultOverride: 0.55, intoxMultOverride: 0.85 });
-  } else if (waveNum === 2) {
-    groups.push({ type: 'holgy', count: Math.round(4 * crowdMult), interval: 1.45, tolMultOverride: 0.85 });
-    groups.push({ type: 'melos', count: Math.round(4 * crowdMult), interval: 1.65, tolMultOverride: 0.8 });
-    groups.push({ type: 'uriember', count: Math.round(2 * crowdMult), interval: 1.75, tolMultOverride: 0.85 });
-  } else if (waveNum === 3) {
-    groups.push({ type: 'holgy', count: Math.round(6 * crowdMult), interval: 1.1 });
-    groups.push({ type: 'uriember', count: Math.round(5 * crowdMult), interval: 1.3 });
-    groups.push({ type: 'adobehajto', count: 2, interval: 2.1 });
-    groups.push({ type: 'melos', count: Math.round(4 * crowdMult), interval: 1.35 });
-  } else if (waveNum === 4) {
-    groups.push({ type: 'melos', count: Math.round(7 * crowdMult), interval: 1.15 });
-    groups.push({ type: 'adobehajto', count: 3, interval: 1.75 });
-    groups.push({ type: 'holgy', count: Math.round(7 * crowdMult), interval: 0.95 });
-    groups.push({ type: 'uriember', count: Math.round(6 * crowdMult), interval: 1.2 });
-  } else {
-    const baseCount = Math.round((6 + Math.floor(waveNum * 1.6)) * crowdMult);
-    groups.push({
-      type: 'melos',
-      count: Math.ceil(baseCount * 0.34),
-      interval: Math.max(0.55, 1.35 - waveNum * 0.04),
-    });
-    groups.push({
-      type: 'holgy',
-      count: Math.ceil(baseCount * 0.28),
-      interval: Math.max(0.5, 1.1 - waveNum * 0.03),
-    });
-    groups.push({
-      type: 'uriember',
-      count: Math.ceil(baseCount * 0.24),
-      interval: Math.max(0.55, 1.25 - waveNum * 0.03),
-    });
-    if (waveNum >= 3) {
-      groups.push({
-        type: 'adobehajto',
-        count: Math.max(2, Math.floor(waveNum * 0.45)),
-        interval: 1.55,
-      });
-    }
-    if (isBossWave) {
-      const bossCount = Math.max(1, Math.floor(waveNum / 10) + 1);
-      groups.push({
-        type: 'boss',
-        count: bossCount,
-        interval: 4.5,
-      });
-    }
-  }
+  // Teljes esti vendégszám skálázása napok szerint
+  const baseTotal =
+    dayNum === 1
+      ? 16
+      : dayNum === 2
+      ? 22
+      : dayNum === 3
+      ? 28
+      : dayNum === 4
+      ? 33
+      : 34 + Math.min(36, (dayNum - 4) * 4);
+  const totalGuests = Math.max(12, Math.round(baseTotal * crowdMult));
 
-  // Sorbarendezés és pontos spawn lista
+  // Determinisztikus álvéletlen a kiszámítható, mégis természetes ritmushoz
+  let seed = dayNum * 7919 + tableRank * 101 + 37;
+  const nextRand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  // Vendégtípus választása a nap és az esti idősáv alapján
+  const pickGuestType = (progress) => {
+    const r = nextRand();
+    if (dayNum === 1) {
+      return r < (progress < 0.35 ? 0.68 : 0.56) ? 'holgy' : 'melos';
+    }
+    if (dayNum === 2) {
+      if (r < 0.42) return 'holgy';
+      if (r < 0.78) return 'melos';
+      return 'uriember';
+    }
+    if (dayNum === 3) {
+      if (r < 0.34) return 'holgy';
+      if (r < 0.64) return 'melos';
+      if (r < 0.88) return 'uriember';
+      return progress > 0.25 ? 'adobehajto' : 'uriember';
+    }
+    // 4+ nap: teljes keverék, csúcsidőben több Melós és Adóbehajtó
+    const taxShare = progress > 0.2 && progress < 0.85 ? Math.min(0.18, 0.1 + dayNum * 0.01) : 0.06;
+    if (r < taxShare) return 'adobehajto';
+    const r2 = (r - taxShare) / Math.max(0.01, 1 - taxShare);
+    if (r2 < 0.36) return 'melos';
+    if (r2 < 0.68) return 'holgy';
+    return 'uriember';
+  };
+
+  // Haranggörbe-szerű érkezési ritmus:
+  // 18:00–21:00 (0.0–0.3): mérsékelt (~22% vendég)
+  // 21:00–02:00 (0.3–0.8): csúcsforgalom (~62% vendég)
+  // 02:00–04:00 (0.8–0.96): záróra előtti utolsó vendégek (~16% vendég)
+  const earlyCount = Math.max(3, Math.round(totalGuests * 0.22));
+  const peakCount = Math.max(6, Math.round(totalGuests * 0.62));
+  const lateCount = Math.max(2, totalGuests - earlyCount - peakCount);
+
   const spawns = [];
-  let t = 0.4;
-  for (const g of groups) {
-    for (let i = 0; i < g.count; i++) {
+  const pushWindow = (count, tStart, tEnd) => {
+    const span = tEnd - tStart;
+    for (let i = 0; i < count; i++) {
+      const frac = count > 1 ? i / (count - 1) : 0.5;
+      const jitter = (nextRand() - 0.5) * (span / Math.max(2, count)) * 0.55;
+      const time = Math.max(1.8, Math.min(durationSeconds - 3.5, tStart + frac * span + jitter));
+      const progress = time / durationSeconds;
+      const type = pickGuestType(progress);
       spawns.push({
-        type: g.type,
-        delay: t,
-        tolMult: g.tolMultOverride ?? scaleTol,
-        intoxMult: g.intoxMultOverride ?? scaleIntox,
+        type,
+        delay: time,
+        tolMult: scaleTol * (progress > 0.35 && progress < 0.8 ? 1.05 : 0.95),
+        intoxMult: scaleIntox,
       });
-      t += g.interval;
     }
-    t += 0.9;
+  };
+
+  pushWindow(earlyCount, 2.0, durationSeconds * 0.29);
+  pushWindow(peakCount, durationSeconds * 0.31, durationSeconds * 0.79);
+  pushWindow(lateCount, durationSeconds * 0.81, durationSeconds * 0.955);
+
+  // Minden 5. napon (5., 10., 15. NAP) éjfél körül (00:00 = 60% = 66 mp) érkezik a Boss!
+  if (isBossDay) {
+    const bossCount = Math.max(1, Math.floor(dayNum / 10) + 1);
+    const midnightTime = durationSeconds * 0.6; // 18:00 + 6 óra = 00:00
+    for (let b = 0; b < bossCount; b++) {
+      spawns.push({
+        type: 'boss',
+        delay: midnightTime + b * 9.5,
+        tolMult: 1 + (dayNum - 5) * 0.08,
+        intoxMult: 1 + (dayNum - 5) * 0.08,
+        isBossSpawn: true,
+      });
+    }
   }
 
-  // Összefoglaló a következő hullám előnézetéhez
+  spawns.sort((a, b) => a.delay - b.delay);
+
   const counts = {};
   for (const s of spawns) {
     counts[s.type] = (counts[s.type] || 0) + 1;
@@ -1035,11 +1082,12 @@ export function generateWave(waveNum, tableRank = 0) {
 
   const incomeMult = 1 + tableRank * 0.15;
   return {
-    waveNum,
-    isBossWave,
+    dayNum,
+    isBossDay,
+    durationSeconds,
     spawns,
     counts,
-    hirnevBase: Math.round((14 + waveNum * 4) * incomeMult),
-    hirnevPerfectBonus: Math.round((8 + Math.floor(waveNum * 2)) * incomeMult),
+    hirnevBase: Math.round((22 + dayNum * 6) * incomeMult),
+    hirnevPerfectBonus: Math.round((12 + Math.floor(dayNum * 3)) * incomeMult),
   };
 }

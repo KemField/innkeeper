@@ -54,6 +54,7 @@ const DEFAULT_SAVE = {
     oriashordoPlus: 0,
   },
   bestWave: 0,
+  bestDay: 0,
   totalServed: 0,
   runsPlayed: 0,
 };
@@ -176,6 +177,16 @@ export class MetaStorage {
     return SKILL_TREE_NODES.some((n) => this.canBuySkill(n.id));
   }
 
+  hasAnyAffordableCorkboardSkill() {
+    return SKILL_TREE_NODES.some(
+      (n) => (n.branch === 'arsenal' || n.branch === 'synergy' || n.branch === 'tavern') && this.canBuySkill(n.id)
+    );
+  }
+
+  hasAnyAffordableHandbookSkill() {
+    return SKILL_TREE_NODES.some((n) => n.branch === 'bartender' && this.canBuySkill(n.id));
+  }
+
   getSkillCost(id) {
     const node = SKILL_TREE_NODES.find((n) => n.id === id);
     if (!node) return Infinity;
@@ -212,11 +223,14 @@ export class MetaStorage {
     return (this.data.runsPlayed || 0) + 1;
   }
 
-  recordRunStats(wave, served) {
+  recordRunStats(dayNum, served, survived = false) {
     this.data.runsPlayed += 1;
     this.data.totalServed += served;
-    if (wave > this.data.bestWave) {
-      this.data.bestWave = wave;
+    if (survived && dayNum > (this.data.bestDay || 0)) {
+      this.data.bestDay = dayNum;
+    }
+    if (dayNum > (this.data.bestWave || 0)) {
+      this.data.bestWave = dayNum;
     }
     this.save();
   }
@@ -250,7 +264,8 @@ export class MetaStorage {
       barRank,
       hasFireplace,
       fireplaceSlowMult: hasFireplace ? 0.85 : 1.0, // Kandalló: 15% lassítás minden benti vendégre!
-      maxTavernHp: 10 + barRank * 5, // Söntéspult: 10 → 15 → 20 Élet!
+      maxTavernHp: 10 + barRank * 5, // Söntéspult: 10 → 15 → 20 Türelem!
+      maxPatience: 10 + barRank * 5,
       renovationCount,
 
       startingGold: 220 + tableRank * 25,

@@ -2,12 +2,15 @@
 import * as THREE from 'three';
 import {
   ABILITIES,
+  ANGRY_GUEST_INSULTS,
   BUILD_PADS,
   DRINK_TYPES,
   GUEST_TYPES,
+  SHIFT_CONFIG,
+  TAX_COLLECTOR_INSULTS,
   TOWERS,
   buildPathWaypoints,
-  generateWave,
+  generateDayShift,
 } from './config.js';
 import {
   buildTavernEnvironment,
@@ -233,24 +236,35 @@ export class TavernGame {
 
     // Játék állapot
     const initBonuses = this.storage.getBonuses();
-    this.mode = 'menu'; // 'menu' | 'playing' | 'gameover'
+    this.mode = 'menu'; // 'menu' | 'playing' | 'upstairs'
     this.paused = false;
     this.cameraFollow = false;
     this.tutorialPaused = false;
     this.tutorialGuestNotified = false;
+    this.waitingTutorialStart = false;
     this.speedMultiplier = 1;
-    this.tavernHp = initBonuses.maxTavernHp;
+    this.tavernHp = initBonuses.maxTavernHp; // Kocsmáros Türelme (10 -> 15 -> 20)
     this.maxTavernHp = initBonuses.maxTavernHp;
     this.gold = initBonuses.startingGold;
-    this.wave = 0;
-    this.waveActive = false;
-    this.waveQueue = [];
-    this.waveTimer = 0;
-    this.waveLeaks = 0;
-    this.currentWaveSpec = null;
-    this.nextWaveSpec = generateWave(1, initBonuses.tableRank);
+    this.currentDay = this.storage.getCurrentDay();
+    this.shiftTime = 0;
+    this.shiftDuration = SHIFT_CONFIG.durationSeconds;
+    this.shiftActive = false;
+    this.shiftQueue = [];
+    this.shiftSpec = generateDayShift(this.currentDay, initBonuses.tableRank);
+    this.shiftClosingAnnounced = false;
+    this.bossAnnounced = false;
+    this.dayLeaks = 0;
+    this.lastClockLabel = '18:00';
     this.servedCount = 0;
     this.runHirnevEarned = 0;
+
+    // Scratch színek a 18:00–04:00 alkony/éjszaka/hajnal fényváltáshoz
+    this._skyColor = new THREE.Color();
+    this._fogColor = new THREE.Color();
+    this._sunColor = new THREE.Color();
+    this._hemiSkyColor = new THREE.Color();
+    this._hemiGroundColor = new THREE.Color();
 
     this.towers = [];
     this.guests = [];
@@ -392,12 +406,77 @@ export class TavernGame {
       }
     }
 
-    // 7. Útvonal újratervezése (ha épp nincs aktív hullám, vagy induláskor)
-    if (instant || !this.waveActive) {
+    // 7. Útvonal újratervezése (ha épp nincs aktív esti műszak, vagy induláskor)
+    if (instant || !this.shiftActive) {
       this.waypoints = buildPathWaypoints(cellarOpen, vipOpen);
       this.computePathMetrics();
       rebuildCobblestonePath(this.env.pathGroup, this.waypoints);
     }
+    this.updateShiftLighting();
+  }
+
+  // Aktuális óra formázása (18:00 -> 04:00, 5 perces lépésekben)
+  getFormattedClock() {
+    const progress = Math.max(0, Math.min(1, this.shiftTime / Math.max(1, this.shiftDuration)));
+    const totalMinutes = Math.round((progress * SHIFT_CONFIG.durationHours * 60) / 5) * 5;
+    const clampedMin = Math.min(SHIFT_CONFIG.durationHours * 60, totalMinutes);
+    const hour = (SHIFT_CONFIG.startHour + Math.floor(clampedMin / 60)) % 24;
+    const min = clampedMin % 60;
+    return `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+  }
+
+  getShiftPhaseLabel() {
+    const p = Math.max(0, Math.min(1, this.shiftTime / Math.max(1, this.shiftDuration)));
+    if (p >= 1) return 'Záróra!';
+    if (p < 0.25) return 'Esti nyitás';
+    if (p < 0.55) return 'Csúcsforgalom';
+    if (p < 0.8) return 'Éjszakai roham';
+    return 'Utolsó körök';
+  }
+
+  // Finom környezeti fényváltás: 18:00 meleg alkony -> 00:00 mély éjszaka -> 04:00 kora hajnal
+  updateShiftLighting() {
+    const bonuses = this.storage.getBonuses();
+    const warmth = Math.min(1, bonuses.chandRank * 0.35 + (bonuses.hasFireplace ? 0.3 : 0));
+    const p = this.mode === 'playing' ? Math.max(0, Math.min(1, this.shiftTime / Math.max(1, this.shiftDuration))) : 0.08;
+
+    // Kulcs-színek: alkony (0.0), este (0.28), éjfél (0.60), kora hajnal (1.0)
+    const stops = [
+      { t: 0.0, sky: 0xd9a173, fog: 0xcf9b78, sun: 0xffc78a, hemiS: 0xffdfbd, hemiG: 0x6b5038, sunI: 0.86, hemiI: 0.72 },
+      { t: 0.28, sky: 0x4d5a84, fog: 0x47547a, sun: 0x9eb2e0, hemiS: 0x9fb4de, hemiG: 0x4b3f36, sunI: 0.58, hemiI: 0.58 },
+      { t: 0.6, sky: 0x161f38, fog: 0x1a2440, sun: 0x6f8bc7, hemiS: 0x7690c7, hemiG: 0x3b2d22, sunI: 0.44, hemiI: 0.5 },
+      { t: 1.0, sky: 0x8b93b8, fog: 0xa09bb3, sun: 0xffd2a1, hemiS: 0xd6d4f0, hemiG: 0x5c4a3a, sunI: 0.76, hemiI: 0.68 },
+    ];
+
+    let a = stops[0];
+    let b = stops[stops.length - 1];
+    for (let i = 0; i < stops.length - 1; i++) {
+      if (p >= stops[i].t && p <= stops[i + 1].t) {
+        a = stops[i];
+        b = stops[i + 1];
+        break;
+      }
+    }
+    const frac = b.t > a.t ? (p - a.t) / (b.t - a.t) : 0;
+
+    this._skyColor.setHex(a.sky).lerp(new THREE.Color(b.sky), frac);
+    this._fogColor.setHex(a.fog).lerp(new THREE.Color(b.fog), frac);
+    this._sunColor.setHex(a.sun).lerp(new THREE.Color(b.sun), frac);
+    this._hemiSkyColor.setHex(a.hemiS).lerp(new THREE.Color(b.hemiS), frac);
+    this._hemiGroundColor.setHex(a.hemiG).lerp(new THREE.Color(b.hemiG), frac);
+
+    this.scene.background.copy(this._skyColor);
+    if (this.scene.fog) this.scene.fog.color.copy(this._fogColor);
+    if (this.sunLight) {
+      this.sunLight.color.copy(this._sunColor);
+      this.sunLight.intensity = a.sunI + (b.sunI - a.sunI) * frac + warmth * 0.24;
+    }
+    if (this.hemiLight) {
+      this.hemiLight.color.copy(this._hemiSkyColor);
+      this.hemiLight.groundColor.copy(this._hemiGroundColor);
+      this.hemiLight.intensity = a.hemiI + (b.hemiI - a.hemiI) * frac + warmth * 0.34;
+    }
+    this.renderer.toneMappingExposure = 0.94 + warmth * 0.18;
   }
 
   computePathMetrics() {
@@ -492,17 +571,25 @@ export class TavernGame {
     this.maxTavernHp = bonuses.maxTavernHp;
     this.tavernHp = bonuses.maxTavernHp;
     this.gold = bonuses.startingGold;
-    this.wave = 0;
-    this.waveActive = false;
-    this.waveQueue = [];
-    this.waveLeaks = 0;
-    this.currentWaveSpec = null;
-    this.nextWaveSpec = generateWave(1, bonuses.tableRank);
+
+    this.currentDay = this.storage.getCurrentDay();
+    this.shiftSpec = generateDayShift(this.currentDay, bonuses.tableRank);
+    this.shiftDuration = this.shiftSpec.durationSeconds;
+    this.shiftTime = 0;
+    this.shiftQueue = this.shiftSpec.spawns.map((s) => ({ ...s }));
+    this.shiftClosingAnnounced = false;
+    this.bossAnnounced = false;
+    this.dayLeaks = 0;
+    this.lastClockLabel = '18:00';
     this.servedCount = 0;
     this.runHirnevEarned = 0;
     this.selectedBuildType = null;
     this.selectedTower = null;
     this.abilityCooldowns = { hazAjandeka: 0, zaroraKolomp: 0, oriashordo: 0 };
+
+    // Ha fut az első napi oktató mód, az 18:00-s óra az oktatás utolsó lépésénél indul el
+    this.waitingTutorialStart = !this.storage.isTutorialDone();
+    this.shiftActive = !this.waitingTutorialStart;
 
     this.applyRoomUnlocks(true);
     this.hideRange();
@@ -516,15 +603,50 @@ export class TavernGame {
     this.cb.onStateChange();
     this.cb.onSelectTower(null);
     this.cb.onSelectBuild(null);
-    this.cb.onTutorialEvent?.('run_start');
+
+    if (this.waitingTutorialStart) {
+      this.cb.onTutorialEvent?.('run_start');
+    } else {
+      this.sfx.playWaveStart(false);
+      this.cb.onBanner(
+        this.shiftSpec.isBossDay
+          ? `${this.currentDay}. NAP — 18:00 Nyitás! (Éjfélkor érkezik a Bajnok!)`
+          : `${this.currentDay}. NAP — 18:00 Nyitás! Szolgáld ki a vendégeket 04:00-ig!`,
+        this.shiftSpec.isBossDay ? 'boss' : 'gold'
+      );
+    }
   }
 
-  // Belépés a kocsma fölötti emeleti hálószobába (halál / nap vége után alvás, falitábla = Képességfa!)
+  // Esti műszak indítása az oktató mód lezárásakor (18:00)
+  beginNightShift() {
+    if (this.mode !== 'playing' || this.shiftActive) return;
+    this.waitingTutorialStart = false;
+    this.shiftActive = true;
+    this.sfx.playWaveStart(false);
+    this.cb.onBanner(
+      `${this.currentDay}. NAP — 18:00 Nyitás! Virágoztassuk fel édesapád kocsmáját!`,
+      'gold'
+    );
+    this.cb.onStateChange();
+    this.cb.onTutorialEvent?.('shift_started');
+  }
+
+  // Belépés az Emeleti hálószobába (nap vége után vagy a főmenüből — [E] interakciókkal!)
   enterUpstairsBedroom(options = {}) {
-    const { fromSleep = false } = options;
+    const {
+      fromDayEnd = false,
+      survived = false,
+      day = this.storage.getCurrentDay(),
+      nextDay = this.storage.getCurrentDay(),
+      served = 0,
+      hirnevEarned = 0,
+      perfect = false,
+      clockStr = '04:00',
+    } = options;
+
     this.mode = 'upstairs';
     this.paused = false;
-    this.waveActive = false;
+    this.shiftActive = false;
     this.selectedBuildType = null;
     this.selectTower(null);
     this.hideRange();
@@ -533,9 +655,9 @@ export class TavernGame {
     this.keys = {};
 
     const p = this.upstairsPlayer;
-    p.x = fromSleep ? -1.55 : -0.2;
-    p.z = fromSleep ? -1.05 : 0.9;
-    p.angle = fromSleep ? 0.85 : 2.9;
+    p.x = fromDayEnd ? -1.45 : 0.1;
+    p.z = fromDayEnd ? -0.95 : 1.1;
+    p.angle = fromDayEnd ? 0.85 : 3.0;
     p.walkPhase = 0;
     p.pendingInteract = null;
     p.nearInteract = null;
@@ -549,62 +671,38 @@ export class TavernGame {
     this.updateCameraPosition(true, 0.016, true);
 
     this.cb.onStateChange();
-    this.cb.onUpstairsEntered?.({ fromSleep, day: this.storage.getCurrentDay() });
+    this.cb.onUpstairsEntered?.({
+      fromDayEnd,
+      survived,
+      day,
+      nextDay,
+      served,
+      hirnevEarned,
+      perfect,
+      clockStr,
+    });
   }
 
   setUpstairsModalOpen(flag) {
     this.upstairsModalOpen = !!flag;
     if (this.upstairsModalOpen) {
       this.keys = {};
-      if (this.upstairsPlayer) this.upstairsPlayer.pendingInteract = null;
     }
   }
 
-  interactUpstairs(interactId, walkFirst = false) {
+  // KIZÁRÓLAG [E] billentyűvel aktiválható emeleti interakció (Parafatabla / Kézikönyv / Ágy)
+  interactUpstairs(interactId) {
     if (this.mode !== 'upstairs' || this.upstairsModalOpen) return;
-    const pt = this.upstairsEnv?.interactPoints?.[interactId];
-    if (!pt) return;
-    const p = this.upstairsPlayer;
-    const dist = Math.hypot(pt.x - p.x, pt.z - p.z);
-    if (walkFirst && dist > 1.35) {
-      p.pendingInteract = interactId;
-      return;
-    }
-    p.pendingInteract = null;
     if (interactId === 'board') {
       this.sfx.playClick();
       this.cb.onUpstairsAction?.('board');
-    } else if (interactId === 'stairs') {
-      this.sfx.playClick();
-      this.cb.onUpstairsAction?.('stairs');
+    } else if (interactId === 'handbook') {
+      this.sfx.playPageFlip();
+      this.cb.onUpstairsAction?.('handbook');
     } else if (interactId === 'bed') {
-      this.sfx.playClick();
+      this.sfx.playMorningChime();
       this.cb.onUpstairsAction?.('bed');
     }
-  }
-
-  // Következő hullám elindítása
-  startNextWave() {
-    if (this.mode !== 'playing' || this.waveActive) return;
-    this.applyRoomUnlocks(true);
-
-    const bonuses = this.storage.getBonuses();
-    this.wave += 1;
-    this.currentWaveSpec = this.nextWaveSpec || generateWave(this.wave, bonuses.tableRank);
-    this.nextWaveSpec = generateWave(this.wave + 1, bonuses.tableRank);
-    this.waveQueue = this.currentWaveSpec.spawns.map((s) => ({ ...s }));
-    this.waveTimer = 0;
-    this.waveLeaks = 0;
-    this.waveActive = true;
-
-    this.sfx.playWaveStart(this.currentWaveSpec.isBossWave);
-    if (this.currentWaveSpec.isBossWave) {
-      this.cb.onBanner(`Hullám ${this.wave} — FŐELLENSÉG: Kocsmatöltelék Bajnok!`, 'boss');
-    } else {
-      this.cb.onBanner(`Hullám ${this.wave} elindult!`, 'normal');
-    }
-    this.cb.onStateChange();
-    this.cb.onTutorialEvent?.('wave_started', this.wave);
   }
 
   selectBuildType(typeId) {
@@ -895,7 +993,7 @@ export class TavernGame {
     if (!spec) return false;
     if (!this.storage.isAbilityUnlocked(abilityId)) {
       this.cb.onBanner(
-        `A(z) „${spec.name}” képesség a Képességfa (Kocsmáros) fülén oldható fel!`,
+        `A(z) „${spec.name}” képesség az Emeleti hálószoba Kézikönyvében [E] oldható fel!`,
         'warn'
       );
       return false;
@@ -1330,72 +1428,83 @@ export class TavernGame {
   }
 
   guestReachedBar(guest) {
+    const gx = guest.mesh.position.x;
+    const gz = guest.mesh.position.z;
     this.scene.remove(guest.mesh);
     guest.state = 'removed';
-    this.waveLeaks += 1;
+    this.dayLeaks += 1;
     this.sfx.playLeakWarn();
+    this.sfx.playAngryMutters();
 
     if (guest.isTaxCollector) {
       const stolen = Math.min(this.gold, guest.goldSteal);
       this.gold -= stolen;
+      const quip = TAX_COLLECTOR_INSULTS[Math.floor(Math.random() * TAX_COLLECTOR_INSULTS.length)];
+      this.cb.onFloatingText(gx, 2.75, gz, `„${quip}”`, 'insult');
       this.cb.onFloatingText(
         2.5,
-        2.2,
+        2.05,
         6.2,
-        stolen > 0 ? `-${stolen} Arany! (Adóbehajtó)` : 'Adóbehajtó elment!',
+        stolen > 0 ? `-${stolen} Arany! (Adóbehajtó)` : 'Adóbehajtó távozott!',
         'danger'
       );
     } else {
+      const insult = ANGRY_GUEST_INSULTS[Math.floor(Math.random() * ANGRY_GUEST_INSULTS.length)];
       this.tavernHp = Math.max(0, this.tavernHp - guest.tavernDamage);
-      this.cb.onFloatingText(2.5, 2.2, 6.2, `-${guest.tavernDamage} Kocsma Élet!`, 'danger');
+      this.cb.onFloatingText(gx, 2.75, gz, `„${insult}”`, 'insult');
+      this.cb.onFloatingText(2.5, 2.0, 6.2, `-${guest.tavernDamage} Türelem!`, 'danger');
       if (this.tavernHp <= 0) {
-        this.triggerGameOver();
+        this.endDay(false);
+        return;
       }
     }
     this.cb.onStateChange();
   }
 
-  triggerGameOver(victory = false) {
-    this.mode = 'gameover';
-    this.waveActive = false;
-    const finishedDay = this.storage.getCurrentDay();
-    this.storage.recordRunStats(victory ? this.wave : Math.max(0, this.wave - 1), this.servedCount);
-    this.cb.onGameOver({
-      victory,
-      day: finishedDay,
-      nextDay: this.storage.getCurrentDay(),
-      wave: this.wave,
-      served: this.servedCount,
-      hirnevEarned: this.runHirnevEarned,
-    });
-  }
+  // Nap lezárása (04:00 sikeres záróra VAGY elfogyott a Türelem -> közvetlen felmenetel az Emeleti hálószobába!)
+  endDay(survived = false) {
+    if (this.mode !== 'playing') return;
+    this.shiftActive = false;
 
-  finishWave() {
-    this.waveActive = false;
-    const spec = this.currentWaveSpec;
-    const perfect = this.waveLeaks === 0;
-    const earned = spec.hirnevBase + (perfect ? spec.hirnevPerfectBonus : 0);
-    this.storage.addHirnev(earned);
-    this.runHirnevEarned += earned;
-    this.sfx.playUpgrade();
+    const spec = this.shiftSpec;
+    const progress = Math.max(0, Math.min(1, this.shiftTime / Math.max(1, this.shiftDuration)));
+    const perfect = survived && this.dayLeaks === 0;
+    const clockStr = survived ? '04:00' : this.getFormattedClock();
 
-    if (this.wave >= 15) {
-      this.cb.onStateChange();
-      this.triggerGameOver(true);
-      return;
-    }
-
-    if (perfect) {
+    let bonusHirnev = 0;
+    if (survived) {
+      bonusHirnev = spec.hirnevBase + (perfect ? spec.hirnevPerfectBonus : 0);
+      this.sfx.playUpgrade();
       this.cb.onBanner(
-        `Hullám ${this.wave} hibátlanul teljesítve! +${earned} Hírnév (Tökéletes bónusz!)`,
+        perfect
+          ? `${this.currentDay}. NAP hibátlanul lezárva (04:00)! +${bonusHirnev} Hírnév`
+          : `${this.currentDay}. NAP teljesítve (04:00)! +${bonusHirnev} Hírnév`,
         'gold'
       );
     } else {
-      this.cb.onBanner(`Hullám ${this.wave} teljesítve! +${earned} Hírnév`, 'normal');
+      // Elfogyott a Türelem: arányos Hírnév a kitartásért és kiszolgált vendégekért
+      bonusHirnev = Math.max(6, Math.round(spec.hirnevBase * progress * 0.65 + this.servedCount * 0.6));
+      this.cb.onBanner('Betelt a pohár — Záróra!', 'boss');
     }
-    this.applyRoomUnlocks(true);
-    this.cb.onStateChange();
-    this.cb.onTutorialEvent?.('wave_cleared', this.wave);
+
+    this.storage.addHirnev(bonusHirnev);
+    this.runHirnevEarned += bonusHirnev;
+
+    const finishedDay = this.currentDay;
+    this.storage.recordRunStats(finishedDay, this.servedCount, survived);
+    const nextDay = this.storage.getCurrentDay();
+
+    // Tiszta áttérés az Emeleti hálószobába (NEM nyit meg lapos Skill Tree vagy Game Over ablakot!)
+    this.enterUpstairsBedroom({
+      fromDayEnd: true,
+      survived,
+      day: finishedDay,
+      nextDay,
+      served: this.servedCount,
+      hirnevEarned: this.runHirnevEarned,
+      perfect,
+      clockStr,
+    });
   }
 
   setTutorialPause(flag) {
@@ -1458,7 +1567,7 @@ export class TavernGame {
       const stepDt = simDt / subSteps;
       for (let s = 0; s < subSteps; s++) {
         this.updateAbilities(stepDt);
-        this.updateWaveSpawner(stepDt);
+        this.updateShiftSpawner(stepDt);
         this.updateTowers(stepDt);
         this.updateProjectiles(stepDt);
         this.updateBarrels(stepDt);
@@ -1563,19 +1672,41 @@ export class TavernGame {
     }
   }
 
-  updateWaveSpawner(dt) {
-    if (!this.waveActive) return;
-    this.waveTimer += dt;
+  updateShiftSpawner(dt) {
+    if (!this.shiftActive || this.mode !== 'playing') return;
 
-    while (this.waveQueue.length > 0 && this.waveQueue[0].delay <= this.waveTimer) {
-      const entry = this.waveQueue.shift();
+    const prevTime = this.shiftTime;
+    this.shiftTime = Math.min(this.shiftDuration, this.shiftTime + dt);
+
+    // Finom 18:00 -> 00:00 -> 04:00 fényváltás és óra frissítés
+    this.updateShiftLighting();
+    const clockStr = this.getFormattedClock();
+    if (clockStr !== this.lastClockLabel) {
+      this.lastClockLabel = clockStr;
+      this.cb.onStateChange();
+    }
+
+    // Vendégek folyamatos érkezése a 18:00–04:00 műszak görbéje mentén
+    while (this.shiftQueue.length > 0 && this.shiftQueue[0].delay <= this.shiftTime) {
+      const entry = this.shiftQueue.shift();
+      if (entry.isBossSpawn && !this.bossAnnounced) {
+        this.bossAnnounced = true;
+        this.sfx.playWaveStart(true);
+        this.cb.onBanner('00:00 ÉJFÉL — Megérkezett a Kocsmatöltelék Bajnok!', 'boss');
+      }
       this.spawnGuest(entry);
     }
 
-    if (this.waveQueue.length === 0) {
+    // 04:00 elérésekor leállnak az új vendégek, és ha minden benti vendég távozott, véget ér a nap
+    if (this.shiftTime >= this.shiftDuration) {
+      if (!this.shiftClosingAnnounced && prevTime < this.shiftDuration) {
+        this.shiftClosingAnnounced = true;
+        this.cb.onBanner('04:00 — Záróra! Szolgáld ki a bent maradt vendégeket!', 'gold');
+        this.cb.onStateChange();
+      }
       const remaining = this.guests.some((g) => g.state === 'walking');
-      if (!remaining) {
-        this.finishWave();
+      if (!remaining && this.shiftQueue.length === 0) {
+        this.endDay(true);
       }
     }
   }
@@ -2101,7 +2232,7 @@ export class TavernGame {
       g.mesh.rotation.y = sample.angle;
 
       // Első vendég belépett a terembe -> tutorial kiemelés (bekarikázás!)
-      if (!this.tutorialGuestNotified && this.wave === 1 && g.pathDist >= 3.2) {
+      if (!this.tutorialGuestNotified && this.currentDay === 1 && g.pathDist >= 3.2) {
         this.tutorialGuestNotified = true;
         this.cb.onTutorialEvent?.('guest_in_view', g);
       }
@@ -2424,25 +2555,32 @@ export class TavernGame {
     }
   }
 
-  // Emeleti hálószoba animációi, Kocsmáros séta és falitábla/lépcső interakció
+  // Emeleti hálószoba animációi, Kocsmáros WASD séta és [E] interakciók (Parafatabla / Kézikönyv / Ágy)
   updateUpstairs(dt) {
     const env = this.upstairsEnv;
     const p = this.upstairsPlayer;
     if (!env || !p) return;
 
-    // Pislákoló éjjeli gyertya + falitábla lámpás + pulzáló padlókörök
+    // Pislákoló éjjeli gyertyák és fali lámpás
     const flick = 0.86 + 0.22 * Math.sin(this.elapsed * 12.5) + 0.1 * Math.cos(this.elapsed * 21.1);
+    const flick2 = 0.88 + 0.2 * Math.cos(this.elapsed * 11.2 + 1.4);
     if (env.candleFlame) {
       env.candleFlame.scale.set(0.75 * (0.9 + flick * 0.12), 1.35 * flick, 0.75 * (0.9 + flick * 0.12));
     }
+    if (env.deskFlame) {
+      env.deskFlame.scale.set(0.75 * (0.9 + flick2 * 0.12), 1.32 * flick2, 0.75 * (0.9 + flick2 * 0.12));
+    }
     if (env.candleLight) {
       env.candleLight.intensity = 4.1 + Math.sin(this.elapsed * 13.4) * 0.55;
+    }
+    if (env.deskLight) {
+      env.deskLight.intensity = 4.4 + Math.cos(this.elapsed * 10.6) * 0.45;
     }
     if (env.boardLight) {
       env.boardLight.intensity = 5.9 + Math.sin(this.elapsed * 4.2) * 0.45;
     }
 
-    // Kocsmáros mozgatása (ha nincs nyitva a Képességfa modál)
+    // Kocsmáros WASD / nyilak mozgatása (ha nincs nyitva a Parafatabla vagy Kézikönyv modál)
     let vx = 0;
     let vz = 0;
     if (!this.upstairsModalOpen) {
@@ -2454,7 +2592,6 @@ export class TavernGame {
       if (this.keys['KeyD'] || this.keys['ArrowRight']) moveRight += 1;
 
       if (moveRight !== 0 || moveForward !== 0) {
-        p.pendingInteract = null;
         const cosY = Math.cos(this.camYaw);
         const sinY = Math.sin(this.camYaw);
         vx = moveRight * cosY - moveForward * sinY;
@@ -2464,41 +2601,31 @@ export class TavernGame {
           vx = (vx / len) * p.speed;
           vz = (vz / len) * p.speed;
         }
-      } else if (p.pendingInteract) {
-        const pt = env.interactPoints[p.pendingInteract];
-        if (!pt) {
-          p.pendingInteract = null;
-        } else {
-          const dx = pt.x - p.x;
-          const dz = pt.z - p.z;
-          const dist = Math.hypot(dx, dz);
-          if (dist <= 0.65) {
-            const targetId = p.pendingInteract;
-            p.pendingInteract = null;
-            this.interactUpstairs(targetId, false);
-          } else {
-            vx = (dx / dist) * (p.speed * 1.08);
-            vz = (dz / dist) * (p.speed * 1.08);
-          }
-        }
       }
     }
 
     const moving = Math.hypot(vx, vz) > 0.08;
     if (moving) {
       let nx = Math.max(-4.55, Math.min(4.55, p.x + vx * dt));
-      let nz = Math.max(-3.15, Math.min(3.55, p.z + vz * dt));
+      let nz = Math.max(-3.05, Math.min(3.55, p.z + vz * dt));
 
-      // Ágy kikerülése (bal hátsó sarok: x < -1.95 && z < -0.75)
-      if (nx < -1.95 && nz < -0.75) {
+      // Ágy kikerülése (bal hátsó sarok: x < -1.95 && z < -0.65)
+      if (nx < -1.95 && nz < -0.65) {
         const pushX = -1.95 - nx;
-        const pushZ = -0.75 - nz;
+        const pushZ = -0.65 - nz;
         if (pushX < pushZ) nx = -1.95;
-        else nz = -0.75;
+        else nz = -0.65;
       }
-      // Lépcsőnyílás kikerülése (jobb elöl: x > 3.05 && z > 0.15 && z < 2.75)
-      if (nx > 3.05 && nz > 0.15 && nz < 2.75) {
-        nx = 3.05;
+      // Íróasztal kikerülése (jobb hátsó rész: x > 2.72 && z < -0.25 && z > -3.05)
+      if (nx > 2.72 && nz < -0.25) {
+        const pushX = nx - 2.72;
+        const pushZ = -0.25 - nz;
+        if (pushX < pushZ) nx = 2.72;
+        else nz = -0.25;
+      }
+      // Dekoratív saroklépcső kikerülése (jobb elöl: x > 3.15 && z > 1.35)
+      if (nx > 3.15 && nz > 1.35) {
+        nx = 3.15;
       }
 
       p.x = nx;
@@ -2527,7 +2654,7 @@ export class TavernGame {
       u.compassRing.scale.setScalar(0.95 + Math.sin(this.elapsed * 4.2) * 0.04);
     }
 
-    // Legközelebbi interakciós pont vizsgálata (Falitábla / Lépcső / Ágy)
+    // Legközelebbi interakciós pont vizsgálata (Parafatabla / Kézikönyv / Ágy)
     let near = null;
     let bestD = Infinity;
     for (const [id, pt] of Object.entries(env.interactPoints)) {
@@ -2539,30 +2666,15 @@ export class TavernGame {
     }
     p.nearInteract = near;
 
-    // Padlókörök kiemelése ha közel állsz vagy rámutatsz
-    const boardActive = near === 'board' || this.upstairsHoveredInteract === 'board';
-    const stairsActive = near === 'stairs' || this.upstairsHoveredInteract === 'stairs';
-    if (env.boardRing) {
-      env.boardRing.scale.setScalar(boardActive ? 1.12 + Math.sin(this.elapsed * 6) * 0.06 : 0.98 + Math.sin(this.elapsed * 3.5) * 0.04);
-      env.boardRing.material.opacity = boardActive ? 1.0 : 0.68;
-    }
-    if (env.stairsRing) {
-      env.stairsRing.scale.setScalar(stairsActive ? 1.12 + Math.sin(this.elapsed * 6) * 0.06 : 0.98 + Math.sin(this.elapsed * 3.5) * 0.04);
-      env.stairsRing.material.opacity = stairsActive ? 1.0 : 0.62;
-    }
-  }
-
-  raycastUpstairsInteract(clientX, clientY) {
-    if (!this.upstairsEnv) return null;
-    const rect = this.canvas.getBoundingClientRect();
-    this.pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-    this.pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-    this.raycaster.setFromCamera(this.pointer, this.camera);
-    const hits = this.raycaster.intersectObjects(this.upstairsEnv.hitColliders, false);
-    if (hits.length > 0) {
-      return hits[0].object.userData.interactId || null;
-    }
-    return null;
+    // Padlókörök pulzálása, ha közel áll a Kocsmáros
+    const pulse = (ring, active, baseOp) => {
+      if (!ring) return;
+      ring.scale.setScalar(active ? 1.12 + Math.sin(this.elapsed * 6) * 0.06 : 0.98 + Math.sin(this.elapsed * 3.5) * 0.04);
+      ring.material.opacity = active ? 1.0 : baseOp;
+    };
+    pulse(env.boardRing, near === 'board', 0.6);
+    pulse(env.handbookRing, near === 'handbook', 0.58);
+    pulse(env.bedRing, near === 'bed', 0.52);
   }
 
   updateCamera(dt) {
@@ -2617,20 +2729,11 @@ export class TavernGame {
 
   processPendingHover() {
     if (!this.pendingHoverCoords || this.isDragging) return;
-    if (this.mode === 'upstairs') {
-      const { x, y } = this.pendingHoverCoords;
+    if (this.mode !== 'playing') {
       this.pendingHoverCoords = null;
-      if (this.upstairsModalOpen) {
-        this.upstairsHoveredInteract = null;
-        this.canvas.style.cursor = 'default';
-        return;
-      }
-      const hitId = this.raycastUpstairsInteract(x, y);
-      this.upstairsHoveredInteract = hitId;
-      this.canvas.style.cursor = hitId ? 'pointer' : 'default';
+      this.canvas.style.cursor = 'default';
       return;
     }
-    if (this.mode !== 'playing') return;
     const { x, y } = this.pendingHoverCoords;
     this.pendingHoverCoords = null;
     const pad = this.raycastPad(x, y);
@@ -2659,9 +2762,10 @@ export class TavernGame {
     window.addEventListener('keydown', (e) => {
       this.keys[e.code] = true;
       if (this.mode === 'upstairs') {
-        if (!this.upstairsModalOpen && (e.code === 'KeyE' || e.code === 'Enter')) {
+        // KIZÁRÓLAG az [E] billentyű aktiválja a közeli emeleti tárgyat!
+        if (!this.upstairsModalOpen && e.code === 'KeyE' && !e.repeat) {
           if (this.upstairsPlayer?.nearInteract) {
-            this.interactUpstairs(this.upstairsPlayer.nearInteract, false);
+            this.interactUpstairs(this.upstairsPlayer.nearInteract);
           }
         }
         return;
@@ -2722,14 +2826,6 @@ export class TavernGame {
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     this.canvas.addEventListener('pointerdown', (e) => {
-      if (this.mode === 'upstairs') {
-        if (this.upstairsModalOpen || e.button !== 0) return;
-        const hitId = this.raycastUpstairsInteract(e.clientX, e.clientY);
-        if (hitId) {
-          this.interactUpstairs(hitId, true);
-        }
-        return;
-      }
       if (this.mode !== 'playing') return;
       if (e.button === 2) {
         // Jobb klikk: építés megszakítása vagy húzás
@@ -2817,7 +2913,7 @@ export class TavernGame {
   returnToMainMenu() {
     this.mode = 'menu';
     this.paused = false;
-    this.waveActive = false;
+    this.shiftActive = false;
     this.upstairsModalOpen = false;
     this.selectedBuildType = null;
     this.selectTower(null);
@@ -2827,6 +2923,7 @@ export class TavernGame {
     this.targetCamTarget.set(0, 0.2, 0.2);
     this.targetCamZoom = 29;
     this.updateCameraPosition(true, 0.016, true);
+    this.updateShiftLighting();
     this.cb.onStateChange();
   }
 }
