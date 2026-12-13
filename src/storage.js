@@ -204,6 +204,14 @@ export class MetaStorage {
     return true;
   }
 
+  getCompletedDays() {
+    return this.data.runsPlayed || 0;
+  }
+
+  getCurrentDay() {
+    return (this.data.runsPlayed || 0) + 1;
+  }
+
   recordRunStats(wave, served) {
     this.data.runsPlayed += 1;
     this.data.totalServed += served;

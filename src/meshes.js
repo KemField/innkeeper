@@ -4082,3 +4082,467 @@ export function createPadBeaconMesh() {
   g.userData = { beam, ring };
   return g;
 }
+
+// =====================================================================
+// EMELETI FOGADÓS SZOBA (A kocsma fölötti hálószoba — napok közötti hub!)
+// Tartalmazza: ágy, éjjeliszekrény gyertyával, FALITÁBLA (Képességfa), lépcső le a kocsmába
+// =====================================================================
+export function buildUpstairsBedroom(scene) {
+  scene.background = new THREE.Color(0x141928);
+  scene.fog = new THREE.Fog(0x141928, 22, 54);
+
+  // Lágy esti holdfény + meleg szobavilágítás
+  const hemi = new THREE.HemisphereLight(0x88a4d8, 0x3b2718, 0.72);
+  scene.add(hemi);
+
+  const moonDir = new THREE.DirectionalLight(0xbfd4ff, 0.52);
+  moonDir.position.set(-10, 14, 8);
+  moonDir.castShadow = true;
+  moonDir.shadow.mapSize.width = 512;
+  moonDir.shadow.mapSize.height = 512;
+  moonDir.shadow.camera.near = 4;
+  moonDir.shadow.camera.far = 36;
+  moonDir.shadow.camera.left = -9;
+  moonDir.shadow.camera.right = 9;
+  moonDir.shadow.camera.top = 9;
+  moonDir.shadow.camera.bottom = -9;
+  moonDir.shadow.bias = -0.001;
+  scene.add(moonDir);
+
+  const root = new THREE.Group();
+  scene.add(root);
+
+  const woodFloorTex = createWoodFloorTexture('#8d5529', '#45240e');
+  woodFloorTex.repeat.set(4, 3);
+  const wallTex = createTavernWallTexture('#643519', '#e0c79c', '#361d0e');
+  wallTex.repeat.set(3, 1);
+  const plinthTex = createStoneTexture('#5d564f', '#36312c');
+  plinthTex.repeat.set(4, 1);
+
+  const floorMat = new THREE.MeshLambertMaterial({ map: woodFloorTex });
+  const wallMat = new THREE.MeshLambertMaterial({ map: wallTex });
+  const plinthMat = new THREE.MeshLambertMaterial({ map: plinthTex });
+  const timberDark = lowMat(0x3b200f);
+  const woodMid = lowMat(0x6e4120);
+  const woodWarm = lowMat(0x8b562b);
+  const ironMat = lowMat(0x373a42);
+  const brassMat = lowMat(0xe2b144);
+  const creamMat = lowMat(0xf4ead2);
+  const blanketMat = lowMat(0x96272e);
+  const blanketTrim = lowMat(0xdca944);
+
+  // 1. Kő- és fagerenda alapzat + meleg fapadló (10.4 × 8.4)
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.8, 9.4), plinthMat);
+  plinth.position.set(0, -0.62, 0);
+  root.add(plinth);
+
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.36, 8.6), floorMat);
+  floor.position.set(0, -0.18, 0);
+  floor.receiveShadow = true;
+  root.add(floor);
+
+  // Szőtt középkori szőnyeg középen
+  const rugBorder = new THREE.Mesh(getBoxGeo(4.7, 0.03, 3.5), blanketTrim);
+  rugBorder.position.set(-0.2, 0.015, 0.35);
+  rugBorder.receiveShadow = true;
+  root.add(rugBorder);
+  const rugInner = new THREE.Mesh(getBoxGeo(4.3, 0.036, 3.1), blanketMat);
+  rugInner.position.set(-0.2, 0.02, 0.35);
+  rugInner.receiveShadow = true;
+  root.add(rugInner);
+  const rugPattern = new THREE.Mesh(getBoxGeo(2.4, 0.04, 1.5), lowMat(0xb63a35));
+  rugPattern.position.set(-0.2, 0.022, 0.35);
+  root.add(rugPattern);
+
+  // 2. Két hátsó félfás fal (Észak z = -4.3, Nyugat x = -5.3) + koszorúgerendák + alacsony perem
+  const northWall = new THREE.Mesh(getBoxGeo(11.0, 3.6, 0.44), wallMat);
+  northWall.position.set(0, 1.8, -4.3);
+  northWall.receiveShadow = true;
+  root.add(northWall);
+
+  const westWall = new THREE.Mesh(getBoxGeo(0.44, 3.6, 8.8), wallMat);
+  westWall.position.set(-5.3, 1.8, 0);
+  westWall.receiveShadow = true;
+  root.add(westWall);
+
+  // Felső tölgy koszorúgerendák + sarokoszlopok
+  const topBeamN = new THREE.Mesh(getBoxGeo(11.3, 0.32, 0.64), timberDark);
+  topBeamN.position.set(0, 3.68, -4.3);
+  root.add(topBeamN);
+  const topBeamW = new THREE.Mesh(getBoxGeo(0.64, 0.32, 9.1), timberDark);
+  topBeamW.position.set(-5.3, 3.68, 0);
+  root.add(topBeamW);
+
+  for (const [px, pz] of [
+    [-5.3, -4.3],
+    [0.0, -4.3],
+    [5.3, -4.3],
+    [-5.3, 0.0],
+    [-5.3, 4.3],
+  ]) {
+    const post = new THREE.Mesh(getBoxGeo(0.36, 3.7, 0.36), timberDark);
+    post.position.set(px, 1.85, pz);
+    root.add(post);
+  }
+
+  // Alacsony elülső / jobb oldali fa küszöbperem
+  const southTrim = new THREE.Mesh(getBoxGeo(11.0, 0.34, 0.32), timberDark);
+  southTrim.position.set(0, 0.14, 4.3);
+  root.add(southTrim);
+  const eastTrim = new THREE.Mesh(getBoxGeo(0.32, 0.34, 8.8), timberDark);
+  eastTrim.position.set(5.3, 0.14, 0);
+  root.add(eastTrim);
+
+  // 3. Éjszakai ablak a nyugati falon holdfény-derengéssel
+  const winGroup = new THREE.Group();
+  winGroup.position.set(-5.04, 2.05, 1.15);
+  const winGlass = new THREE.Mesh(
+    getBoxGeo(0.08, 1.35, 1.5),
+    lowMat(0x3a64a8, { emissive: 0x4b7cd4, emissiveIntensity: 0.7 })
+  );
+  winGroup.add(winGlass);
+  const winTop = new THREE.Mesh(getBoxGeo(0.18, 0.14, 1.76), timberDark);
+  winTop.position.y = 0.72;
+  winGroup.add(winTop);
+  const winBot = new THREE.Mesh(getBoxGeo(0.22, 0.14, 1.82), timberDark);
+  winBot.position.y = -0.72;
+  winGroup.add(winBot);
+  for (const wz of [-0.78, 0, 0.78]) {
+    const bar = new THREE.Mesh(getBoxGeo(0.14, 1.44, 0.1), timberDark);
+    bar.position.z = wz;
+    winGroup.add(bar);
+  }
+  const midBar = new THREE.Mesh(getBoxGeo(0.14, 0.09, 1.56), timberDark);
+  winGroup.add(midBar);
+  root.add(winGroup);
+
+  // Lágy holdfény-folt a padlón az ablak előtt
+  const moonPatch = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.1, 1.65),
+    new THREE.MeshBasicMaterial({
+      color: 0x7ba8ff,
+      transparent: true,
+      opacity: 0.11,
+      depthWrite: false,
+    })
+  );
+  moonPatch.rotation.x = -Math.PI / 2;
+  moonPatch.position.set(-3.7, 0.03, 1.15);
+  root.add(moonPatch);
+
+  // 4. KÉNYELMES FA ÁGY a bal hátsó sarokban (x = -3.3, z = -2.35)
+  const bedGroup = new THREE.Group();
+  bedGroup.position.set(-3.35, 0, -2.35);
+  const bedFrame = new THREE.Mesh(getBoxGeo(2.3, 0.42, 2.85), woodMid);
+  bedFrame.position.y = 0.32;
+  bedFrame.castShadow = true;
+  bedGroup.add(bedFrame);
+
+  // Ágylábak + faragott fejvég + lábvég
+  for (const [lx, lz] of [
+    [-1.06, -1.34],
+    [1.06, -1.34],
+    [-1.06, 1.34],
+    [1.06, 1.34],
+  ]) {
+    const isHead = lz < 0;
+    const post = new THREE.Mesh(getBoxGeo(0.18, isHead ? 1.5 : 0.85, 0.18), timberDark);
+    post.position.set(lx, isHead ? 0.75 : 0.42, lz);
+    post.castShadow = true;
+    bedGroup.add(post);
+  }
+  const headboard = new THREE.Mesh(getBoxGeo(2.16, 1.0, 0.14), woodWarm);
+  headboard.position.set(0, 0.92, -1.34);
+  bedGroup.add(headboard);
+  const footboard = new THREE.Mesh(getBoxGeo(2.16, 0.5, 0.14), woodWarm);
+  footboard.position.set(0, 0.56, 1.34);
+  bedGroup.add(footboard);
+
+  // Matrac, pihe párna és vörös takaró
+  const mattress = new THREE.Mesh(getBoxGeo(2.08, 0.28, 2.58), creamMat);
+  mattress.position.set(0, 0.62, 0);
+  bedGroup.add(mattress);
+
+  const pillow = new THREE.Mesh(getBoxGeo(1.5, 0.22, 0.62), lowMat(0xffffff));
+  pillow.position.set(0, 0.84, -0.84);
+  pillow.rotation.x = 0.14;
+  bedGroup.add(pillow);
+
+  const blanket = new THREE.Mesh(getBoxGeo(2.16, 0.22, 1.72), blanketMat);
+  blanket.position.set(0, 0.73, 0.42);
+  blanket.castShadow = true;
+  bedGroup.add(blanket);
+
+  const blanketFold = new THREE.Mesh(getBoxGeo(2.18, 0.14, 0.26), blanketTrim);
+  blanketFold.position.set(0, 0.79, -0.44);
+  bedGroup.add(blanketFold);
+  root.add(bedGroup);
+
+  // Kis éjjeliszekrény + pislákoló gyertya az ágy mellett
+  const nightStand = new THREE.Mesh(getBoxGeo(0.76, 0.72, 0.72), woodMid);
+  nightStand.position.set(-1.55, 0.36, -3.4);
+  nightStand.castShadow = true;
+  root.add(nightStand);
+  const nsTop = new THREE.Mesh(getBoxGeo(0.84, 0.08, 0.8), timberDark);
+  nsTop.position.set(-1.55, 0.74, -3.4);
+  root.add(nsTop);
+
+  const candleBody = new THREE.Mesh(getCylGeo(0.06, 0.07, 0.26, 8), creamMat);
+  candleBody.position.set(-1.55, 0.91, -3.4);
+  root.add(candleBody);
+  const candleFlame = new THREE.Mesh(
+    getSphereGeo(0.075, 6, 5),
+    lowMat(0xffdd66, { emissive: 0xff9a1f, emissiveIntensity: 1.4 })
+  );
+  candleFlame.scale.set(0.75, 1.4, 0.75);
+  candleFlame.position.set(-1.55, 1.11, -3.4);
+  root.add(candleFlame);
+
+  const candleLight = new THREE.PointLight(0xffad42, 4.4, 9.5, 1.6);
+  candleLight.position.set(-1.55, 1.45, -3.2);
+  root.add(candleLight);
+
+  // 5. FALITÁBLA / KÉPESSÉGFA TERVTÁBLA (x = 1.45, z = -3.96) — Kattintható + [E]!
+  const boardGroup = new THREE.Group();
+  boardGroup.position.set(1.45, 0, -3.96);
+
+  // Nagy tölgyfa keret + parafa háttér
+  const boardOuter = new THREE.Mesh(getBoxGeo(2.85, 1.75, 0.14), timberDark);
+  boardOuter.position.set(0, 2.02, 0);
+  boardOuter.castShadow = true;
+  boardGroup.add(boardOuter);
+
+  const boardCork = new THREE.Mesh(getBoxGeo(2.58, 1.48, 0.16), lowMat(0xa67743));
+  boardCork.position.set(0, 2.02, 0.02);
+  boardGroup.add(boardCork);
+
+  // Kitűzött pergamen lapok + piros/arany gombostűk + arany fonalak (mini képességfa!)
+  const notes = [
+    [-0.86, 2.34, 0.44, 0.48, 0.06, 0xd93829],
+    [-0.18, 2.38, 0.48, 0.42, -0.05, 0xffd24a],
+    [0.54, 2.32, 0.46, 0.5, 0.04, 0xd93829],
+    [-0.68, 1.72, 0.5, 0.44, -0.07, 0xffd24a],
+    [0.06, 1.78, 0.48, 0.46, 0.05, 0x3fa35d],
+    [0.82, 1.72, 0.46, 0.42, -0.04, 0xffd24a],
+  ];
+  for (const [nx, ny, nw, nh, rot, pinCol] of notes) {
+    const paper = new THREE.Mesh(
+      getBoxGeo(nw, nh, 0.03),
+      lowMat(0xf7e8c4, { emissive: 0x3b2c12, emissiveIntensity: 0.25 })
+    );
+    paper.position.set(nx, ny, 0.12);
+    paper.rotation.z = rot;
+    boardGroup.add(paper);
+
+    const pin = new THREE.Mesh(getSphereGeo(0.045, 6, 5), lowMat(pinCol, { emissive: pinCol, emissiveIntensity: 0.35 }));
+    pin.position.set(nx, ny + nh * 0.36, 0.155);
+    boardGroup.add(pin);
+  }
+
+  // Összekötő arany fonalak a cetlik között
+  const stringMat = lowMat(0xffd760, { emissive: 0xd99b1e, emissiveIntensity: 0.6 });
+  for (const [sx, sy, slen, srot] of [
+    [-0.52, 2.36, 0.65, 0.05],
+    [0.18, 2.35, 0.7, -0.08],
+    [-0.31, 1.75, 0.72, 0.08],
+    [0.44, 1.75, 0.74, -0.08],
+    [-0.76, 2.04, 0.6, 1.3],
+    [0.0, 2.06, 0.58, 1.75],
+    [0.68, 2.02, 0.6, 1.2],
+  ]) {
+    const str = new THREE.Mesh(getBoxGeo(slen, 0.025, 0.02), stringMat);
+    str.position.set(sx, sy, 0.145);
+    str.rotation.z = srot;
+    boardGroup.add(str);
+  }
+
+  // Fali réz lámpás közvetlenül a falitábla fölött
+  const lampArm = new THREE.Mesh(getBoxGeo(0.12, 0.12, 0.42), ironMat);
+  lampArm.position.set(0, 3.05, 0.2);
+  boardGroup.add(lampArm);
+  const lampCap = new THREE.Mesh(getCylGeo(0.14, 0.28, 0.16, 8), brassMat);
+  lampCap.position.set(0, 2.98, 0.38);
+  boardGroup.add(lampCap);
+  const lampBulb = new THREE.Mesh(
+    getSphereGeo(0.12, 8, 6),
+    lowMat(0xfff0aa, { emissive: 0xffc842, emissiveIntensity: 1.5 })
+  );
+  lampBulb.position.set(0, 2.86, 0.38);
+  boardGroup.add(lampBulb);
+
+  const boardLight = new THREE.PointLight(0xffcb62, 6.2, 11.5, 1.45);
+  boardLight.position.set(0, 2.7, 0.75);
+  boardGroup.add(boardLight);
+
+  // Kis tervezőasztal a falitábla alatt (pergamen tekerccsel és tintatartóval)
+  const deskTop = new THREE.Mesh(getBoxGeo(2.3, 0.1, 0.76), woodWarm);
+  deskTop.position.set(0, 0.84, 0.38);
+  deskTop.castShadow = true;
+  boardGroup.add(deskTop);
+  for (const [dx, dz] of [
+    [-1.02, 0.12],
+    [1.02, 0.12],
+    [-1.02, 0.64],
+    [1.02, 0.64],
+  ]) {
+    const dleg = new THREE.Mesh(getBoxGeo(0.12, 0.84, 0.12), timberDark);
+    dleg.position.set(dx, 0.42, dz);
+    boardGroup.add(dleg);
+  }
+  const scroll = new THREE.Mesh(getCylGeo(0.06, 0.06, 0.62, 8), creamMat);
+  scroll.rotation.z = Math.PI / 2;
+  scroll.rotation.y = 0.2;
+  scroll.position.set(-0.45, 0.94, 0.4);
+  boardGroup.add(scroll);
+  const inkPot = new THREE.Mesh(getCylGeo(0.06, 0.07, 0.14, 8), lowMat(0x21293a));
+  inkPot.position.set(0.62, 0.96, 0.36);
+  boardGroup.add(inkPot);
+
+  root.add(boardGroup);
+
+  // Pulzáló arany interakciós padlókör a Falitábla előtt
+  const boardRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.78, 0.98, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0xffdc64,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+    })
+  );
+  boardRing.rotation.x = -Math.PI / 2;
+  boardRing.position.set(1.45, 0.04, -2.35);
+  root.add(boardRing);
+
+  const boardFill = new THREE.Mesh(
+    new THREE.CircleGeometry(0.8, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0xffd24a,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.14,
+      depthWrite: false,
+    })
+  );
+  boardFill.rotation.x = -Math.PI / 2;
+  boardFill.position.set(1.45, 0.035, -2.35);
+  root.add(boardFill);
+
+  // 6. LÉPCSŐLEJÁRAT A KOCSMÁBA (jobb oldalon: x = 4.1, z = 1.45)
+  const stairsGroup = new THREE.Group();
+  stairsGroup.position.set(4.15, 0, 1.45);
+
+  const stairPit = new THREE.Mesh(getBoxGeo(1.75, 0.06, 2.3), lowMat(0x16110e));
+  stairPit.position.set(0, 0.015, 0);
+  stairsGroup.add(stairPit);
+
+  for (let s = 0; s < 4; s++) {
+    const step = new THREE.Mesh(getBoxGeo(1.5, 0.14, 0.42), s % 2 === 0 ? woodWarm : woodMid);
+    step.position.set(0, -0.04 - s * 0.16, -0.75 + s * 0.45);
+    stairsGroup.add(step);
+  }
+
+  // Fa korlát a lépcső két szélén
+  for (const rz of [-1.18, 1.18]) {
+    const rPost = new THREE.Mesh(getBoxGeo(0.14, 0.96, 0.14), timberDark);
+    rPost.position.set(-0.88, 0.48, rz);
+    stairsGroup.add(rPost);
+  }
+  const railNorth = new THREE.Mesh(getBoxGeo(1.85, 0.11, 0.11), woodWarm);
+  railNorth.position.set(0, 0.9, -1.18);
+  stairsGroup.add(railNorth);
+  const railSouth = new THREE.Mesh(getBoxGeo(1.85, 0.11, 0.11), woodWarm);
+  railSouth.position.set(0, 0.9, 1.18);
+  stairsGroup.add(railSouth);
+  root.add(stairsGroup);
+
+  // Interakciós padlókör a Lépcső előtt (smaragd-arany)
+  const stairsRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.72, 0.92, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0x72eb96,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+    })
+  );
+  stairsRing.rotation.x = -Math.PI / 2;
+  stairsRing.position.set(2.55, 0.04, 1.45);
+  root.add(stairsRing);
+
+  const stairsFill = new THREE.Mesh(
+    new THREE.CircleGeometry(0.74, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0x5be382,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.12,
+      depthWrite: false,
+    })
+  );
+  stairsFill.rotation.x = -Math.PI / 2;
+  stairsFill.position.set(2.55, 0.035, 1.45);
+  root.add(stairsFill);
+
+  // 7. Hangulatos extra bútorok (kincsesláda + söröshordó + címerpajzs a falon)
+  const chest = new THREE.Mesh(getBoxGeo(1.3, 0.68, 0.78), woodMid);
+  chest.position.set(-4.15, 0.34, 3.15);
+  chest.rotation.y = 0.25;
+  chest.castShadow = true;
+  root.add(chest);
+  const chestBand = new THREE.Mesh(getBoxGeo(1.34, 0.1, 0.82), ironMat);
+  chestBand.position.set(-4.15, 0.56, 3.15);
+  chestBand.rotation.y = 0.25;
+  root.add(chestBand);
+  const chestLock = new THREE.Mesh(getBoxGeo(0.16, 0.2, 0.12), brassMat);
+  chestLock.position.set(-4.04, 0.5, 3.55);
+  chestLock.rotation.y = 0.25;
+  root.add(chestLock);
+
+  const barrel = createBarrelProp(4.25, -2.9, 0.95);
+  root.add(barrel);
+
+  // Címerpajzs az ágy fölött a falon
+  const shield = new THREE.Mesh(getCylGeo(0.42, 0.36, 0.08, 6), blanketMat);
+  shield.rotation.x = Math.PI / 2;
+  shield.position.set(-3.35, 2.38, -4.02);
+  root.add(shield);
+  const shieldBoss = new THREE.Mesh(getSphereGeo(0.12, 6, 5), brassMat);
+  shieldBoss.position.set(-3.35, 2.38, -3.96);
+  root.add(shieldBoss);
+
+  // Láthatatlan raycast hit-boxok a kattintható interaktív tárgyakhoz
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+
+  const boardHit = new THREE.Mesh(getBoxGeo(3.2, 3.2, 1.7), hitMat);
+  boardHit.position.set(1.45, 1.6, -3.55);
+  boardHit.userData.interactId = 'board';
+  root.add(boardHit);
+
+  const stairsHit = new THREE.Mesh(getBoxGeo(2.4, 2.2, 2.6), hitMat);
+  stairsHit.position.set(3.6, 1.0, 1.45);
+  stairsHit.userData.interactId = 'stairs';
+  root.add(stairsHit);
+
+  const bedHit = new THREE.Mesh(getBoxGeo(2.5, 1.6, 3.0), hitMat);
+  bedHit.position.set(-3.35, 0.8, -2.35);
+  bedHit.userData.interactId = 'bed';
+  root.add(bedHit);
+
+  return {
+    root,
+    candleFlame,
+    candleLight,
+    boardLight,
+    boardRing,
+    stairsRing,
+    hitColliders: [boardHit, stairsHit, bedHit],
+    interactPoints: {
+      board: { x: 1.45, z: -2.35, labelPos: { x: 1.45, y: 3.15, z: -3.75 }, radius: 2.15 },
+      stairs: { x: 2.55, z: 1.45, labelPos: { x: 3.75, y: 1.75, z: 1.45 }, radius: 2.0 },
+      bed: { x: -1.65, z: -1.55, labelPos: { x: -3.35, y: 1.85, z: -2.35 }, radius: 2.15 },
+    },
+  };
+}

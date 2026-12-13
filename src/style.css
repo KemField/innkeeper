@@ -3491,3 +3491,214 @@ body {
     width: 96%;
   }
 }
+
+/* =====================================================================
+   EMELETI FOGADÓS SZOBA (A KOCSMA FÖLÖTTI HÁLÓSZOBA — NAPOK KÖZÖTTI HUB)
+   ===================================================================== */
+#upstairs-world-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 14;
+}
+
+.upstairs-world-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 12px 7px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(48, 28, 15, 0.92), rgba(29, 17, 9, 0.94));
+  border: 2px solid #c69244;
+  color: #fff3d6;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 226, 150, 0.35);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+  white-space: nowrap;
+}
+
+.upstairs-world-tag:hover,
+.upstairs-world-tag.is-near {
+  border-color: #ffe37d;
+  box-shadow: 0 0 20px rgba(255, 212, 84, 0.72), 0 8px 20px rgba(0, 0, 0, 0.6);
+  filter: brightness(1.08);
+}
+
+.upstairs-world-tag strong {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  color: #ffe8a8;
+}
+
+.up-tag-badge {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #b8741a;
+  color: #fff6dc;
+  border: 1px solid #ffd470;
+}
+
+.up-tag-badge.stairs-badge {
+  background: #1f7a3f;
+  border-color: #7ef2a6;
+}
+
+.up-tag-badge.bed-badge {
+  background: #475d8c;
+  border-color: #9ec0ff;
+}
+
+.up-tag-hint {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #d7c099;
+}
+
+.upstairs-world-tag.is-near .up-tag-hint {
+  color: #7ef2a6;
+  font-weight: 900;
+}
+
+.upstairs-world-tag.up-tag-board.is-near .up-tag-hint {
+  color: #ffe066;
+}
+
+.upstairs-world-tag.up-tag-bed {
+  opacity: 0.82;
+  padding: 4px 10px;
+}
+
+.upstairs-world-tag.up-tag-bed.is-near,
+.upstairs-world-tag.up-tag-bed:hover {
+  opacity: 1;
+}
+
+#upstairs-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 18px 18px;
+}
+
+.upstairs-top-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.upstairs-top-bar > * {
+  pointer-events: auto;
+}
+
+.upstairs-sign-wrap {
+  pointer-events: none;
+}
+
+.upstairs-bottom-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.upstairs-controls-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(24, 15, 10, 0.86);
+  border: 1.5px solid rgba(214, 160, 74, 0.65);
+  color: #ebd9b4;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+.upstairs-controls-pill strong {
+  color: #ffe07d;
+}
+
+.upstairs-quick-actions {
+  pointer-events: auto;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Alvás / Éjszakai áttűnés réteg */
+.sleep-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 45%, rgba(28, 36, 62, 0.94), rgba(10, 13, 24, 0.98));
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.42s ease;
+}
+
+.sleep-transition.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sleep-card {
+  text-align: center;
+  max-width: 520px;
+  padding: 28px 34px;
+  border-radius: 16px;
+  background: rgba(24, 18, 28, 0.72);
+  border: 2px solid rgba(214, 168, 90, 0.55);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+  color: #f5e6c8;
+}
+
+.sleep-zzz {
+  font-size: 38px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #9ec0ff;
+  text-shadow: 0 0 22px rgba(130, 176, 255, 0.75);
+  margin-bottom: 10px;
+  animation: sleepFloat 1.4s ease-in-out infinite;
+}
+
+.sleep-card h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  color: #ffe59e;
+}
+
+.sleep-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #d6c9b2;
+}
+
+@keyframes sleepFloat {
+  0%, 100% { transform: translateY(0px); opacity: 0.85; }
+  50% { transform: translateY(-7px); opacity: 1; }
+}
