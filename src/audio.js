@@ -491,4 +491,88 @@ export class SoundFX {
     osc.start(t);
     osc.stop(t + 0.075);
   }
+
+  // VIP Szerencseautomata kar-lehúzás
+  playSlotLever() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(175, t);
+    osc.frequency.exponentialRampToValueAtTime(92, t + 0.14);
+    gain.gain.setValueAtTime(0.11, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.17);
+  }
+
+  // VIP Szerencseautomata tárcsa pörgetés kattanás
+  playSlotTick(pitchOffset = 0) {
+    if (!this.throttle('slot_tick', 42)) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(760 + pitchOffset * 55, t);
+    osc.frequency.exponentialRampToValueAtTime(340, t + 0.032);
+    gain.gain.setValueAtTime(0.06, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.038);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.04);
+  }
+
+  // VIP Szerencseautomata tárcsa megállás koccanás
+  playSlotStop(reelIndex = 0) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    const base = 360 + reelIndex * 110;
+    osc.frequency.setValueAtTime(base, t);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.62, t + 0.09);
+    gain.gain.setValueAtTime(0.12, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.12);
+  }
+
+  // VIP Szerencseautomata nyeremény fanfár (Bronz / Ezüst / Arany Jackpot!)
+  playSlotWin(tier = 'bronze') {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const notes =
+      tier === 'jackpot'
+        ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0]
+        : tier === 'silver'
+        ? [587.33, 739.99, 880.0, 1174.66]
+        : [440.0, 554.37, 659.25];
+
+    const step = tier === 'jackpot' ? 0.075 : 0.065;
+    notes.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = tier === 'jackpot' ? 'triangle' : 'sine';
+      const st = t + idx * step;
+      osc.frequency.setValueAtTime(f, st);
+      gain.gain.setValueAtTime(tier === 'jackpot' ? 0.13 : 0.095, st);
+      gain.gain.exponentialRampToValueAtTime(0.0008, st + (tier === 'jackpot' ? 0.45 : 0.28));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(st);
+      osc.stop(st + (tier === 'jackpot' ? 0.48 : 0.3));
+    });
+  }
 }

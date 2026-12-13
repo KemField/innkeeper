@@ -4,8 +4,10 @@ import {
   DRINK_TYPES,
   GUEST_TYPES,
   SKILL_TREE_NODES,
+  SLOT_REEL_SYMBOLS,
   TOWERS,
   TOWER_ORDER,
+  rollSlotOutcome,
 } from './config.js';
 
 // Középkori festői SVG ikonok (a HUD tervrajz pontos stílusában!)
@@ -234,6 +236,54 @@ export function getSvgIcon(name) {
       <path d="M72 88h-6a4.5 4.5 0 000 12h6" stroke="#5e6573" stroke-width="3.5"/>
       <path d="M69 81c0-5 4.5-8 9-6.5 2.5-4 9-4 11.5 0 4.5-1.5 9 2 8.5 6.5H69z" fill="#fff8e6" stroke="#b89d72" stroke-width="1.8"/>
     </svg>`,
+
+    // VIP SZERENCSEAUTOMATA 3 TÁRCSÁS SZIMBÓLUMOK (Bronz / Ezüst / Arany Korsó Jackpot!)
+    bronzeMug: `<svg viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="21" fill="#5e3418" stroke="#c87d44" stroke-width="2.6"/>
+      <rect x="13" y="17" width="18" height="20" rx="3" fill="#c97b3e" stroke="#47220a" stroke-width="2.2"/>
+      <path d="M31 21h4.5a3.5 3.5 0 010 8H31" stroke="#d99357" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M12 17.5c0-3.5 3-5.5 6-4.2 1.8-2.8 6.5-2.8 8.2 0 3-1 6 1 5.5 4.2H12z" fill="#fff3d6" stroke="#a67c4e" stroke-width="1.4"/>
+    </svg>`,
+    bronzeCoin: `<svg viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="21" fill="#5e3418" stroke="#c87d44" stroke-width="2.6"/>
+      <circle cx="24" cy="24" r="14" fill="#d18442" stroke="#52260a" stroke-width="2.2"/>
+      <circle cx="24" cy="24" r="10" fill="#e6a160" stroke="#7a3e14" stroke-width="1.5"/>
+      <text x="24" y="29" text-anchor="middle" font-size="14" font-weight="900" fill="#4f2208">A</text>
+    </svg>`,
+    bronzeGear: `<svg viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="21" fill="#5e3418" stroke="#c87d44" stroke-width="2.6"/>
+      <path d="M21 10h6l1.2 4.2a11 11 0 013.4 1.4l3.8-2.2 4.2 4.2-2.2 3.8a11 11 0 011.4 3.4L43 26v6l-4.2 1.2a11 11 0 01-1.4 3.4l2.2 3.8-4.2 4.2-3.8-2.2a11 11 0 01-3.4 1.4L27 48h-6" transform="translate(0 -5) scale(0.84) translate(4.5 4.5)" fill="#cf8548" stroke="#47210a" stroke-width="2.2"/>
+      <circle cx="24" cy="24" r="10.5" fill="#d99052" stroke="#47210a" stroke-width="2.2"/>
+      <circle cx="24" cy="24" r="4.5" fill="#5e3418" stroke="#f0b984" stroke-width="1.6"/>
+    </svg>`,
+    silverStar: `<svg viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="21" fill="#2c3a4f" stroke="#c8dcf2" stroke-width="2.6"/>
+      <polygon points="24,8 28.6,18.2 39.8,19.4 31.3,27 33.8,38 24,32.2 14.2,38 16.7,27 8.2,19.4 19.4,18.2" fill="#e6f2ff" stroke="#476182" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="24,13 26.8,19.5 33.5,20.3 28.4,24.9 29.9,31.5 24,28 18.1,31.5 19.6,24.9 14.5,20.3 21.2,19.5" fill="#b4d2f2"/>
+    </svg>`,
+    silverClover: `<svg viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="21" fill="#2c3a4f" stroke="#c8dcf2" stroke-width="2.6"/>
+      <circle cx="19" cy="18" r="6.5" fill="#dceeff" stroke="#466080" stroke-width="2"/>
+      <circle cx="29" cy="18" r="6.5" fill="#dceeff" stroke="#466080" stroke-width="2"/>
+      <circle cx="19" cy="28" r="6.5" fill="#b7d4f2" stroke="#466080" stroke-width="2"/>
+      <circle cx="29" cy="28" r="6.5" fill="#b7d4f2" stroke="#466080" stroke-width="2"/>
+      <path d="M24 30v10" stroke="#e6f2ff" stroke-width="3" stroke-linecap="round"/>
+    </svg>`,
+    silverBell: `<svg viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="21" fill="#2c3a4f" stroke="#c8dcf2" stroke-width="2.6"/>
+      <path d="M24 11c-6.2 0-10 4.6-10 11v6l-3 4h26l-3-4v-6c0-6.4-3.8-11-10-11z" fill="#e3effc" stroke="#455f80" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="24" cy="35" r="3.4" fill="#9bc2eb" stroke="#455f80" stroke-width="1.8"/>
+    </svg>`,
+    goldMug: `<svg viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="21" fill="#5e3206" stroke="#ffe57f" stroke-width="3"/>
+      <circle cx="24" cy="24" r="17.5" fill="#8f4f08" opacity="0.55"/>
+      <rect x="12" y="17" width="19" height="21" rx="3" fill="#ffcf38" stroke="#633304" stroke-width="2.4"/>
+      <rect x="12" y="21" width="19" height="3.2" fill="#ffe999"/>
+      <rect x="12" y="31" width="19" height="3.2" fill="#ffe999"/>
+      <path d="M31 21h5a3.8 3.8 0 010 8.5h-5" stroke="#ffd959" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M10.5 17.5c0-3.8 3.2-6 6.5-4.6 1.8-3 7.2-3 9 0 3.2-1.1 6.5 1.2 6 4.6H10.5z" fill="#fffdf0" stroke="#d9a432" stroke-width="1.6"/>
+      <polygon points="36,9 37.5,12.5 41,13 38.2,15.5 39,19 36,17 33,19 33.8,15.5 31,13 34.5,12.5" fill="#fff4a8"/>
+    </svg>`,
   };
 
   return icons[name] || icons.gold;
@@ -373,6 +423,10 @@ export class TavernUI {
       hudClock: document.getElementById('hud-clock'),
       hudPhase: document.getElementById('hud-phase'),
       shiftProgressFill: document.getElementById('shift-progress-fill'),
+      btnAfterHoursUpstairs: document.getElementById('btn-after-hours-upstairs'),
+      hudBuffsStrip: document.getElementById('hud-buffs-strip'),
+      vipSlotTag: document.getElementById('vip-slot-tag'),
+      vipSlotCostHint: document.getElementById('vip-slot-cost-hint'),
       turretCards: document.getElementById('turret-cards'),
       abilityButtons: document.getElementById('ability-buttons'),
       speedButtons: Array.from(document.querySelectorAll('#speed-control .speed-seg')),
@@ -404,7 +458,9 @@ export class TavernUI {
       upstairsWorldLayer: document.getElementById('upstairs-world-layer'),
       upstairsHud: document.getElementById('upstairs-hud'),
       upHirnev: document.getElementById('up-hirnev'),
+      upBuffsStrip: document.getElementById('up-buffs-strip'),
       upDayLabel: document.getElementById('up-day-label'),
+      btnUpNewTavern: document.getElementById('btn-up-new-tavern'),
       btnUpMainMenu: document.getElementById('btn-up-mainmenu'),
       upTagBoard: document.getElementById('up-tag-board'),
       upBoardDot: document.getElementById('up-board-dot'),
@@ -418,7 +474,9 @@ export class TavernUI {
       sleepSubtitle: document.getElementById('sleep-subtitle'),
       sleepStats: document.getElementById('sleep-stats'),
       sleepServed: document.getElementById('sleep-served'),
+      sleepHirnevLabel: document.getElementById('sleep-hirnev-label'),
       sleepHirnev: document.getElementById('sleep-hirnev'),
+      sleepThirdLabel: document.getElementById('sleep-third-label'),
       sleepClock: document.getElementById('sleep-clock'),
       // Világ-UI: Kocsmáros felirat, Tavern Master szobajelzők, Kingdom Rush körmenü
       worldUiLayer: document.getElementById('world-ui-layer'),
@@ -460,6 +518,23 @@ export class TavernUI {
       stCanvasNodes: document.getElementById('st-canvas-nodes'),
       skillDetailBar: document.getElementById('skill-detail-bar'),
       btnCloseSkills: document.getElementById('btn-close-skills'),
+      btnCorkboardNewTavern: document.getElementById('btn-corkboard-new-tavern'),
+      // „Új kocsma nyitása” megerősítő ablak
+      newTavernModal: document.getElementById('new-tavern-modal'),
+      btnConfirmNewTavern: document.getElementById('btn-confirm-new-tavern'),
+      btnCancelNewTavern: document.getElementById('btn-cancel-new-tavern'),
+      // VIP Szerencseautomata modál
+      slotModal: document.getElementById('slot-machine-modal'),
+      slotGoldVal: document.getElementById('slot-gold-val'),
+      slotSpinCount: document.getElementById('slot-spin-count'),
+      slotReels: [
+        document.getElementById('slot-reel-0'),
+        document.getElementById('slot-reel-1'),
+        document.getElementById('slot-reel-2'),
+      ],
+      slotResultBox: document.getElementById('slot-result-box'),
+      btnSlotSpin: document.getElementById('btn-slot-spin'),
+      btnCloseSlot: document.getElementById('btn-close-slot'),
       // „Hogyan vezessünk jó kocsmát?” illusztrált Kézikönyv modál (3. ág)
       handbookModal: document.getElementById('handbook-modal'),
       handbookHirnevVal: document.getElementById('handbook-hirnev-val'),
@@ -491,6 +566,7 @@ export class TavernUI {
     document.getElementById('icon-guest-book').innerHTML = getSvgIcon('guestBook');
     document.getElementById('icon-skill-hirnev').innerHTML = getSvgIcon('hirnev');
     document.getElementById('icon-handbook-hirnev').innerHTML = getSvgIcon('hirnev');
+    document.getElementById('icon-slot-gold').innerHTML = getSvgIcon('gold');
     document.getElementById('icon-radial-up').innerHTML = getSvgIcon('upgradeArrow');
     document.getElementById('icon-radial-sell').innerHTML = getSvgIcon('sellCoin');
     document.getElementById('icon-radial-prio').innerHTML = getSvgIcon('targetCrosshair');
@@ -502,6 +578,8 @@ export class TavernUI {
     this.abilityBtnEls = new Map();
     this.bannerTimeout = null;
     this.sleepTimeout = null;
+    this.slotSpinning = false;
+    this.slotTimers = [];
     this.selectedSkillId = 'padloDeszkak';
     this.selectedHandbookSkillId = 'furgeLeptek';
     this.activeSkillTab = 'tavern';
@@ -671,6 +749,8 @@ export class TavernUI {
     this.el.mainMenu.classList.add('hidden');
     this.el.skillModal.classList.add('hidden');
     this.el.handbookModal.classList.add('hidden');
+    this.el.newTavernModal.classList.add('hidden');
+    this.el.slotModal.classList.add('hidden');
     this.el.pauseMenuModal.classList.add('hidden');
     this.el.guestListModal.classList.add('hidden');
     this.el.upstairsHud.classList.add('hidden');
@@ -688,6 +768,8 @@ export class TavernUI {
     this.el.mainMenu.classList.add('hidden');
     this.el.skillModal.classList.add('hidden');
     this.el.handbookModal.classList.add('hidden');
+    this.el.newTavernModal.classList.add('hidden');
+    this.el.slotModal.classList.add('hidden');
     this.el.pauseMenuModal.classList.add('hidden');
     this.el.guestListModal.classList.add('hidden');
     this.el.hud.classList.add('hidden');
@@ -707,7 +789,8 @@ export class TavernUI {
     if (this.game && this.game.mode === 'upstairs') {
       const anyModal =
         !this.el.skillModal.classList.contains('hidden') ||
-        !this.el.handbookModal.classList.contains('hidden');
+        !this.el.handbookModal.classList.contains('hidden') ||
+        !this.el.newTavernModal.classList.contains('hidden');
       this.game.setUpstairsModalOpen(anyModal);
     }
   }
@@ -716,6 +799,9 @@ export class TavernUI {
     const {
       fromDayEnd = false,
       survived = false,
+      earlyClosing = false,
+      goldLost = 0,
+      hirnevLost = 0,
       day = 1,
       nextDay = this.storage.getCurrentDay(),
       served = 0,
@@ -731,6 +817,8 @@ export class TavernUI {
     this.el.worldUiLayer.classList.add('hidden');
     this.el.pauseMenuModal.classList.add('hidden');
     this.el.guestListModal.classList.add('hidden');
+    this.el.slotModal.classList.add('hidden');
+    this.el.newTavernModal.classList.add('hidden');
     this.el.mainMenu.classList.add('hidden');
     this.el.skillModal.classList.add('hidden');
     this.el.handbookModal.classList.add('hidden');
@@ -747,19 +835,42 @@ export class TavernUI {
       this.hideSleepOverlay();
       this.el.sleepStats.classList.remove('hidden');
       this.el.sleepServed.textContent = `${served}`;
-      this.el.sleepHirnev.textContent = `+${hirnevEarned}`;
-      this.el.sleepClock.textContent = clockStr;
 
       if (survived) {
+        this.el.sleepHirnevLabel.textContent = 'Szerzett Hírnév';
+        this.el.sleepHirnev.textContent = `+${hirnevEarned}`;
+        this.el.sleepHirnev.classList.remove('stat-penalty');
+        this.el.sleepThirdLabel.textContent = 'Záróra';
+        this.el.sleepClock.textContent = clockStr;
+        this.el.sleepClock.classList.remove('stat-penalty');
+
         this.el.sleepBadge.textContent = perfect
           ? `${day}. NAP HIBÁTLANUL TELJESÍTVE!`
           : `${day}. NAP TELJESÍTVE!`;
         this.el.sleepTitle.textContent = '04:00 — Záróra! Édesapád büszke lenne rád!';
-        this.el.sleepSubtitle.textContent = `Sétálj a Parafatablához vagy a Kézikönyvhöz [E], majd feküdj le az Ágyba a(z) ${nextDay}. napért!`;
+        this.el.sleepSubtitle.textContent = `A kocsmád tovább halad a(z) ${nextDay}. napra! Sétálj a Parafatablához vagy Kézikönyvhöz [E], majd aludj az Ágyban!`;
+      } else if (earlyClosing) {
+        this.el.sleepHirnevLabel.textContent = 'Hírnév veszteség';
+        this.el.sleepHirnev.textContent = hirnevLost > 0 ? `-${hirnevLost}` : '0';
+        this.el.sleepHirnev.classList.add('stat-penalty');
+        this.el.sleepThirdLabel.textContent = 'Károk (-35% Arany)';
+        this.el.sleepClock.textContent = goldLost > 0 ? `-${goldLost}g` : '0g';
+        this.el.sleepClock.classList.add('stat-penalty');
+
+        this.el.sleepBadge.textContent = `A(Z) ${day}. NAP — KORAI ZÁRÁS (${clockStr})`;
+        this.el.sleepTitle.textContent = 'Betelt a pohár — Korai zárás!';
+        this.el.sleepSubtitle.textContent = `Törött bútorok és dühös vendégek miatt elvesztettél ${goldLost} Aranyat és ${hirnevLost} Hírnevet (0 záró bónusz). A naptár tovább lép a(z) ${nextDay}. napra — próbálj talpra állni, vagy nyiss „Új kocsmát”!`;
       } else {
+        this.el.sleepHirnevLabel.textContent = 'Szerzett Hírnév';
+        this.el.sleepHirnev.textContent = `+${hirnevEarned}`;
+        this.el.sleepHirnev.classList.remove('stat-penalty');
+        this.el.sleepThirdLabel.textContent = 'Záróra';
+        this.el.sleepClock.textContent = clockStr;
+        this.el.sleepClock.classList.remove('stat-penalty');
+
         this.el.sleepBadge.textContent = `A(Z) ${day}. NAP VÉGET ÉRT`;
-        this.el.sleepTitle.textContent = 'Betelt a pohár — Záróra!';
-        this.el.sleepSubtitle.textContent = `Felmész az emeleti hálószobába. Költsd el a szerzett Hírnevet a Parafatablánál vagy Kézikönyvnél [E], majd aludj a(z) ${nextDay}. napért!`;
+        this.el.sleepTitle.textContent = 'Pihenés az emeleti hálószobában';
+        this.el.sleepSubtitle.textContent = `Készülj fel a(z) ${nextDay}. napra!`;
       }
 
       this.el.sleepTransition.classList.remove('hidden', 'fade-out', 'sunrise-mode');
@@ -768,7 +879,7 @@ export class TavernUI {
         this.sleepTimeout = setTimeout(() => {
           this.hideSleepOverlay();
         }, 420);
-      }, 2400);
+      }, earlyClosing ? 3200 : 2400);
     }
   }
 
@@ -794,6 +905,178 @@ export class TavernUI {
     this.el.upBedTitle.textContent = `Alvás → ${day}. nap (18:00)`;
     this.el.upBoardDot.classList.toggle('hidden', !this.storage.hasAnyAffordableCorkboardSkill());
     this.el.upHandbookDot.classList.toggle('hidden', !this.storage.hasAnyAffordableHandbookSkill());
+    this.renderActiveBuffs();
+  }
+
+  // Aktív Bronz / Ezüst / Örökös Arany Jackpot buffok kompakt ikon-sávja a HUD-on és az emeleten!
+  renderActiveBuffs() {
+    const entries = this.storage.getActiveBuffEntries();
+    for (const container of [this.el.hudBuffsStrip, this.el.upBuffsStrip]) {
+      if (!container) continue;
+      container.innerHTML = '';
+      for (const { buff, count } of entries) {
+        const badge = document.createElement('div');
+        badge.className = `buff-chip tier-${buff.tier}`;
+        badge.innerHTML = `
+          <span class="buff-chip-ico">${getSvgIcon(buff.symbol)}</span>
+          <span class="buff-chip-lbl">${buff.shortName}</span>
+          ${count > 1 ? `<span class="buff-chip-stack">×${count}</span>` : ''}
+        `;
+        badge.addEventListener('mouseenter', (e) => {
+          const stackTxt = count > 1 ? ` (×${count} halmozva)` : '';
+          const permTxt = buff.permanent
+            ? '<br/><span style="color:#ffe075">★ ÖRÖKÖS áldás — megmarad „Új kocsma nyitása” után is!</span>'
+            : '<br/><span style="color:#c8b699">Aktív a jelenlegi kocsmában.</span>';
+          this.showTooltip(e.clientX, e.clientY, `${buff.name}${stackTxt}`, `${buff.description}${permTxt}`);
+        });
+        badge.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
+        badge.addEventListener('mouseleave', () => this.hideTooltip());
+        container.appendChild(badge);
+      }
+    }
+  }
+
+  // --- ÖNKÉNTES „ÚJ KOCSMA NYITÁSA” (PRESTIGE / KOCSMA LECSERÉLÉS) ---
+  openNewTavernModal() {
+    this.sfx.playClick();
+    if (this.game && this.game.mode === 'upstairs') {
+      this.game.setUpstairsModalOpen(true);
+    }
+    this.el.newTavernModal.classList.remove('hidden');
+  }
+
+  closeNewTavernModal() {
+    this.el.newTavernModal.classList.add('hidden');
+    if (this.game && this.game.mode === 'upstairs') {
+      const anyOther =
+        !this.el.skillModal.classList.contains('hidden') ||
+        !this.el.handbookModal.classList.contains('hidden');
+      this.game.setUpstairsModalOpen(anyOther);
+    }
+  }
+
+  confirmNewTavern() {
+    this.sfx.playMorningChime();
+    this.el.newTavernModal.classList.add('hidden');
+    this.el.skillModal.classList.add('hidden');
+    this.el.handbookModal.classList.add('hidden');
+    this.el.upstairsHud.classList.add('hidden');
+    this.el.upstairsWorldLayer.classList.add('hidden');
+    this.el.hud.classList.remove('hidden');
+    this.el.worldUiLayer.classList.remove('hidden');
+    this.hideSleepOverlay();
+    this.game?.openNewTavernAndStart();
+    this.rebuildBuildCardsUI();
+    this.refreshMainMenuStats();
+    this.refreshHUD();
+    this.showBanner('Új kocsma nyílt az 1. Naptól — minden örökös tudásod és Jackpotod megmaradt!', 'gold');
+  }
+
+  // --- VIP KASZINÓ SZERENCSEAUTOMATA (3 TÁRCSÁS ANIMÁLT MODÁL) ---
+  openSlotMachine() {
+    if (!this.game || this.game.mode !== 'playing') return;
+    if (!this.storage.getBonuses().unlockVip) return;
+    this.hideTooltip();
+    this.game.setSlotModalOpen(true);
+    this.el.slotModal.classList.remove('hidden');
+    this.refreshSlotMachineUI();
+    if (!this.slotSpinning) {
+      this.el.slotReels[0].innerHTML = getSvgIcon('goldMug');
+      this.el.slotReels[1].innerHTML = getSvgIcon('silverStar');
+      this.el.slotReels[2].innerHTML = getSvgIcon('bronzeMug');
+    }
+  }
+
+  closeSlotMachine() {
+    if (this.slotSpinning) return;
+    this.el.slotModal.classList.add('hidden');
+    this.game?.setSlotModalOpen(false);
+    this.refreshHUD();
+  }
+
+  refreshSlotMachineUI() {
+    if (!this.game) return;
+    const cost = this.storage.getSlotSpinCost();
+    const gold = Math.floor(this.game.gold);
+    this.el.slotGoldVal.textContent = `${gold}`;
+    this.el.slotSpinCount.textContent = `${this.storage.getSlotSpins()}`;
+    this.el.btnSlotSpin.textContent = this.slotSpinning
+      ? 'PÖRGÉS...'
+      : `PÖRGETÉS — ${cost} Arany`;
+    this.el.btnSlotSpin.disabled = this.slotSpinning || gold < cost;
+  }
+
+  spinSlotMachine() {
+    if (this.slotSpinning || !this.game) return;
+    const cost = this.storage.getSlotSpinCost();
+    if (!this.game.spendGoldForSlotSpin(cost)) {
+      this.showBanner('Nincs elég Arany a pörgetéshez!', 'warn');
+      return;
+    }
+
+    this.slotSpinning = true;
+    this.sfx.playSlotLever();
+    this.refreshSlotMachineUI();
+
+    const outcome = rollSlotOutcome();
+    this.el.slotResultBox.className = 'slot-result-box spinning';
+    this.el.slotResultBox.innerHTML = `
+      <div class="slot-result-tier">PÖRGETÉS FOLYAMATBAN...</div>
+      <div class="slot-result-name">Forognak a réztárcsák!</div>
+      <div class="slot-result-desc">Sok szerencsét a VIP Szerencseautomatán!</div>
+    `;
+
+    const reelStopped = [false, false, false];
+    for (const r of this.el.slotReels) r.classList.add('is-spinning');
+
+    // Gyors pörgő szimbólum-csere hanggal
+    let tickCount = 0;
+    const spinInterval = setInterval(() => {
+      tickCount++;
+      this.sfx.playSlotTick(tickCount % 5);
+      for (let i = 0; i < 3; i++) {
+        if (!reelStopped[i]) {
+          const sym = SLOT_REEL_SYMBOLS[(tickCount + i * 2) % SLOT_REEL_SYMBOLS.length];
+          this.el.slotReels[i].innerHTML = getSvgIcon(sym);
+        }
+      }
+    }, 68);
+
+    const stopTimes = [780, 1220, 1680];
+    stopTimes.forEach((ms, idx) => {
+      const tid = setTimeout(() => {
+        reelStopped[idx] = true;
+        this.el.slotReels[idx].classList.remove('is-spinning');
+        this.el.slotReels[idx].innerHTML = getSvgIcon(outcome.reels[idx]);
+        this.el.slotReels[idx].classList.add('reel-landed');
+        setTimeout(() => this.el.slotReels[idx].classList.remove('reel-landed'), 260);
+        this.sfx.playSlotStop(idx);
+
+        if (idx === 2) {
+          clearInterval(spinInterval);
+          this.slotSpinning = false;
+          this.sfx.playSlotWin(outcome.tier);
+          this.game.applySlotBuffReward(outcome.buff);
+
+          const tierClass = `tier-${outcome.tier}`;
+          this.el.slotResultBox.className = `slot-result-box won ${tierClass}`;
+          this.el.slotResultBox.innerHTML = `
+            <div class="slot-result-tier">${outcome.buff.tierLabel}</div>
+            <div class="slot-result-name">${outcome.buff.name}</div>
+            <div class="slot-result-desc">${outcome.buff.description}</div>
+          `;
+          this.refreshSlotMachineUI();
+          this.renderActiveBuffs();
+          this.showBanner(
+            outcome.tier === 'jackpot'
+              ? `ARANY JACKPOT! ${outcome.buff.name} (ÖRÖKÖS!)`
+              : `VIP Automata: ${outcome.buff.name}!`,
+            outcome.tier === 'jackpot' ? 'gold' : 'normal'
+          );
+        }
+      }, ms);
+      this.slotTimers.push(tid);
+    });
   }
 
   handleUpstairsAction(actionId) {
@@ -829,15 +1112,39 @@ export class TavernUI {
       this.el.upstairsWorldLayer.classList.add('hidden');
       this.el.skillModal.classList.add('hidden');
       this.el.handbookModal.classList.add('hidden');
+      this.el.newTavernModal.classList.add('hidden');
       this.game?.returnToMainMenu();
       this.el.mainMenu.classList.remove('hidden');
       this.refreshMainMenuStats();
     });
 
-    // ESC zárja a Vendéglista / Menü / Parafatabla / Kézikönyv ablakokat
+    // Önkéntes „Új kocsma nyitása” gombok (Emeleti HUD + Parafatabla fejléc + megerősítő ablak)
+    this.el.btnUpNewTavern.addEventListener('click', () => this.openNewTavernModal());
+    this.el.btnCorkboardNewTavern.addEventListener('click', () => this.openNewTavernModal());
+    this.el.btnCancelNewTavern.addEventListener('click', () => this.closeNewTavernModal());
+    this.el.btnConfirmNewTavern.addEventListener('click', () => this.confirmNewTavern());
+    this.el.newTavernModal.addEventListener('click', (e) => {
+      if (e.target === this.el.newTavernModal) this.closeNewTavernModal();
+    });
+
+    // VIP Szerencseautomata modál események + 04:00 záróra utáni felmenetel gomb
+    this.el.btnSlotSpin.addEventListener('click', () => this.spinSlotMachine());
+    this.el.btnCloseSlot.addEventListener('click', () => this.closeSlotMachine());
+    this.el.slotModal.addEventListener('click', (e) => {
+      if (e.target === this.el.slotModal) this.closeSlotMachine();
+    });
+    this.el.btnAfterHoursUpstairs.addEventListener('click', () => {
+      this.game?.finishAfterHoursAndGoUpstairs();
+    });
+
+    // ESC zárja a nyitott modálokat
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'Escape') return;
-      if (!this.el.guestListModal.classList.contains('hidden')) {
+      if (!this.el.newTavernModal.classList.contains('hidden')) {
+        this.closeNewTavernModal();
+      } else if (!this.el.slotModal.classList.contains('hidden')) {
+        this.closeSlotMachine();
+      } else if (!this.el.guestListModal.classList.contains('hidden')) {
         this.closeGuestList();
       } else if (!this.el.pauseMenuModal.classList.contains('hidden')) {
         this.closePauseMenu(true);
@@ -1299,6 +1606,13 @@ export class TavernUI {
       const pct = Math.max(0, Math.min(100, (this.game.shiftTime / Math.max(1, this.game.shiftDuration)) * 100));
       this.el.shiftProgressFill.style.width = `${pct.toFixed(1)}%`;
     }
+    if (this.el.btnAfterHoursUpstairs) {
+      this.el.btnAfterHoursUpstairs.classList.toggle('hidden', !this.game.shiftAfterHours);
+    }
+    this.renderActiveBuffs();
+    if (!this.el.slotModal.classList.contains('hidden')) {
+      this.refreshSlotMachineUI();
+    }
     if (this.game.mode === 'upstairs') {
       this.refreshUpstairsUI();
     }
@@ -1636,8 +1950,23 @@ export class TavernUI {
       this.el.radialMenu.style.transform = `translate3d(${Math.round(p.x - 76)}px, ${Math.round(p.y - 76)}px, 0)`;
     }
 
-    // 2. Tavern Master Bővíthető Szobák Jelzőtáblái (Pincehelyiség és VIP Különterem)
+    // 2. VIP Szerencseautomata lebegő [E] jelzője (ha a VIP Különterem nyitva van!)
+    const slot = this.game.env?.vipSlotMachine;
     const bonuses = this.storage.getBonuses();
+    if (bonuses.unlockVip && slot && slot.group.visible && !this.game.slotModalOpen) {
+      const sp = this.game.projectToScreen(slot.labelPos.x, slot.labelPos.y, slot.labelPos.z);
+      const isNearSlot = !!this.game.player?.nearSlotMachine;
+      this.el.vipSlotTag.classList.remove('hidden');
+      this.el.vipSlotTag.classList.toggle('is-near', isNearSlot);
+      this.el.vipSlotCostHint.textContent = `Pörgetés: ${this.storage.getSlotSpinCost()} Arany`;
+      const prompt = this.el.vipSlotTag.querySelector('.up-e-prompt');
+      if (prompt) prompt.classList.toggle('hidden', !isNearSlot);
+      this.el.vipSlotTag.style.transform = `translate3d(${Math.round(sp.x)}px, ${Math.round(sp.y)}px, 0) translate(-50%, -100%)`;
+    } else {
+      this.el.vipSlotTag.classList.add('hidden');
+    }
+
+    // 3. Tavern Master Bővíthető Szobák Jelzőtáblái (Pincehelyiség és VIP Különterem)
 
     if (!bonuses.unlockCellar) {
       const cp = this.game.projectToScreen(-16.7, 1.15, -0.4);

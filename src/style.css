@@ -3943,3 +3943,463 @@ body {
   width: 100%;
   max-width: 940px;
 }
+
+/* =====================================================================
+   AKTÍV SZERENCSEAUTOMATA BUFFOK SÁV + „ÚJ KOCSMA NYITÁSA” + VIP KASZINÓ
+   ===================================================================== */
+.top-left-col,
+.upstairs-left-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  pointer-events: none;
+}
+
+.top-left-col > *,
+.upstairs-left-col > * {
+  pointer-events: auto;
+}
+
+.active-buffs-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 440px;
+}
+
+.active-buffs-strip:empty {
+  display: none;
+}
+
+.buff-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 4px;
+  border-radius: 999px;
+  background: rgba(24, 15, 10, 0.88);
+  border: 1.5px solid #b5743c;
+  color: #f6e6c4;
+  font-size: 10.5px;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  cursor: help;
+}
+
+.buff-chip.tier-silver {
+  border-color: #a9ccf2;
+  background: rgba(20, 29, 44, 0.9);
+  color: #e4f1ff;
+}
+
+.buff-chip.tier-jackpot {
+  border-color: #ffe270;
+  background: linear-gradient(180deg, rgba(94, 52, 8, 0.95), rgba(54, 28, 5, 0.96));
+  color: #fff3b8;
+  box-shadow: 0 0 12px rgba(255, 206, 66, 0.55), 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+
+.buff-chip-ico {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+}
+
+.buff-chip-ico svg {
+  width: 100%;
+  height: 100%;
+}
+
+.buff-chip-stack {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(255, 224, 117, 0.22);
+  color: #ffe275;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.sleep-stat strong.stat-penalty {
+  color: #ff7676;
+}
+
+/* 04:00 záróra utáni felmenetel gomb (ha a VIP Különterem nyitva van) */
+.after-hours-btn {
+  margin-top: 5px;
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f3be48, #b87312);
+  border: 2px solid #fff0ad;
+  color: #2c1404;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  box-shadow: 0 0 18px rgba(255, 204, 64, 0.75), 0 4px 12px rgba(0, 0, 0, 0.55);
+  animation: ePromptPulse 1.2s ease-in-out infinite;
+}
+
+.after-hours-btn:hover {
+  filter: brightness(1.08);
+}
+
+/* „Új kocsma nyitása” gomb az Emeleti HUD-on és a Parafatabla fejlécében */
+.upstairs-right-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.new-tavern-hud-btn,
+.new-tavern-cork-btn {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+  padding: 6px 14px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #8e2824 0%, #5e1512 100%);
+  border: 2px solid #e69d64;
+  color: #fff2d6;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 224, 175, 0.35);
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+
+.new-tavern-hud-btn strong,
+.new-tavern-cork-btn span {
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  color: #ffe399;
+}
+
+.new-tavern-hud-btn small,
+.new-tavern-cork-btn small {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #f0ccb2;
+}
+
+.new-tavern-hud-btn:hover,
+.new-tavern-cork-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.12);
+  box-shadow: 0 0 16px rgba(255, 130, 82, 0.5), 0 6px 16px rgba(0, 0, 0, 0.55);
+}
+
+/* „Új kocsma nyitása” megerősítő modál */
+.prestige-modal-card {
+  max-width: 720px;
+  width: min(720px, 94vw);
+  text-align: center;
+}
+
+.prestige-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 14px 0 18px;
+  text-align: left;
+}
+
+.prestige-col {
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: rgba(20, 12, 7, 0.65);
+  border: 1.5px solid rgba(196, 146, 74, 0.45);
+}
+
+.prestige-reset-col {
+  border-color: rgba(224, 86, 74, 0.65);
+}
+
+.prestige-keep-col {
+  border-color: rgba(114, 226, 142, 0.65);
+}
+
+.prestige-col h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.prestige-reset-col h4 {
+  color: #ff9488;
+}
+
+.prestige-keep-col h4 {
+  color: #8af2a6;
+}
+
+.prestige-col ul {
+  margin: 0;
+  padding-left: 17px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #eadbc0;
+}
+
+.prestige-col li + li {
+  margin-top: 4px;
+}
+
+@media (max-width: 680px) {
+  .prestige-compare-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* VIP Szerencseautomata 3D címke & modál */
+.up-tag-badge.slot-badge {
+  background: #a11d2f;
+  border-color: #ffe075;
+}
+
+.slot-stage {
+  width: min(620px, 95vw);
+  border-radius: 16px;
+  overflow: hidden;
+  border: 3px solid #e0aa3e;
+  background: linear-gradient(180deg, #4f2814 0%, #2b140a 100%);
+  box-shadow: 0 0 36px rgba(255, 198, 66, 0.35), 0 22px 54px rgba(0, 0, 0, 0.78);
+}
+
+.slot-marquee-header {
+  position: relative;
+  padding: 12px 46px 12px 18px;
+  background: linear-gradient(180deg, #961d2b 0%, #5c0e17 100%);
+  border-bottom: 3px solid #e5b242;
+  text-align: center;
+}
+
+.slot-bulbs-row {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-bottom: 6px;
+}
+
+.slot-bulbs-row span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff3b0;
+  box-shadow: 0 0 10px #ffd24a;
+  animation: slotBulbBlink 0.9s ease-in-out infinite alternate;
+}
+
+.slot-bulbs-row span:nth-child(even) {
+  animation-delay: 0.45s;
+}
+
+@keyframes slotBulbBlink {
+  0% { opacity: 0.45; transform: scale(0.88); }
+  100% { opacity: 1; transform: scale(1.15); }
+}
+
+.slot-title-text {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 1.6px;
+  color: #ffe694;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.slot-close-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.slot-cabinet-body {
+  padding: 16px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.slot-top-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.slot-spin-counter {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #e6d2ad;
+  background: rgba(16, 9, 5, 0.55);
+  border: 1px solid rgba(224, 170, 62, 0.45);
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+
+.slot-spin-counter strong {
+  color: #ffe075;
+}
+
+.slot-reels-frame {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #1b0e08 0%, #2d180e 50%, #170b06 100%);
+  border: 3px solid #d9a032;
+  box-shadow: inset 0 8px 20px rgba(0, 0, 0, 0.78);
+}
+
+.slot-payline {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 50%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 214, 72, 0.7), transparent);
+  pointer-events: none;
+}
+
+.slot-reel-window {
+  height: 112px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #dcc8a0 0%, #fff7e0 48%, #d4be92 100%);
+  border: 2.5px solid #8a5b24;
+  box-shadow: inset 0 10px 14px rgba(58, 32, 10, 0.32), inset 0 -10px 14px rgba(58, 32, 10, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.slot-reel-symbol {
+  width: 78px;
+  height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s ease;
+}
+
+.slot-reel-symbol svg {
+  width: 100%;
+  height: 100%;
+}
+
+.slot-reel-symbol.is-spinning {
+  animation: slotSpinBlur 0.14s linear infinite;
+}
+
+.slot-reel-symbol.reel-landed {
+  transform: scale(1.16);
+}
+
+@keyframes slotSpinBlur {
+  0% { transform: translateY(-10px) scaleY(1.12); filter: blur(1px); }
+  50% { transform: translateY(10px) scaleY(1.12); filter: blur(1.2px); }
+  100% { transform: translateY(-10px) scaleY(1.12); filter: blur(1px); }
+}
+
+.slot-result-box {
+  text-align: center;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: rgba(18, 10, 6, 0.72);
+  border: 1.5px solid rgba(224, 170, 62, 0.5);
+}
+
+.slot-result-box.tier-bronze {
+  border-color: #d98c4a;
+  background: rgba(68, 36, 16, 0.75);
+}
+
+.slot-result-box.tier-silver {
+  border-color: #a9d0f5;
+  background: rgba(24, 38, 58, 0.82);
+}
+
+.slot-result-box.tier-jackpot {
+  border-color: #ffe575;
+  background: linear-gradient(180deg, rgba(135, 76, 8, 0.9), rgba(74, 38, 4, 0.92));
+  box-shadow: 0 0 24px rgba(255, 212, 66, 0.65);
+}
+
+.slot-result-tier {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 1.1px;
+  color: #ffd86e;
+  text-transform: uppercase;
+}
+
+.slot-result-name {
+  font-size: 16.5px;
+  font-weight: 900;
+  color: #fff6dc;
+  margin-top: 2px;
+}
+
+.slot-result-desc {
+  font-size: 12px;
+  color: #dfd0b4;
+  margin-top: 2px;
+}
+
+.slot-action-row {
+  display: flex;
+  justify-content: center;
+}
+
+.slot-spin-btn {
+  min-width: 260px;
+  font-size: 15px !important;
+  letter-spacing: 0.6px;
+}
+
+.slot-paytable {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.slot-pay-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: rgba(14, 8, 4, 0.55);
+  border-left: 3px solid #c97b3e;
+  font-size: 11px;
+  color: #e6d5b8;
+}
+
+.slot-pay-item strong {
+  white-space: nowrap;
+  color: #f3c48e;
+}
+
+.slot-pay-item.tier-silver {
+  border-left-color: #9ec8f2;
+}
+
+.slot-pay-item.tier-silver strong {
+  color: #cfe6ff;
+}
+
+.slot-pay-item.tier-jackpot {
+  border-left-color: #ffe066;
+  background: rgba(84, 48, 8, 0.45);
+}
+
+.slot-pay-item.tier-jackpot strong {
+  color: #ffe57d;
+}

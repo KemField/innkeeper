@@ -19,6 +19,7 @@ const game = new TavernGame(canvas, storage, sfx, {
   onBanner: (text, style) => ui.showBanner(text, style),
   onUpstairsEntered: (info) => ui.showUpstairsBedroom(info),
   onUpstairsAction: (actionId) => ui.handleUpstairsAction(actionId),
+  onOpenSlotMachine: () => ui.openSlotMachine(),
   onWorldOverlayTick: () => ui.updateWorldOverlays(),
   onTutorialEvent: (ev, payload) => ui.handleTutorialEvent(ev, payload),
   onTutorialTick: () => ui.updateTutorialSpotlight(),

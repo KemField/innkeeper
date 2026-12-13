@@ -5,6 +5,7 @@ import {
   ANGRY_GUEST_INSULTS,
   BUILD_PADS,
   DRINK_TYPES,
+  EARLY_CLOSING_PENALTY,
   GUEST_TYPES,
   SHIFT_CONFIG,
   TAX_COLLECTOR_INSULTS,
@@ -227,6 +228,7 @@ export class TavernGame {
       pendingBuild: null,
       actionAnim: 0,
       tutorialPadReached: false,
+      nearSlotMachine: false,
     };
 
     // Felszedhető elhagyott aranyérmék, hordó-csapások és Óriáshordó+ hab-ösvény tócsák
@@ -253,6 +255,8 @@ export class TavernGame {
     this.shiftQueue = [];
     this.shiftSpec = generateDayShift(this.currentDay, initBonuses.tableRank);
     this.shiftClosingAnnounced = false;
+    this.shiftAfterHours = false;
+    this.slotModalOpen = false;
     this.bossAnnounced = false;
     this.dayLeaks = 0;
     this.lastClockLabel = '18:00';
@@ -377,6 +381,7 @@ export class TavernGame {
     if (this.env.vipVeil) this.env.vipVeil.visible = !vipOpen;
     if (this.env.cellarBorder) this.env.cellarBorder.visible = !cellarOpen;
     if (this.env.vipBorder) this.env.vipBorder.visible = !vipOpen;
+    if (this.env.vipSlotMachine) this.env.vipSlotMachine.group.visible = vipOpen;
 
     if (!instant && cellarOpen && !this._wasCellarOpen) {
       this.particles.burstCelebration(new THREE.Vector3(-11, 1.2, -5.2));
@@ -570,14 +575,22 @@ export class TavernGame {
     this.speedMultiplier = 1;
     this.maxTavernHp = bonuses.maxTavernHp;
     this.tavernHp = bonuses.maxTavernHp;
-    this.gold = bonuses.startingGold;
 
     this.currentDay = this.storage.getCurrentDay();
+    const savedGold = this.storage.getTavernGold();
+    if (savedGold === null) {
+      this.gold = bonuses.startingGold;
+    } else {
+      this.gold = savedGold + (bonuses.dailyGoldStipend || 0);
+    }
+
     this.shiftSpec = generateDayShift(this.currentDay, bonuses.tableRank);
     this.shiftDuration = this.shiftSpec.durationSeconds;
     this.shiftTime = 0;
     this.shiftQueue = this.shiftSpec.spawns.map((s) => ({ ...s }));
     this.shiftClosingAnnounced = false;
+    this.shiftAfterHours = false;
+    this.slotModalOpen = false;
     this.bossAnnounced = false;
     this.dayLeaks = 0;
     this.lastClockLabel = '18:00';
@@ -592,6 +605,8 @@ export class TavernGame {
     this.shiftActive = !this.waitingTutorialStart;
 
     this.applyRoomUnlocks(true);
+    this.restoreSavedTavernTowers();
+    this.storage.saveTavernSnapshot(this.gold, this.towers);
     this.hideRange();
     this.upstairsModalOpen = false;
     this.camPitch = 0.72;
@@ -608,13 +623,107 @@ export class TavernGame {
       this.cb.onTutorialEvent?.('run_start');
     } else {
       this.sfx.playWaveStart(false);
+      const stipendNote =
+        savedGold !== null && bonuses.dailyGoldStipend > 0
+          ? ` (+${bonuses.dailyGoldStipend} Örökös Aranyeső!)`
+          : '';
       this.cb.onBanner(
         this.shiftSpec.isBossDay
-          ? `${this.currentDay}. NAP — 18:00 Nyitás! (Éjfélkor érkezik a Bajnok!)`
-          : `${this.currentDay}. NAP — 18:00 Nyitás! Szolgáld ki a vendégeket 04:00-ig!`,
+          ? `${this.currentDay}. NAP — 18:00 Nyitás! (Éjfélkor érkezik a Bajnok!)${stipendNote}`
+          : `${this.currentDay}. NAP — 18:00 Nyitás! Szolgáld ki a vendégeket 04:00-ig!${stipendNote}`,
         this.shiftSpec.isBossDay ? 'boss' : 'gold'
       );
     }
+  }
+
+  // Jelenlegi kocsma elmentett tornyainak visszaállítása az új nap elején (napról napra megmaradnak!)
+  restoreSavedTavernTowers() {
+    const saved = this.storage.getTavernTowers();
+    if (!saved || saved.length === 0) return;
+    for (const item of saved) {
+      const spec = TOWERS[item.typeId];
+      const pad = this.pads.find((p) => p.id === item.padId);
+      if (!spec || !pad || !pad.unlocked || pad.tower) continue;
+      const lvl = Math.max(1, Math.min(3, item.level || 1));
+      const mesh = createTowerMesh(item.typeId, lvl);
+      mesh.position.set(pad.x, 0.1, pad.z);
+      if (item.typeId !== 'sorcsap' && item.typeId !== 'koktel' && lvl > 1) {
+        mesh.scale.setScalar(1 + (lvl - 1) * 0.09);
+      }
+      this.scene.add(mesh);
+      let spent = spec.cost;
+      for (let l = 1; l < lvl; l++) {
+        spent += Math.round(spec.upgradeBaseCost * Math.pow(1.55, l - 1));
+      }
+      const tower = {
+        id: `tw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        typeId: item.typeId,
+        kind: spec.kind,
+        pad,
+        mesh,
+        level: lvl,
+        totalSpent: spent,
+        cooldown: 0.1,
+        reloadAnim: 0,
+        reloadDuration: 0.52,
+        armAnim: 0,
+        scanTimer: 0,
+        heldGuests: [],
+        targetPriority: item.targetPriority || 'first',
+      };
+      pad.tower = tower;
+      this.towers.push(tower);
+    }
+  }
+
+  setSlotModalOpen(flag) {
+    this.slotModalOpen = !!flag;
+    if (this.slotModalOpen) {
+      this.keys = {};
+      this._wasPausedBeforeSlot = this.paused;
+      this.paused = true;
+    } else if (!this._wasPausedBeforeSlot && this.mode === 'playing') {
+      this.paused = false;
+    }
+    this.cb.onStateChange();
+  }
+
+  spendGoldForSlotSpin(cost) {
+    if (this.gold < cost) return false;
+    this.gold = Math.max(0, this.gold - cost);
+    if (this.env.vipSlotMachine) {
+      this.env.vipSlotMachine.leverAnim = 0.65;
+    }
+    this.storage.saveTavernSnapshot(this.gold, this.towers);
+    this.cb.onStateChange();
+    return true;
+  }
+
+  applySlotBuffReward(buff) {
+    this.storage.recordSlotOutcome(buff);
+    const bonuses = this.storage.getBonuses();
+    if (buff.id === 'jackpot_patience') {
+      this.maxTavernHp = bonuses.maxTavernHp;
+      this.tavernHp = Math.min(this.maxTavernHp, this.tavernHp + 2);
+    }
+    this.storage.saveTavernSnapshot(this.gold, this.towers);
+    if (this.env.vipSlotMachine) {
+      this.particles.burstCelebration(
+        new THREE.Vector3(this.env.vipSlotMachine.x, 1.8, this.env.vipSlotMachine.z + 0.6)
+      );
+    }
+    this.cb.onStateChange();
+  }
+
+  finishAfterHoursAndGoUpstairs() {
+    if (this.mode !== 'playing' || !this.shiftAfterHours) return;
+    this.shiftAfterHours = false;
+    this.endDay(true);
+  }
+
+  openNewTavernAndStart() {
+    this.storage.openNewTavern();
+    this.startNewRun();
   }
 
   // Esti műszak indítása az oktató mód lezárásakor (18:00)
@@ -636,6 +745,9 @@ export class TavernGame {
     const {
       fromDayEnd = false,
       survived = false,
+      earlyClosing = false,
+      goldLost = 0,
+      hirnevLost = 0,
       day = this.storage.getCurrentDay(),
       nextDay = this.storage.getCurrentDay(),
       served = 0,
@@ -675,6 +787,9 @@ export class TavernGame {
     this.cb.onUpstairsEntered?.({
       fromDayEnd,
       survived,
+      earlyClosing,
+      goldLost,
+      hirnevLost,
       day,
       nextDay,
       served,
@@ -932,6 +1047,7 @@ export class TavernGame {
     this.selectedBuildType = null;
     this.cb.onSelectBuild(null);
     this.selectTower(tower);
+    this.storage.saveTavernSnapshot(this.gold, this.towers);
     this.cb.onStateChange();
     this.cb.onTutorialEvent?.('tower_placed', tower);
     return true;
@@ -972,6 +1088,7 @@ export class TavernGame {
     this.cb.onFloatingText(tower.pad.x, 1.9, tower.pad.z, `Fejlesztve (Szint ${tower.level})!`, 'gold');
 
     this.showRange(tower.pad.x, tower.pad.z, this.getTowerRange(tower));
+    this.storage.saveTavernSnapshot(this.gold, this.towers);
     this.cb.onSelectTower(tower);
     this.cb.onStateChange();
     return true;
@@ -998,6 +1115,7 @@ export class TavernGame {
     this.sfx.playCoinChime();
     this.cb.onFloatingText(tower.pad.x, 1.6, tower.pad.z, `+${refund} Arany`, 'gold');
     this.selectTower(null);
+    this.storage.saveTavernSnapshot(this.gold, this.towers);
     this.cb.onStateChange();
     return true;
   }
@@ -1336,7 +1454,14 @@ export class TavernGame {
 
     const isWeakness = guest.weakness === drinkType;
     const heldMult = guest.distractedBy ? bonuses.heldDamageMult : 1;
-    const mult = (guest.scanBonus || 1) * heldMult;
+    const isSlotCrit = bonuses.slotCritChance > 0 && Math.random() < bonuses.slotCritChance;
+    const critMult = isSlotCrit ? bonuses.slotCritMult : 1;
+    const mult = (guest.scanBonus || 1) * heldMult * critMult;
+
+    if (isSlotCrit) {
+      this.particles.burstDrinkSplash(guest.mesh.position, 0xffe478, 5);
+      this.cb.onFloatingText(guest.mesh.position.x, 2.45, guest.mesh.position.z, 'KRITIKUS BÓDULAT!', 'gold');
+    }
 
     if (isWeakness) {
       // GYENGESÉG: arany szikrával azonnal átlépi a Tűréshatár pajzsot!
@@ -1480,43 +1605,58 @@ export class TavernGame {
     this.cb.onStateChange();
   }
 
-  // Nap lezárása (04:00 sikeres záróra VAGY elfogyott a Türelem -> közvetlen felmenetel az Emeleti hálószobába!)
+  // Nap lezárása:
+  // - 04:00 sikeres záróra: teljes Hírnév bónusz + megmarad a kocsma és Arany -> Nap + 1
+  // - 0 Türelem: KORAI ZÁRÁS! Nincs kényszerített reset: -35% Arany, 0 záró bónusz, -10 Hírnév (min 0) -> Emeleti hálószoba -> Nap + 1!
   endDay(survived = false) {
     if (this.mode !== 'playing') return;
     this.shiftActive = false;
+    this.shiftAfterHours = false;
+    this.slotModalOpen = false;
 
     const spec = this.shiftSpec;
-    const progress = Math.max(0, Math.min(1, this.shiftTime / Math.max(1, this.shiftDuration)));
     const perfect = survived && this.dayLeaks === 0;
     const clockStr = survived ? '04:00' : this.getFormattedClock();
 
-    let bonusHirnev = 0;
+    let goldLost = 0;
+    let hirnevLost = 0;
+    let closingBonus = 0;
+
     if (survived) {
-      bonusHirnev = spec.hirnevBase + (perfect ? spec.hirnevPerfectBonus : 0);
+      closingBonus = spec.hirnevBase + (perfect ? spec.hirnevPerfectBonus : 0);
+      this.storage.addHirnev(closingBonus);
+      this.runHirnevEarned += closingBonus;
       this.sfx.playUpgrade();
       this.cb.onBanner(
         perfect
-          ? `${this.currentDay}. NAP hibátlanul lezárva (04:00)! +${bonusHirnev} Hírnév`
-          : `${this.currentDay}. NAP teljesítve (04:00)! +${bonusHirnev} Hírnév`,
+          ? `${this.currentDay}. NAP hibátlanul lezárva (04:00)! +${closingBonus} Hírnév`
+          : `${this.currentDay}. NAP teljesítve (04:00)! +${closingBonus} Hírnév`,
         'gold'
       );
     } else {
-      // Elfogyott a Türelem: arányos Hírnév a kitartásért és kiszolgált vendégekért
-      bonusHirnev = Math.max(6, Math.round(spec.hirnevBase * progress * 0.65 + this.servedCount * 0.6));
-      this.cb.onBanner('Betelt a pohár — Záróra!', 'boss');
+      // Betelt a pohár — Korai zárás! Fájdalmas anyagi és hírnév-veszteség, de NEM nullázódik az 1. Napra!
+      goldLost = Math.round(this.gold * EARLY_CLOSING_PENALTY.goldLossRatio);
+      this.gold = Math.max(0, Math.round(this.gold - goldLost));
+      const prevHirnev = this.storage.getHirnev();
+      hirnevLost = Math.min(prevHirnev, EARLY_CLOSING_PENALTY.hirnevPenalty);
+      this.storage.addHirnev(-EARLY_CLOSING_PENALTY.hirnevPenalty);
+      this.cb.onBanner('Betelt a pohár — Korai zárás!', 'boss');
     }
 
-    this.storage.addHirnev(bonusHirnev);
-    this.runHirnevEarned += bonusHirnev;
+    // Jelenlegi kocsma Arany + tornyok mentése a következő napra!
+    this.storage.saveTavernSnapshot(this.gold, this.towers);
 
     const finishedDay = this.currentDay;
     this.storage.recordRunStats(finishedDay, this.servedCount, survived);
     const nextDay = this.storage.getCurrentDay();
 
-    // Tiszta áttérés az Emeleti hálószobába (NEM nyit meg lapos Skill Tree vagy Game Over ablakot!)
+    // Közvetlen áttérés az Emeleti hálószobába (Nap + 1 előkészítése)
     this.enterUpstairsBedroom({
       fromDayEnd: true,
       survived,
+      earlyClosing: !survived,
+      goldLost,
+      hirnevLost,
       day: finishedDay,
       nextDay,
       served: this.servedCount,
@@ -1669,6 +1809,34 @@ export class TavernGame {
       for (const bp of bellPivots) bp.rotation.z *= 0.9;
     }
 
+    // VIP Szerencseautomata animációja (villogó arany izzók, finoman gördülő tárcsák, kar-visszaugrás)
+    const slot = this.env.vipSlotMachine;
+    if (slot && slot.group.visible) {
+      for (const b of slot.bulbs) {
+        b.mat.emissiveIntensity = 0.8 + 0.75 * Math.sin(this.elapsed * 5.2 + b.phase);
+      }
+      if (slot.light) {
+        slot.light.intensity = 4.8 + Math.sin(this.elapsed * 4.5) * 0.65;
+      }
+      if (slot.leverAnim > 0) {
+        slot.leverAnim = Math.max(0, slot.leverAnim - dt);
+        const prog = 1 - slot.leverAnim / 0.65;
+        slot.leverPivot.rotation.x = Math.sin(prog * Math.PI) * 1.15;
+        for (let r = 0; r < slot.reels.length; r++) {
+          slot.reels[r].rotation.x += dt * (14 + r * 3);
+        }
+      } else {
+        slot.leverPivot.rotation.x *= 0.85;
+      }
+      if (slot.glowRing) {
+        const nearSlot = this.player?.nearSlotMachine;
+        slot.glowRing.scale.setScalar(
+          nearSlot ? 1.12 + Math.sin(this.elapsed * 6) * 0.06 : 0.98 + Math.sin(this.elapsed * 3.5) * 0.04
+        );
+        slot.glowRing.material.opacity = nearSlot ? 1.0 : 0.6;
+      }
+    }
+
     // Üres padok enyhe pulzálása építési módban
     for (const pad of this.pads) {
       if (!pad.unlocked) continue;
@@ -1725,7 +1893,9 @@ export class TavernGame {
       this.spawnGuest(entry);
     }
 
-    // 04:00 elérésekor leállnak az új vendégek, és ha minden benti vendég távozott, véget ér a nap
+    // 04:00 elérésekor leállnak az új vendégek; ha az utolsó vendég is távozott:
+    // - ha a VIP Különterem nyitva van, adunk egy záróra utáni „after-hours” lehetőséget a VIP Automatához [E],
+    // - különben azonnal felmegyünk az Emeleti hálószobába!
     if (this.shiftTime >= this.shiftDuration) {
       if (!this.shiftClosingAnnounced && prevTime < this.shiftDuration) {
         this.shiftClosingAnnounced = true;
@@ -1734,7 +1904,19 @@ export class TavernGame {
       }
       const remaining = this.guests.some((g) => g.state === 'walking');
       if (!remaining && this.shiftQueue.length === 0) {
-        this.endDay(true);
+        const bonuses = this.storage.getBonuses();
+        if (bonuses.unlockVip) {
+          this.shiftActive = false;
+          this.shiftAfterHours = true;
+          this.sfx.playUpgrade();
+          this.cb.onBanner(
+            '04:00 — Minden vendég távozott! Pörgethetsz a VIP Automatán [E], vagy menj fel aludni!',
+            'gold'
+          );
+          this.cb.onStateChange();
+        } else {
+          this.endDay(true);
+        }
       }
     }
   }
@@ -2512,6 +2694,18 @@ export class TavernGame {
       bm.ring.scale.setScalar(0.95 + Math.sin(this.elapsed * 6) * 0.07);
     }
 
+    // VIP Szerencseautomata közelség ellenőrzése (ha a VIP Különterem fel van oldva)
+    const slot = this.env.vipSlotMachine;
+    if (bonuses.unlockVip && slot && slot.group.visible) {
+      const dSlot = Math.min(
+        Math.hypot(p.x - slot.standX, p.z - slot.standZ),
+        Math.hypot(p.x - slot.x, p.z - slot.z)
+      );
+      p.nearSlotMachine = dSlot <= slot.radius;
+    } else {
+      p.nearSlotMachine = false;
+    }
+
     // Tutorial: ha a Kocsmáros odasétált a kijelölt építési helyhez
     if (!p.tutorialPadReached) {
       const recPad = this.getRecommendedTutorialPad();
@@ -2808,7 +3002,13 @@ export class TavernGame {
         this.player.pendingBuild = null;
         this.selectTower(null);
         this.cb.onSelectBuild(null);
-      } else if (e.code === 'KeyE') {
+      } else if (e.code === 'KeyE' && !e.repeat) {
+        // Ha a Kocsmáros a VIP Szerencseautomata mellett áll -> megnyitja a 3 tárcsás nyerőgépet!
+        if (this.player?.nearSlotMachine && !this.slotModalOpen) {
+          this.sfx.playClick();
+          this.cb.onOpenSlotMachine?.();
+          return;
+        }
         // Gyorsépítés a Kocsmáros melletti legközelebbi üres padlólapra!
         if (this.selectedBuildType) {
           let nearest = null;

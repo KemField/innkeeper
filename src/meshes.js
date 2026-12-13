@@ -1828,6 +1828,7 @@ export function buildTavernEnvironment(scene) {
     vipVeil: null,
     cellarBorder: null,
     vipBorder: null,
+    vipSlotMachine: null,
     smokePuffs: [],
     pathGroup: new THREE.Group(),
   };
@@ -2128,7 +2129,13 @@ export function buildTavernEnvironment(scene) {
 
   scene.add(createTableSet(20.1, 6.2, true));
   scene.add(createTableSet(13.0, -6.5, true));
-  scene.add(createTableSet(20.4, -6.2, true));
+  scene.add(createTableSet(13.2, 6.4, true));
+
+  // VIP SZERENCSEAUTOMATA (3 tárcsás réz-tölgy nyerőgép ragyogó fényekkel — VIP feloldás után aktív!)
+  const vipSlot = createVipSlotMachineMesh(19.6, -7.1);
+  vipSlot.group.visible = false;
+  scene.add(vipSlot.group);
+  env.vipSlotMachine = vipSlot;
 
   const vipTorch = createWallTorch(16.5, 2.3, -7.95, 0);
   scene.add(vipTorch.group);
@@ -2154,6 +2161,170 @@ export function buildTavernEnvironment(scene) {
 
   scene.add(env.pathGroup);
   return env;
+}
+
+// 3D low-poly réz-és-tölgyfa VIP Szerencseautomata (3 tárcsa, ragyogó fények, lehúzható kar!)
+function createVipSlotMachineMesh(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+
+  const oakDark = lowMat(0x472512);
+  const oakRich = lowMat(0x6e3a1c);
+  const velvetRed = lowMat(0x8e1928);
+  const brass = lowMat(0xe5b242, { emissive: 0x5c3c08, emissiveIntensity: 0.28 });
+  const brassBright = lowMat(0xffd966, { emissive: 0x9e6a10, emissiveIntensity: 0.45 });
+  const chrome = lowMat(0xcfd6de);
+  const reelMat = lowMat(0xf7ebd2, { emissive: 0x3b2f18, emissiveIntensity: 0.25 });
+
+  // Masszív talapzat és tölgyfa szekrény
+  const pedestal = new THREE.Mesh(getBoxGeo(1.75, 0.24, 1.2), oakDark);
+  pedestal.position.y = 0.12;
+  pedestal.castShadow = true;
+  g.add(pedestal);
+
+  const lowerCab = new THREE.Mesh(getBoxGeo(1.52, 0.92, 1.02), oakRich);
+  lowerCab.position.y = 0.7;
+  lowerCab.castShadow = true;
+  g.add(lowerCab);
+
+  // Elülső vörös bársony panel + réz keret + érmekiöntő tálca
+  const frontVelvet = new THREE.Mesh(getBoxGeo(1.18, 0.62, 0.08), velvetRed);
+  frontVelvet.position.set(0, 0.74, 0.51);
+  g.add(frontVelvet);
+
+  const coinTray = new THREE.Mesh(getBoxGeo(1.24, 0.14, 0.28), brass);
+  coinTray.position.set(0, 0.34, 0.62);
+  g.add(coinTray);
+
+  // Felső tárcsás ház (réz oldallécekkel)
+  const upperCab = new THREE.Mesh(getBoxGeo(1.48, 0.92, 0.92), oakRich);
+  upperCab.position.set(0, 1.6, -0.02);
+  upperCab.castShadow = true;
+  g.add(upperCab);
+
+  for (const sx of [-0.75, 0.75]) {
+    const trim = new THREE.Mesh(getBoxGeo(0.08, 1.88, 0.12), brass);
+    trim.position.set(sx, 1.15, 0.46);
+    g.add(trim);
+  }
+
+  // Sötét mélyedés a 3 tárcsának + 3 forgó dob + színes szimbólum-csíkok
+  const windowRecess = new THREE.Mesh(getBoxGeo(1.18, 0.56, 0.14), lowMat(0x1b120d));
+  windowRecess.position.set(0, 1.62, 0.41);
+  g.add(windowRecess);
+
+  const reels = [];
+  const bandColors = [0xffcf40, 0xd47d32, 0xc0d4eb];
+  for (let i = 0; i < 3; i++) {
+    const rx = -0.36 + i * 0.36;
+    const drumGroup = new THREE.Group();
+    drumGroup.position.set(rx, 1.62, 0.44);
+
+    const drum = new THREE.Mesh(getCylGeo(0.21, 0.21, 0.27, 12), reelMat);
+    drum.rotation.z = Math.PI / 2;
+    drumGroup.add(drum);
+
+    // 3 színes szimbólum-jelölés a dobon
+    for (let k = 0; k < 3; k++) {
+      const ang = (k / 3) * Math.PI * 2;
+      const sym = new THREE.Mesh(
+        getBoxGeo(0.18, 0.09, 0.06),
+        lowMat(bandColors[(i + k) % 3], { emissive: bandColors[(i + k) % 3], emissiveIntensity: 0.4 })
+      );
+      sym.position.set(0, Math.sin(ang) * 0.21, Math.cos(ang) * 0.21);
+      sym.rotation.x = -ang;
+      drumGroup.add(sym);
+    }
+    g.add(drumGroup);
+    reels.push(drumGroup);
+  }
+
+  // Arany nyerővonal keret a tárcsák előtt
+  const frameTop = new THREE.Mesh(getBoxGeo(1.26, 0.08, 0.12), brassBright);
+  frameTop.position.set(0, 1.92, 0.48);
+  g.add(frameTop);
+  const frameBot = new THREE.Mesh(getBoxGeo(1.26, 0.08, 0.12), brassBright);
+  frameBot.position.set(0, 1.32, 0.48);
+  g.add(frameBot);
+
+  // Ívelt réz korona-fejrész ragyogó izzókkal (VIP marquee!)
+  const crown = new THREE.Mesh(getCylGeo(0.68, 0.74, 0.22, 12), brass);
+  crown.rotation.x = Math.PI / 2;
+  crown.scale.set(1.05, 1, 0.62);
+  crown.position.set(0, 2.26, 0.05);
+  g.add(crown);
+
+  const marqueeFace = new THREE.Mesh(
+    getBoxGeo(1.22, 0.34, 0.12),
+    lowMat(0xffd764, { emissive: 0xffa61a, emissiveIntensity: 0.95 })
+  );
+  marqueeFace.position.set(0, 2.24, 0.44);
+  g.add(marqueeFace);
+
+  const bulbs = [];
+  for (let b = 0; b < 5; b++) {
+    const bx = -0.52 + b * 0.26;
+    const bulbMat = lowMat(0xfff0a6, { emissive: 0xffc83d, emissiveIntensity: 1.4 });
+    const bulb = new THREE.Mesh(getSphereGeo(0.06, 6, 5), bulbMat);
+    bulb.position.set(bx, 2.48 - Math.abs(b - 2) * 0.05, 0.5);
+    g.add(bulb);
+    bulbs.push({ mesh: bulb, mat: bulbMat, phase: b * 0.9 });
+  }
+
+  // Jobb oldali mechanikus lehúzható kar piros gömbfogantyúval!
+  const leverMount = new THREE.Mesh(getCylGeo(0.11, 0.12, 0.14, 8), brass);
+  leverMount.rotation.z = Math.PI / 2;
+  leverMount.position.set(0.8, 1.34, 0.05);
+  g.add(leverMount);
+
+  const leverPivot = new THREE.Group();
+  leverPivot.position.set(0.86, 1.34, 0.05);
+  const leverRod = new THREE.Mesh(getCylGeo(0.038, 0.045, 0.85, 8), chrome);
+  leverRod.position.set(0.08, 0.38, 0.06);
+  leverRod.rotation.z = -0.14;
+  leverPivot.add(leverRod);
+  const leverKnob = new THREE.Mesh(
+    getSphereGeo(0.14, 8, 6),
+    lowMat(0xd92626, { emissive: 0x8f1010, emissiveIntensity: 0.45 })
+  );
+  leverKnob.position.set(0.14, 0.82, 0.08);
+  leverPivot.add(leverKnob);
+  g.add(leverPivot);
+
+  // Ragyogó arany fény és padló interakciós gyűrű az automata előtt
+  const light = new THREE.PointLight(0xffcb52, 5.2, 8.5, 1.6);
+  light.position.set(0, 2.35, 1.05);
+  g.add(light);
+
+  const glowRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.76, 0.96, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0xffdf68,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+    })
+  );
+  glowRing.rotation.x = -Math.PI / 2;
+  glowRing.position.set(0, 0.06, 1.55);
+  g.add(glowRing);
+
+  return {
+    group: g,
+    reels,
+    leverPivot,
+    bulbs,
+    light,
+    glowRing,
+    x,
+    z,
+    standX: x,
+    standZ: z + 1.55,
+    radius: 2.35,
+    labelPos: { x, y: 2.95, z: z + 0.2 },
+    leverAnim: 0,
+  };
 }
 
 // Optimalizált, Z-fighting mentes macskaköves ösvény (kanyarokban külön sarokelem, zéró átfedés!)

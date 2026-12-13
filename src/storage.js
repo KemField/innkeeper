@@ -1,5 +1,5 @@
 // Perzisztens meta-haladás (Hírnév, 3 füles Képességfa, fizikai kocsma-felújítások és tutorial állapot)
-import { SKILL_TREE_NODES } from './config.js';
+import { SKILL_TREE_NODES, SLOT_BUFFS, getSlotSpinCost } from './config.js';
 
 const STORAGE_KEY = 'innkeeper_roguelite_v4';
 
@@ -57,6 +57,15 @@ const DEFAULT_SAVE = {
   bestDay: 0,
   totalServed: 0,
   runsPlayed: 0,
+  currentDay: 1,
+  tavernsOpened: 1,
+  // Jelenlegi kocsma állapota (napról napra megmarad, csak „Új kocsma nyitása”-kor nullázódik!)
+  tavernGold: null,
+  tavernTowers: [],
+  slotSpins: 0,
+  slotBuffs: {},
+  // Örökös Arany Jackpot áldások (megmaradnak „Új kocsma nyitása” után is!)
+  permanentJackpots: {},
 };
 
 export class MetaStorage {
@@ -69,14 +78,21 @@ export class MetaStorage {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return structuredClone(DEFAULT_SAVE);
       const parsed = JSON.parse(raw);
-      return {
+      const merged = {
         ...structuredClone(DEFAULT_SAVE),
         ...parsed,
         skills: {
           ...structuredClone(DEFAULT_SAVE.skills),
           ...(parsed.skills || {}),
         },
+        slotBuffs: { ...(parsed.slotBuffs || {}) },
+        permanentJackpots: { ...(parsed.permanentJackpots || {}) },
+        tavernTowers: Array.isArray(parsed.tavernTowers) ? parsed.tavernTowers : [],
       };
+      if (!parsed.currentDay) {
+        merged.currentDay = Math.max(1, (parsed.runsPlayed || 0) + 1);
+      }
+      return merged;
     } catch {
       return structuredClone(DEFAULT_SAVE);
     }
@@ -220,11 +236,70 @@ export class MetaStorage {
   }
 
   getCurrentDay() {
-    return (this.data.runsPlayed || 0) + 1;
+    return Math.max(1, this.data.currentDay || 1);
+  }
+
+  getTavernsOpened() {
+    return Math.max(1, this.data.tavernsOpened || 1);
+  }
+
+  getTavernGold() {
+    return this.data.tavernGold;
+  }
+
+  getTavernTowers() {
+    return Array.isArray(this.data.tavernTowers) ? this.data.tavernTowers : [];
+  }
+
+  saveTavernSnapshot(gold, towers = []) {
+    this.data.tavernGold = Math.max(0, Math.round(gold));
+    this.data.tavernTowers = towers.map((t) => ({
+      padId: t.pad?.id || t.padId,
+      typeId: t.typeId,
+      level: t.level || 1,
+      targetPriority: t.targetPriority || 'first',
+    }));
+    this.save();
+  }
+
+  getSlotSpins() {
+    return this.data.slotSpins || 0;
+  }
+
+  getSlotSpinCost() {
+    return getSlotSpinCost(this.getSlotSpins());
+  }
+
+  recordSlotOutcome(buff) {
+    this.data.slotSpins = (this.data.slotSpins || 0) + 1;
+    if (buff.permanent) {
+      if (!this.data.permanentJackpots) this.data.permanentJackpots = {};
+      this.data.permanentJackpots[buff.id] = (this.data.permanentJackpots[buff.id] || 0) + 1;
+    } else {
+      if (!this.data.slotBuffs) this.data.slotBuffs = {};
+      this.data.slotBuffs[buff.id] = (this.data.slotBuffs[buff.id] || 0) + 1;
+    }
+    this.save();
+  }
+
+  getActiveBuffEntries() {
+    const list = [];
+    const jp = this.data.permanentJackpots || {};
+    const sb = this.data.slotBuffs || {};
+    for (const [id, count] of Object.entries(jp)) {
+      if (count > 0 && SLOT_BUFFS[id]) list.push({ buff: SLOT_BUFFS[id], count });
+    }
+    for (const [id, count] of Object.entries(sb)) {
+      if (count > 0 && SLOT_BUFFS[id]) list.push({ buff: SLOT_BUFFS[id], count });
+    }
+    const order = { jackpot: 0, silver: 1, bronze: 2 };
+    list.sort((a, b) => (order[a.buff.tier] ?? 9) - (order[b.buff.tier] ?? 9));
+    return list;
   }
 
   recordRunStats(dayNum, served, survived = false) {
     this.data.runsPlayed += 1;
+    this.data.currentDay = Math.max(1, dayNum) + 1;
     this.data.totalServed += served;
     if (survived && dayNum > (this.data.bestDay || 0)) {
       this.data.bestDay = dayNum;
@@ -232,6 +307,32 @@ export class MetaStorage {
     if (dayNum > (this.data.bestWave || 0)) {
       this.data.bestWave = dayNum;
     }
+    this.save();
+  }
+
+  // Önkéntes „Új kocsma nyitása” (prestige / kocsma lecserélés az 1. Naptól)
+  openNewTavern() {
+    this.data.currentDay = 1;
+    this.data.tavernGold = null;
+    this.data.tavernTowers = [];
+    this.data.slotSpins = 0;
+    this.data.slotBuffs = {};
+    this.data.tavernsOpened = (this.data.tavernsOpened || 1) + 1;
+
+    // Fizikai kocsma-felújítások lenullázása (vissza a lepukkant kezdőállapotba!)
+    const tavernResetIds = [
+      'padloDeszkak',
+      'csillarok',
+      'asztalok',
+      'sontespult',
+      'kandallo',
+      'unlockVip',
+      'unlockCellar',
+    ];
+    for (const id of tavernResetIds) {
+      this.data.skills[id] = 0;
+    }
+    // MEGMARAD: Hírnév, Kocsmáros & Képességek (Kézikönyv), Arzenál/Szinergiák (1. fül), Arany Jackpot áldások!
     this.save();
   }
 
@@ -256,6 +357,28 @@ export class MetaStorage {
     const renovationCount =
       floorRank + chandRank + tableRank + barRank + (hasFireplace ? 1 : 0) + (s.unlockVip ? 1 : 0) + (s.unlockCellar ? 1 : 0);
 
+    // VIP Szerencseautomata halmozódó buffok (Bronz / Ezüst — jelenlegi kocsma) + Örökös Arany Jackpotok!
+    const sb = this.data.slotBuffs || {};
+    const jp = this.data.permanentJackpots || {};
+    const bronzePotency = sb.bronze_potency || 0;
+    const bronzeGold = sb.bronze_gold || 0;
+    const bronzeReload = sb.bronze_reload || 0;
+    const silverCrit = sb.silver_crit || 0;
+    const silverHold = sb.silver_hold || 0;
+    const silverAura = sb.silver_aura || 0;
+    const jpGold = jp.jackpot_gold || 0;
+    const jpPotency = jp.jackpot_potency || 0;
+    const jpPatience = jp.jackpot_patience || 0;
+
+    const slotPotencyMult = 1 + bronzePotency * 0.15 + jpPotency * 0.10;
+    const slotReloadMult = 1 + bronzeReload * 0.12;
+    const jackpotGoldMult = 1 + jpGold * 0.15;
+    const slotCritChance = Math.min(1, silverCrit * 0.20);
+    const slotCritMult = 1.75 + Math.max(0, silverCrit * 0.20 - 1) * 0.5;
+    const slotHoldBonus = silverHold * 2.5;
+    const slotAuraMult = 1 + silverAura * 0.30;
+    const maxPatienceVal = 10 + barRank * 5 + jpPatience * 2;
+
     return {
       // Kocsma felújítások (2. fül)
       floorRank,
@@ -264,26 +387,27 @@ export class MetaStorage {
       barRank,
       hasFireplace,
       fireplaceSlowMult: hasFireplace ? 0.85 : 1.0, // Kandalló: 15% lassítás minden benti vendégre!
-      maxTavernHp: 10 + barRank * 5, // Söntéspult: 10 → 15 → 20 Türelem!
-      maxPatience: 10 + barRank * 5,
+      maxTavernHp: maxPatienceVal, // Söntéspult: 10 → 15 → 20 (+ Örökös Higgadtság +2/stack) Türelem!
+      maxPatience: maxPatienceVal,
       renovationCount,
 
-      startingGold: 220 + tableRank * 25,
-      goldRewardMult: 1 + tableRank * 0.15,
+      startingGold: Math.round((220 + tableRank * 25) * jackpotGoldMult),
+      dailyGoldStipend: Math.round(jpGold * 35), // Örökös Aranyeső extra napi Arany minden új napon!
+      goldRewardMult: (1 + tableRank * 0.15 + bronzeGold * 0.12) * jackpotGoldMult,
       globalRangeMult,
 
-      // 1. fül: Italtorony és állomás bónuszok
+      // 1. fül: Italtorony és állomás bónuszok (+ Szerencseautomata & Jackpot szorzók)
       drinkPotency: {
-        sor: 1 + (s.sor_t1 ? 0.2 : 0) + (s.sor_t4 ? 0.25 : 0),
-        palinka: 1 + (s.pal_t1 ? 0.2 : 0) + (s.pal_t3 ? 0.18 : 0),
-        koktel: 1 + (s.kok_t1 ? 0.2 : 0) + (s.kok_t3 ? 0.2 : 0) + (s.kok_t4 ? 0.3 : 0),
-        rum: 1 + (s.rum_t1 ? 0.25 : 0) + (s.rum_t3 ? 0.2 : 0),
+        sor: (1 + (s.sor_t1 ? 0.2 : 0) + (s.sor_t4 ? 0.25 : 0)) * slotPotencyMult,
+        palinka: (1 + (s.pal_t1 ? 0.2 : 0) + (s.pal_t3 ? 0.18 : 0)) * slotPotencyMult,
+        koktel: (1 + (s.kok_t1 ? 0.2 : 0) + (s.kok_t3 ? 0.2 : 0) + (s.kok_t4 ? 0.3 : 0)) * slotPotencyMult,
+        rum: (1 + (s.rum_t1 ? 0.25 : 0) + (s.rum_t3 ? 0.2 : 0)) * slotPotencyMult,
       },
       fireRateMult: {
-        sor: 1 + (s.sor_t2 ? 0.15 : 0) + (s.sor_t3 ? 0.2 : 0),
-        palinka: 1 + (s.pal_t2 ? 0.18 : 0),
-        koktel: 1 + (s.kok_t3 ? 0.2 : 0),
-        rum: 1 + (s.rum_t2 ? 0.15 : 0),
+        sor: (1 + (s.sor_t2 ? 0.15 : 0) + (s.sor_t3 ? 0.2 : 0)) * slotReloadMult,
+        palinka: (1 + (s.pal_t2 ? 0.18 : 0)) * slotReloadMult,
+        koktel: (1 + (s.kok_t3 ? 0.2 : 0)) * slotReloadMult,
+        rum: (1 + (s.rum_t2 ? 0.15 : 0)) * slotReloadMult,
       },
       rangeMult: {
         sor: (1 + (s.sor_t3 ? 0.15 : 0)) * globalRangeMult,
@@ -297,10 +421,12 @@ export class MetaStorage {
       palinkaSplash: (s.pal_t4 || 0) > 0,
       rumSlows: (s.rum_t4 || 0) > 0,
       stationScanBonusAdd: s.sta_t1 ? 0.15 : 0,
-      dartsHoldBonus: s.sta_t2 ? 1.2 : 0,
-      biliardHoldBonus: s.sta_t3 ? 1.5 : 0,
+      dartsHoldBonus: (s.sta_t2 ? 1.2 : 0) + slotHoldBonus,
+      biliardHoldBonus: (s.sta_t3 ? 1.5 : 0) + slotHoldBonus,
       biliardExtraSlot: s.sta_t3 ? 1 : 0,
       heldDamageMult: s.sta_t4 ? 1.1 : 1.0,
+      slotCritChance,
+      slotCritMult,
 
       // 6 Szinergia-híd flag
       synOkosTuzeles: (s.syn_okos_tuzeles || 0) > 0,
@@ -312,7 +438,7 @@ export class MetaStorage {
 
       // 3. fül: Kocsmáros és Házirend
       playerSpeedMult: 1 + speedRank * 0.15,
-      auraRadius: 4.2 + auraRank * 0.85,
+      auraRadius: (4.2 + auraRank * 0.85) * slotAuraMult,
       auraReloadBoost: 1.2 + auraRank * 0.15, // +20% alap, +35% / +50% / +65%
       rallyStationMult: 1 + rallyRank * 0.5, // Bátorító kiáltás: +50% / +100% állomás gyorsítás!
       cooldownMultiplier: 1.0, // általános alap (egyedi képesség-szorzók alább)

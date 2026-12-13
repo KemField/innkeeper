@@ -6,6 +6,165 @@ export const SHIFT_CONFIG = {
   durationSeconds: 110, // ~110 másodperc 1x sebességen
 };
 
+export const EARLY_CLOSING_PENALTY = {
+  goldLossRatio: 0.35, // 35% Arany levonás törött bútorok és károk miatt
+  hirnevPenalty: 10,   // -10 Hírnév (minimum 0-ra korlátozva)
+};
+
+// VIP Szerencseautomata (3 tárcsás nyerőgép — emelkedő pörgetési költség & halmozódó buffok!)
+export const SLOT_MACHINE_CONFIG = {
+  baseCosts: [60, 110, 180, 280, 420],
+  growthFactor: 1.65,
+  weights: {
+    bronze: 64,
+    silver: 27,
+    jackpot: 9,
+  },
+};
+
+export function getSlotSpinCost(spinCount = 0) {
+  const base = SLOT_MACHINE_CONFIG.baseCosts;
+  if (spinCount < base.length) return base[spinCount];
+  let cost = base[base.length - 1];
+  for (let i = base.length; i <= spinCount; i++) {
+    cost = Math.round((cost * SLOT_MACHINE_CONFIG.growthFactor) / 5) * 5;
+  }
+  return cost;
+}
+
+export const SLOT_BUFFS = {
+  // BRONZ (gyakori — a jelenlegi kocsmára érvényes, halmozódó)
+  bronze_potency: {
+    id: 'bronze_potency',
+    tier: 'bronze',
+    tierLabel: 'BRONZ NYEREMÉNY',
+    symbol: 'bronzeMug',
+    name: 'Erősebb csapolás',
+    shortName: '+15% Ital',
+    description: '+15% italhatás minden toronynak a jelenlegi kocsmában.',
+    permanent: false,
+  },
+  bronze_gold: {
+    id: 'bronze_gold',
+    tier: 'bronze',
+    tierLabel: 'BRONZ NYEREMÉNY',
+    symbol: 'bronzeCoin',
+    name: 'Bőkezű borravaló',
+    shortName: '+12% Arany',
+    description: '+12% Arany borravaló minden kiszolgált vendég után.',
+    permanent: false,
+  },
+  bronze_reload: {
+    id: 'bronze_reload',
+    tier: 'bronze',
+    tierLabel: 'BRONZ NYEREMÉNY',
+    symbol: 'bronzeGear',
+    name: 'Olajozott csapóajtó',
+    shortName: '+12% Töltés',
+    description: '+12% torony újratöltési sebesség a jelenlegi kocsmában.',
+    permanent: false,
+  },
+
+  // EZÜST (ritka — a jelenlegi kocsmára érvényes, halmozódó)
+  silver_crit: {
+    id: 'silver_crit',
+    tier: 'silver',
+    tierLabel: 'EZÜST NYEREMÉNY',
+    symbol: 'silverStar',
+    name: 'Kritikus bódulat',
+    shortName: '+20% Krit',
+    description: '+20% kritikus bódulat esély (1,75× kiszolgáltság-löket találatonként).',
+    permanent: false,
+  },
+  silver_hold: {
+    id: 'silver_hold',
+    tier: 'silver',
+    tierLabel: 'EZÜST NYEREMÉNY',
+    symbol: 'silverClover',
+    name: 'Mágneses játékasztal',
+    shortName: '+2,5s Tartás',
+    description: '+2,5 mp extra feltartás a Darts táblánál és Biliárdasztalnál.',
+    permanent: false,
+  },
+  silver_aura: {
+    id: 'silver_aura',
+    tier: 'silver',
+    tierLabel: 'EZÜST NYEREMÉNY',
+    symbol: 'silverBell',
+    name: 'Ragyogó Házigazda',
+    shortName: '+30% Aura',
+    description: '+30% Házigazda Aura sugár a Kocsmáros körül.',
+    permanent: false,
+  },
+
+  // ARANY JACKPOT (ritka — 3 arany korsó, ÖRÖKÖS az „Új kocsma nyitása” után is!)
+  jackpot_gold: {
+    id: 'jackpot_gold',
+    tier: 'jackpot',
+    tierLabel: 'ARANY JACKPOT — ÖRÖKÖS!',
+    symbol: 'goldMug',
+    name: 'Örökös Aranyeső',
+    shortName: '+15% Örök Arany',
+    description: '+15% kezdő és napi Arany minden új kocsmában örökre!',
+    permanent: true,
+  },
+  jackpot_potency: {
+    id: 'jackpot_potency',
+    tier: 'jackpot',
+    tierLabel: 'ARANY JACKPOT — ÖRÖKÖS!',
+    symbol: 'goldMug',
+    name: 'Örökös Mesterfogás',
+    shortName: '+10% Örök Erő',
+    description: '+10% alap italhatás minden italtoronynak örökre!',
+    permanent: true,
+  },
+  jackpot_patience: {
+    id: 'jackpot_patience',
+    tier: 'jackpot',
+    tierLabel: 'ARANY JACKPOT — ÖRÖKÖS!',
+    symbol: 'goldMug',
+    name: 'Örökös Higgadtság',
+    shortName: '+2 Örök Türelem',
+    description: '+2 kezdő Kocsmáros Türelem minden új kocsmában örökre!',
+    permanent: true,
+  },
+};
+
+export const SLOT_REEL_SYMBOLS = [
+  'bronzeMug',
+  'bronzeCoin',
+  'bronzeGear',
+  'silverStar',
+  'silverClover',
+  'silverBell',
+  'goldMug',
+];
+
+export function rollSlotOutcome() {
+  const w = SLOT_MACHINE_CONFIG.weights;
+  const total = w.bronze + w.silver + w.jackpot;
+  const roll = Math.random() * total;
+  let tier = 'bronze';
+  if (roll >= w.bronze + w.silver) tier = 'jackpot';
+  else if (roll >= w.bronze) tier = 'silver';
+
+  const pool = Object.values(SLOT_BUFFS).filter((b) => b.tier === tier);
+  const buff = pool[Math.floor(Math.random() * pool.length)];
+
+  let reels;
+  if (tier === 'jackpot') {
+    reels = ['goldMug', 'goldMug', 'goldMug'];
+  } else if (tier === 'silver') {
+    reels = [buff.symbol, buff.symbol, buff.symbol];
+  } else {
+    // Bronz: 2 egyező bronz szimbólum + 1 másik bronz szimbólum
+    const others = ['bronzeMug', 'bronzeCoin', 'bronzeGear'].filter((s) => s !== buff.symbol);
+    const alt = others[Math.floor(Math.random() * others.length)];
+    reels = [buff.symbol, buff.symbol, alt];
+  }
+  return { tier, buff, reels };
+}
+
 export const ANGRY_GUEST_INSULTS = [
   'Itt még egy rendes sört se kapni!',
   'Micsoda lepukkant csehó!',

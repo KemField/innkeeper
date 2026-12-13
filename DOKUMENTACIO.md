@@ -74,16 +74,22 @@ A játék két szervesen összekapcsolt fázisra oszlik: **Esti műszak (`1. NAP
    - A 3D környezeti világítás folyamatosan változik a műszak során: **meleg alkony (`18:00`) → mély éjszaka (`00:00`) → kora hajnal (`04:00`)**.
    - **Vendégáramlási görbe:** `18:00`–`21:00` között mérsékelt bemelegítés, `21:00`–`02:00` között csúcsforgalom, `02:00`–`04:00` között lecsengő záróra előtti vendégek. Minden **5. napon** (`5. NAP`, `10. NAP`, `15. NAP`) éjfél körül (`00:00`) megérkezik a főellenség (**Kocsmatöltelék Bajnok**).
    - Nap közben a játékos **Aranyból** épít és fejleszt tornyokat/állomásokat; a Parafatabla és a Kézikönyv kizárólag az Emeleti hálószobában érhető el.
-2. **Nap vége (Záróra):**
-   - **Sikeres záróra (`04:00`):** `04:00`-kor leáll az új vendégek érkezése; amint az utolsó bent maradt vendég is kiszolgálásra kerül vagy távozik, a Nap sikeresen lezárul (teljes napi **Hírnév** + hibátlan este esetén *Tökéletes bónusz*).
-   - **Elfogyott a Türelem (`0`):** megjelenik a **`Betelt a pohár — Záróra!`** felirat, a játékos megkapja az addigi kitartásáért járó arányos **Hírnevet**, és a nap lezárul.
-   - A nap végén **nem ugrik fel lapos Képességfa vagy Game Over ablak** — rövid napi összefoglaló áttűnés után a kamera és a Kocsmáros közvetlenül átkerül a 3D **Emeleti hálószobába** (`localStorage['innkeeper_roguelite_v4']`).
-3. **3D Emeleti hálószoba (`EMELETI HÁLÓSZOBA`) — kizárólag `[E]` interakcióval:**
+2. **Nap vége — Sikeres záróra (`04:00`) vs. Kudarc-spirál (`0 Türelem — Korai zárás`):**
+   - **Sikeres záróra (`04:00`):** `04:00`-kor leáll az új vendégek érkezése. Ha a **VIP Különterem** nyitva van, az utolsó vendég távozása után egy *záróra utáni* pillanatban még pörgethetsz a **VIP Szerencseautomatán (`[E]`)**, majd a felső gombbal felmehetsz az emeletre; egyébként automatikusan felkerülsz a hálószobába. Teljes napi **Hírnév** bónuszt kapsz (hibátlan este esetén *Tökéletes bónusszal*), a kocsmád lerakott tornyai és megmaradt Aranya megmaradnak, és a naptár tovább lép **`Nap + 1`**-re.
+   - **Elfogyott a Türelem (`0`) — Nincs kényszerített reset (Kudarc-spirál):** megjelenik a **`Betelt a pohár — Korai zárás!`** esemény. A kocsma **NEM nullázódik vissza az 1. Napra**, hanem fájdalmas anyagi és hírnév-veszteséget szenvedsz:
+     - **`-35%` Arany levonás** a jelenlegi pénztárból (törött bútorok és károk miatt),
+     - **`0` záró Hírnév bónusz**,
+     - **`-10 Hírnév` levonás** (minimum `0`-ra korlátozva).
+     - A Kocsmáros felmegy az **Emeleti hálószobába**, a naptár pedig tovább lép **`Nap + 1`**-re! Mivel minden új nap (`1. NAP → 2. NAP → 3. NAP…`) folyamatosan nehezedik (több vendég, magasabb tűréshatár), a sikertelen esték valódi túlélési spirált hoznak létre, amelyből kiküzdheted magad, vagy este új kocsmát nyithatsz.
+3. **3D Emeleti hálószoba (`EMELETI HÁLÓSZOBA`) — `[E]` interakciók & Önkéntes „Új kocsma nyitása”:**
    - A játékos `WASD` (vagy nyilak) segítségével sétál a Kocsmárossal a kocsma fölötti padlástéri szobában (fapadló, ferde tetőgerendák / szarufák, szőnyeg, zöld mezőre néző ablak, éjjeli gyertya, Parafatabla, íróasztal és ágy).
-   - A 3 interaktív tárgy bármelyikéhez közel sétálva megjelenik fölötte egy lebegő **`[E]`** jelzés — **kizárólag az `[E]` billentyű megnyomása** indítja az interakciót (külön képernyőgombok nélkül):
+   - A 3 interaktív tárgy bármelyikéhez közel sétálva megjelenik fölötte egy lebegő **`[E]`** jelzés — **kizárólag az `[E]` billentyű megnyomása** indítja az interakciót:
      1. **Parafatabla (`[E]`):** megnyitja a parafatabla tervezőfelületet a piros és arany fonalakkal összekötött **Söntés és Arzenál** (1. fül) és **Kocsma Felújítása** (2. fül) tervrajzokkal.
      2. **„Hogyan vezessünk jó kocsmát?” kézikönyv az íróasztalon (`[E]`):** megnyitja az illusztrált bőrkötésű kézikönyvet a **Kocsmáros Mestersége** (bal oldal) és az **Aktív Házirend Képességek** (jobb oldal) fejlesztéséhez.
-     3. **Ágy (`[E]`):** lejátszik egy rövid alvás-átmenetet és procedurális reggeli harangjátékot (`playMorningChime`), majd elindítja a **következő napot** lent a kocsmában `18:00`-kor az összes megvásárolt 3D felújítással.
+     3. **Ágy (`[E]`):** lejátszik egy rövid alvás-átmenetet és procedurális reggeli harangjátékot (`playMorningChime`), majd elindítja a **következő napot** lent a kocsmában `18:00`-kor az összes megvásárolt 3D felújítással, elmentett toronnyal és megmaradt Arannyal.
+   - **Önkéntes „Új kocsma nyitása” (Kocsma lecserélése • Újrakezdés az 1. Naptól):** minden este elérhető az Emeleti hálószoba felső HUD sávján és a Parafatabla fejlécében is. Megerősítő ablak mutatja a pontos felosztást:
+     - **Lenullázódik (jelenlegi kocsma):** naptár visszaáll **`1. NAP`**-ra, lerakott tornyok/állomások, jelenlegi **Arany** és pörgetési költség, fizikai kocsma-felújítások (Parafatabla 2. fül — visszatér a lepukkant állapot), rendes **Bronz** és **Ezüst** Szerencseautomata buffok.
+     - **Megmarad (Kocsmáros örökös tudása):** minden **Kocsmáros & Aktív Képesség** (*„Hogyan vezessünk jó kocsmát?”* kézikönyv), minden megtanult **torony, állomás és szinergia** (Parafatabla 1. fül), megmaradt **Hírnév**, és minden **Arany Jackpot** örökös áldás a VIP Szerencseautomatából!
 
 ---
 
@@ -143,7 +149,7 @@ Minden vendég feje felett két 2D állapotjelző sáv lebeg:
 - **Józan vendég a Söntéspultnál — Kocsmáros Türelme (`TÜRELEM`) és dühös beszólások:**
   - Ha egy vendég józanul eléri a Söntéspultot, csökkenti a **Kocsmáros Türelmét** (`-1 Türelem`, Bossnál `-5 Türelem`), miközben fölötte egy dühös, a kocsmát kritizáló magyar beszólás ugrik fel (pl. *„Itt még egy rendes sört se kapni!”*, *„Micsoda lepukkant csehó!”*, *„Soha többé nem teszem be ide a lábam!”*, *„Ezt hívják vendéglátásnak?!”*).
   - Az **Adóbehajtó** nem fogyasztja a Türelmet, hanem gúnyos megjegyzéssel akár `45` Aranyat lop a kasszából.
-  - Ha a **TÜRELEM eléri a `0`-t**, megjelenik a **`Betelt a pohár — Záróra!`** üzenet, és a Kocsmáros felmegy az **Emeleti hálószobába**.
+  - Ha a **TÜRELEM eléri a `0`-t**, megjelenik a **`Betelt a pohár — Korai zárás!`** üzenet (`-35%` Arany, `0` záró bónusz, `-10` Hírnév), és a Kocsmáros felmegy az **Emeleti hálószobába** (`Nap + 1`).
 
 ---
 
@@ -236,7 +242,23 @@ Illusztrált, kétoldalas bőrkötésű könyv a Kocsmáros és a házirend fejl
 
 ---
 
-## 11. HUD és Irányítás
+## 11. VIP Kaszinó Szerencseautomata (`VIP SZERENCSEAUTOMATA`)
+
+Amint a játékos feloldja a **VIP Különterem** felújítást a Parafatablán, megjelenik lent a VIP teremben egy 3D low-poly **réz-és-tölgyfa 3 tárcsás Szerencseautomata** villogó izzókkal és lehúzható mechanikus karral.
+
+- **Interakció:** a Kocsmárossal közel sétálva (esti műszak közben — ekkor automatikusan szünetel a játék — vagy `04:00` záróra után az emeletre menés előtt) megjelenik a lebegő **`[E] Pörgetés`** jelző. Az `[E]` gomb megnyitja az animált 3 tárcsás kaszinó ablakot.
+- **Emelkedő pörgetési költség (jelenlegi kocsmán belül):** `60g → 110g → 180g → 280g → 420g`, majd minden további pörgetés **`+65%`** (`695g`, `1145g`, …). Stratégiai döntésre kényszerít a tornyok építése és a passzív buffok szerencsejátéka között.
+- **Halmozódó nyeremények (kompakt ikon-jelvényekként láthatók a HUD-on és az Emeleti szobában):**
+
+| Kategória | Esély | Érvényesség | Nyeremények (halmozódnak) |
+| :--- | :---: | :--- | :--- |
+| **Bronz** *(gyakori)* | `64%` | Jelenlegi kocsma | `+15%` italhatás minden toronynak • `+12%` Arany borravaló • `+12%` torony újratöltés |
+| **Ezüst** *(ritka)* | `27%` | Jelenlegi kocsma | `+20%` kritikus bódulat esély (`1,75×`) • `+2,5 mp` Darts és Biliárd feltartás • `+30%` Házigazda Aura sugár |
+| **Arany Jackpot** *(3× Arany Korsó)* | `9%` | **ÖRÖKÖS** *(„Új kocsma nyitása” után is megmarad!)* | **Örökös Aranyeső** (`+15%` kezdő és napi Arany) • **Örökös Mesterfogás** (`+10%` alap italhatás örökre) • **Örökös Higgadtság** (`+2` kezdő Türelem örökre) |
+
+---
+
+## 12. HUD és Irányítás
 
 ### Esti HUD (Kocsma — `18:00`–`04:00`)
 - **Bal felső sarok:** Szegecselt fa/vas jelvények — `TÜRELEM` (Kocsmáros portréval), `ARANY`, `HÍRNÉV`.
@@ -254,7 +276,7 @@ Illusztrált, kétoldalas bőrkötésű könyv a Kocsmáros és a házirend fejl
 | Billentyű | Funkció |
 | :--- | :--- |
 | `W / A / S / D` | Kocsmáros mozgatása (lent a kocsmában és az Emeleti hálószobában is) |
-| `E` | **Emeleti hálószobában:** interakció a közeli Parafatablával, Kézikönyvvel vagy Ággyal • **Kocsmában:** gyorsépítés a legközelebbi szabad padra |
+| `E` | **Emeleti hálószobában:** Parafatabla / Kézikönyv / Ágy • **Kocsmában:** VIP Szerencseautomata pörgetése (ha mellette állsz), vagy gyorsépítés a legközelebbi szabad padra |
 | `1 / 2 / 3` | Feloldott aktív Kocsmáros képességek elsütése |
 | `C` | Kamerakövetés be/ki a Kocsmárosra |
 | `Szóköz` | Szünet be/ki az esti műszakban |
@@ -263,11 +285,11 @@ Illusztrált, kétoldalas bőrkötésű könyv a Kocsmáros és a házirend fejl
 
 ---
 
-## 12. Procedurális hangrendszer és optimalizációk
+## 13. Procedurális hangrendszer és optimalizációk
 
 ### Web Audio API hangeffektek (`src/audio.js`)
 Az első felhasználói interakció után aktiválódik, némítható a Menüben:
-- `playTrapdoorPop`, `playMugClink`, `playCocktailShaker`, `playCoinChime`, `playBellRing`, `playBarrelRumble`, `playHouseSpecial`, `playScanPing`, `playDistract`, `playBuild`, `playUpgrade`, `playShieldBreak`, `playLeakWarn`, `playAngryMutters`, `playWaveStart`, `playPageFlip`, `playMorningChime`, `playClick`.
+- `playTrapdoorPop`, `playMugClink`, `playCocktailShaker`, `playCoinChime`, `playBellRing`, `playBarrelRumble`, `playHouseSpecial`, `playScanPing`, `playDistract`, `playBuild`, `playUpgrade`, `playShieldBreak`, `playLeakWarn`, `playAngryMutters`, `playWaveStart`, `playPageFlip`, `playMorningChime`, `playClick`, `playSlotLever`, `playSlotTick`, `playSlotStop`, `playSlotWin`.
 
 ### Teljesítmény-optimalizációk
 - Külön 3D jelenet (`upstairsScene`) az Emeleti hálószobának, így lent és fent is nulla felesleges draw call történik.
