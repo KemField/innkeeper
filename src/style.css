@@ -3082,6 +3082,24 @@ body {
   pointer-events: none;
 }
 
+.st-lane-header {
+  position: absolute;
+  top: 7px;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: rgba(96, 56, 22, 0.2);
+  border: 1px solid rgba(112, 68, 28, 0.5);
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #4f2c10;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 1px 0 rgba(255, 248, 224, 0.7);
+}
+
 /* 3 pergamen oszlop elrendezés */
 .st-branches-grid {
   display: grid;
@@ -3221,6 +3239,11 @@ body {
 .st-sq-node.can-buy {
   border-color: #ffe075;
   box-shadow: 0 0 14px rgba(255, 208, 72, 0.8), 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+.st-sq-node.st-unlock-node:not(.maxed):not(.locked-req),
+.st-circ-node.st-unlock-node:not(.maxed):not(.locked-req) {
+  border-color: #ffdf73;
+  box-shadow: 0 0 12px rgba(255, 198, 66, 0.55), 0 4px 10px rgba(0, 0, 0, 0.48);
 }
 
 .st-sq-node.maxed {

@@ -649,8 +649,12 @@ export class TavernGame {
       let reqSkillName = 'Képességfa fejlesztés';
       if (tower.typeId === 'sorcsap') {
         reqSkillName = tower.level === 1 ? 'Sörágyú 2. szint' : 'Sörágyú 3. szint (MAX)';
+      } else if (tower.typeId === 'palinka') {
+        reqSkillName = tower.level === 1 ? 'Pálinka 2. szint' : 'Pálinka 3. szint (MAX)';
       } else if (tower.typeId === 'koktel') {
         reqSkillName = tower.level === 1 ? 'Koktélágyú 2. szint' : 'Koktélágyú 3. szint (MAX)';
+      } else if (tower.typeId === 'rum') {
+        reqSkillName = tower.level === 1 ? 'Rumos-ágyú 2. szint' : 'Rumos-ágyú 3. szint (MAX)';
       }
       return {
         status: 'locked',
@@ -798,6 +802,13 @@ export class TavernGame {
     if (this.mode !== 'playing' || this.paused) return false;
     const spec = ABILITIES[abilityId];
     if (!spec) return false;
+    if (!this.storage.isAbilityUnlocked(abilityId)) {
+      this.cb.onBanner(
+        `A(z) „${spec.name}” képesség a Képességfa (Kocsmáros) fülén oldható fel!`,
+        'warn'
+      );
+      return false;
+    }
     if (this.abilityCooldowns[abilityId] > 0) return false;
 
     const bonuses = this.storage.getBonuses();

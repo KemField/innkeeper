@@ -558,7 +558,11 @@ export class TavernUI {
         <div class="unlock-sub">Új ágyúk</div>
         <div class="unlock-hint">Képességfa</div>
       `;
-      chip.addEventListener('click', () => this.openSkillTree());
+      chip.addEventListener('click', () => {
+        this.activeSkillTab = 'arsenal';
+        this.selectedSkillId = 'sor_t1';
+        this.openSkillTree();
+      });
       chip.addEventListener('mouseenter', (e) => {
         this.showTooltip(
           e.clientX,
@@ -599,6 +603,7 @@ export class TavernUI {
 
       btn.addEventListener('click', () => {
         if (!this.storage.isAbilityUnlocked(id)) {
+          this.activeSkillTab = 'bartender';
           this.selectedSkillId = spec.skillId;
           this.openSkillTree();
           return;
@@ -613,7 +618,7 @@ export class TavernUI {
             e.clientX,
             e.clientY,
             `${spec.name} — Zárolva`,
-            `${spec.description}<br/><span style="color:#d8a8ff">Kattints a Képességfa megnyitásához (${cost} Hírnév)!</span>`
+            `${spec.description}<br/><span style="color:#d8a8ff">Oldd fel a Képességfa → Kocsmáros fülén (${cost} Hírnév)!</span>`
           );
           return;
         }
@@ -962,7 +967,9 @@ export class TavernUI {
       if (this.tutorialStep === 'move_hero') {
         this.setTutorialStep('place_sorcsap');
       } else if (this.tutorialStep === 'place_sorcsap') {
-        this.setTutorialStep('place_rendeles');
+        this.setTutorialStep(
+          this.storage.isTowerUnlocked('rendeles') ? 'place_rendeles' : 'start_wave'
+        );
       } else if (this.tutorialStep === 'place_rendeles') {
         this.setTutorialStep('start_wave');
       } else {
@@ -989,7 +996,7 @@ export class TavernUI {
     } else if (event === 'tower_placed') {
       const placedType = payload?.typeId;
       if (this.tutorialStep === 'move_hero' || this.tutorialStep === 'place_sorcsap') {
-        if (placedType === 'rendeles') {
+        if (placedType === 'rendeles' || !this.storage.isTowerUnlocked('rendeles')) {
           this.setTutorialStep('start_wave');
         } else {
           this.setTutorialStep('place_rendeles');
@@ -1793,10 +1800,11 @@ export class TavernUI {
       );
     };
 
-    // ===== 1. FÜL: SÖNTÉS ÉS ARZENÁL (5 függőleges oszlop + 6 arany szinergia-híd) =====
+    // ===== 1. FÜL: SÖNTÉS ÉS ARZENÁL (5 függőleges oszlop, sorban feloldható tornyokkal + 6 szinergia-híd) =====
     if (this.activeSkillTab === 'arsenal') {
       const LANES_X = [10, 30, 50, 70, 90];
-      const TIERS_Y = [13, 38, 63, 87];
+      const LANE_LABELS = ['Sörágyú', 'Állomások', 'Pálinka', 'Koktél', 'Rum'];
+      const TIERS_Y = [18, 41, 64, 87];
 
       const getArsenalPos = (node) => {
         if (node.branch === 'arsenal') {
@@ -1809,6 +1817,15 @@ export class TavernUI {
         const y = TIERS_Y[lo] + (TIERS_Y[lo + 1] - TIERS_Y[lo]) * frac;
         return { x, y };
       };
+
+      // 5 oszlopcímke a pergamen tetején
+      LANE_LABELS.forEach((lbl, idx) => {
+        const hdr = document.createElement('div');
+        hdr.className = 'st-lane-header';
+        hdr.style.left = `${LANES_X[idx]}%`;
+        hdr.textContent = lbl;
+        this.el.stCanvasNodes.appendChild(hdr);
+      });
 
       const tabNodes = SKILL_TREE_NODES.filter((n) => n.branch === 'arsenal' || n.branch === 'synergy');
       for (const node of tabNodes) {
@@ -1850,6 +1867,7 @@ export class TavernUI {
 
         const btn = document.createElement('button');
         btn.className = node.branch === 'synergy' ? 'st-syn-bridge' : 'st-sq-node';
+        if (node.unlocksTower) btn.classList.add('st-unlock-node');
         if (isMax) btn.classList.add('maxed');
         else if (canBuy) btn.classList.add('can-buy');
         if (missingReq) btn.classList.add('locked-req');
@@ -1860,9 +1878,10 @@ export class TavernUI {
         if (node.branch === 'synergy') {
           btn.innerHTML = `<div>${node.name}</div><div style="font-size:8.5px;opacity:0.86">${isMax ? '✓ Aktív' : `${cost} H`}</div>`;
         } else {
+          const priceLabel = isMax ? '✓' : missingReq ? '🔒' : node.unlocksTower ? `🔓 ${cost}H` : `${cost} H`;
           btn.innerHTML = `
             <div class="st-sq-inner">${getSvgIcon(node.icon)}</div>
-            <span class="st-node-price-tag">${isMax ? '✓' : `${cost} H`}</span>
+            <span class="st-node-price-tag">${priceLabel}</span>
           `;
         }
 
@@ -1934,16 +1953,18 @@ export class TavernUI {
       };
       connectRow('furgeLeptek', 'hazigazdaAura');
       connectRow('hazigazdaAura', 'batoritoKialtas');
+      connectRow('hazAjandekaPlus', 'zaroraKolompPlus');
+      connectRow('zaroraKolompPlus', 'oriashordoPlus');
       this.el.stCanvasSvg.innerHTML = svgParts.join('');
 
       const tag1 = document.createElement('div');
       tag1.className = 'st-tab-section-tag';
       tag1.style.top = '10px';
-      tag1.textContent = 'Kocsmáros képességei';
+      tag1.textContent = 'Kocsmáros passzív képességei (sorban)';
       const tag2 = document.createElement('div');
       tag2.className = 'st-tab-section-tag';
       tag2.style.top = '52%';
-      tag2.textContent = 'Aktív képesség-fejlesztések';
+      tag2.textContent = 'Kocsmáros aktív képességei (feloldás és fejlesztés sorban)';
       this.el.stCanvasNodes.appendChild(tag1);
       this.el.stCanvasNodes.appendChild(tag2);
 
@@ -1969,6 +1990,7 @@ export class TavernUI {
 
       const btn = document.createElement('button');
       btn.className = 'st-circ-node';
+      if (node.unlocksAbility && rank === 0) btn.classList.add('st-unlock-node');
       if (isMax) btn.classList.add('maxed');
       else if (canBuy) btn.classList.add('can-buy');
       if (missingReq) btn.classList.add('locked-req');
@@ -1978,6 +2000,8 @@ export class TavernUI {
         ? '✓ MAX'
         : missingReq
         ? '🔒'
+        : node.unlocksAbility && rank === 0
+        ? `🔓 ${cost}H`
         : node.maxRank > 1
         ? `${rank}/${node.maxRank} • ${cost}H`
         : `${cost} H`;
@@ -2036,7 +2060,7 @@ export class TavernUI {
           ${
             isMax
               ? 'Feloldva ✓'
-              : node.maxRank === 1
+              : node.maxRank === 1 || (node.unlocksAbility && rank === 0)
               ? `Feloldás (${cost} H)`
               : `Fejlesztés (${cost} H)`
           }

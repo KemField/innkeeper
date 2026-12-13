@@ -124,15 +124,51 @@ export class MetaStorage {
     return this.data.skills[id] || 0;
   }
 
-  isTowerUnlocked() {
-    return true;
+  isTowerUnlocked(towerId) {
+    if (towerId === 'sorcsap') return true; // Alap kezdő torony: Sörágyú
+    const map = {
+      rendeles: 'sta_t1',
+      darts: 'sta_t2',
+      biliard: 'sta_t3',
+      palinka: 'pal_t1',
+      koktel: 'kok_t1',
+      rum: 'rum_t1',
+    };
+    const reqSkill = map[towerId];
+    return reqSkill ? this.getSkillRank(reqSkill) > 0 : false;
   }
 
-  isAbilityUnlocked() {
-    return true;
+  isAbilityUnlocked(abilityId) {
+    const map = {
+      hazAjandeka: 'hazAjandekaPlus',
+      zaroraKolomp: 'zaroraKolompPlus',
+      oriashordo: 'oriashordoPlus',
+    };
+    const reqSkill = map[abilityId];
+    return reqSkill ? this.getSkillRank(reqSkill) > 0 : false;
   }
 
-  getMaxTowerLevel() {
+  getMaxTowerLevel(towerId) {
+    if (towerId === 'sorcsap') {
+      if (this.getSkillRank('sor_t4') > 0) return 3;
+      if (this.getSkillRank('sor_t2') > 0) return 2;
+      return 1;
+    }
+    if (towerId === 'palinka') {
+      if (this.getSkillRank('pal_t4') > 0) return 3;
+      if (this.getSkillRank('pal_t2') > 0) return 2;
+      return 1;
+    }
+    if (towerId === 'koktel') {
+      if (this.getSkillRank('kok_t4') > 0) return 3;
+      if (this.getSkillRank('kok_t2') > 0) return 2;
+      return 1;
+    }
+    if (towerId === 'rum') {
+      if (this.getSkillRank('rum_t4') > 0) return 3;
+      if (this.getSkillRank('rum_t2') > 0) return 2;
+      return 1;
+    }
     return 3;
   }
 
@@ -189,9 +225,10 @@ export class MetaStorage {
     const auraRank = s.hazigazdaAura || 0;
     const rallyRank = s.batoritoKialtas || 0;
 
-    const hazPlus = s.hazAjandekaPlus || 0;
-    const bellPlus = s.zaroraKolompPlus || 0;
-    const barrelPlus = s.oriashordoPlus || 0;
+    // 1. rang feloldja az aktív képességet, a 2–3. rang adja a '+' erősítéseket!
+    const hazPlus = Math.max(0, (s.hazAjandekaPlus || 0) - 1);
+    const bellPlus = Math.max(0, (s.zaroraKolompPlus || 0) - 1);
+    const barrelPlus = Math.max(0, (s.oriashordoPlus || 0) - 1);
 
     const globalRangeMult = 1 + chandRank * 0.15; // Csillárok I–II: +15% / +30% hatótáv minden toronynak!
     const renovationCount =
