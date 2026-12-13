@@ -11,10 +11,14 @@ import {
 } from './config.js';
 import {
   buildTavernEnvironment,
+  createBrokenFloorPitMesh,
   createBuildPadMesh,
   createDrinkPropMesh,
   createGiantBarrelMesh,
+  createGoldCoinDropMesh,
   createGuestMesh,
+  createInnkeeperMesh,
+  createPadBeaconMesh,
   createTowerMesh,
   rebuildCobblestonePath,
 } from './meshes.js';
@@ -57,39 +61,45 @@ export class TavernGame {
     this.targetCamZoom = this.camZoom;
     this.updateCameraPosition(true);
 
-    // Napfényes, friss low-poly táj + meleg kocsmai hangulat (3. referencia kép!)
-    const hemi = new THREE.HemisphereLight(0xf2f8ff, 0x6b5c42, 1.15);
-    this.scene.add(hemi);
+    // Napfényes, friss low-poly táj + dinamikusan melegedő kocsmai világítás (felújításoktól függően!)
+    this.hemiLight = new THREE.HemisphereLight(0xf2f8ff, 0x6b5c42, 0.72);
+    this.scene.add(this.hemiLight);
 
-    const sun = new THREE.DirectionalLight(0xfff1d6, 1.12);
-    sun.position.set(14, 28, 14);
-    sun.castShadow = true;
-    sun.shadow.mapSize.width = 512;
-    sun.shadow.mapSize.height = 512;
-    sun.shadow.camera.near = 10;
-    sun.shadow.camera.far = 58;
-    sun.shadow.camera.left = -24;
-    sun.shadow.camera.right = 24;
-    sun.shadow.camera.top = 15;
-    sun.shadow.camera.bottom = -15;
-    sun.shadow.bias = -0.001;
-    this.scene.add(sun);
+    this.sunLight = new THREE.DirectionalLight(0xfff1d6, 0.78);
+    this.sunLight.position.set(14, 28, 14);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.width = 512;
+    this.sunLight.shadow.mapSize.height = 512;
+    this.sunLight.shadow.camera.near = 10;
+    this.sunLight.shadow.camera.far = 58;
+    this.sunLight.shadow.camera.left = -24;
+    this.sunLight.shadow.camera.right = 24;
+    this.sunLight.shadow.camera.top = 15;
+    this.sunLight.shadow.camera.bottom = -15;
+    this.sunLight.shadow.bias = -0.001;
+    this.scene.add(this.sunLight);
 
     // Környezet és részecskék
     this.env = buildTavernEnvironment(this.scene);
     this.particles = new ParticleSystem(this.scene);
 
-    // Építési pontok (Build Pads)
+    // Építési pontok (Build Pads) + törött padlódeszka-gödrök a zárolt főtermi helyeken!
     this.pads = [];
     this.unlockedHitColliders = [];
     this.colliderToPad = new Map();
     for (const pData of BUILD_PADS) {
       const mesh = createBuildPadMesh(pData);
       this.scene.add(mesh);
+      let brokenPitMesh = null;
+      if (pData.room === 'main' && (pData.floorTier || 0) > 0) {
+        brokenPitMesh = createBrokenFloorPitMesh(pData.x, pData.z);
+        this.scene.add(brokenPitMesh);
+      }
       const pad = {
         ...pData,
         mesh,
-        unlocked: pData.room === 'main',
+        brokenPitMesh,
+        unlocked: pData.room === 'main' && (pData.floorTier || 0) === 0,
         tower: null,
       };
       this.pads.push(pad);
@@ -138,22 +148,84 @@ export class TavernGame {
     this.rangeFill.visible = false;
     this.scene.add(this.rangeFill);
 
+    // Kocsmáros képesség hatókör előnézet (a Kocsmáros körül!)
+    this.abilityPreviewRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.95, 1.0, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0xffb833,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false,
+      })
+    );
+    this.abilityPreviewRing.rotation.x = -Math.PI / 2;
+    this.abilityPreviewRing.position.y = 0.17;
+    this.abilityPreviewRing.visible = false;
+    this.scene.add(this.abilityPreviewRing);
+
+    this.abilityPreviewFill = new THREE.Mesh(
+      new THREE.CircleGeometry(0.96, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0xffb833,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.15,
+        depthWrite: false,
+      })
+    );
+    this.abilityPreviewFill.rotation.x = -Math.PI / 2;
+    this.abilityPreviewFill.position.y = 0.16;
+    this.abilityPreviewFill.visible = false;
+    this.scene.add(this.abilityPreviewFill);
+    this.previewAbilityId = null;
+
+    // Tutorial / célpont ragyogó arany pad-jelző
+    this.padBeacon = createPadBeaconMesh();
+    this.scene.add(this.padBeacon);
+
+    // Játszható 3D Kocsmáros karakter
+    const playerMesh = createInnkeeperMesh();
+    playerMesh.position.set(-2.2, 0, -2.0);
+    this.scene.add(playerMesh);
+    this.player = {
+      mesh: playerMesh,
+      x: -2.2,
+      z: -2.0,
+      angle: 0.35,
+      speed: 6.5,
+      walkPhase: 0,
+      buildReach: 3.6,
+      pickupRadius: 2.35,
+      magnetRadius: 3.4,
+      pendingBuild: null,
+      actionAnim: 0,
+      tutorialPadReached: false,
+    };
+
+    // Felszedhető elhagyott aranyérmék, hordó-csapások és Óriáshordó+ hab-ösvény tócsák
+    this.goldDrops = [];
+    this.barrelSlams = [];
+    this.foamTrails = [];
+
     // Játék állapot
+    const initBonuses = this.storage.getBonuses();
     this.mode = 'menu'; // 'menu' | 'playing' | 'gameover'
     this.paused = false;
+    this.cameraFollow = false;
     this.tutorialPaused = false;
     this.tutorialGuestNotified = false;
     this.speedMultiplier = 1;
-    this.tavernHp = 20;
-    this.maxTavernHp = 20;
-    this.gold = 220;
+    this.tavernHp = initBonuses.maxTavernHp;
+    this.maxTavernHp = initBonuses.maxTavernHp;
+    this.gold = initBonuses.startingGold;
     this.wave = 0;
     this.waveActive = false;
     this.waveQueue = [];
     this.waveTimer = 0;
     this.waveLeaks = 0;
     this.currentWaveSpec = null;
-    this.nextWaveSpec = generateWave(1);
+    this.nextWaveSpec = generateWave(1, initBonuses.tableRank);
     this.servedCount = 0;
     this.runHirnevEarned = 0;
 
@@ -201,13 +273,58 @@ export class TavernGame {
     requestAnimationFrame(this._loop);
   }
 
-  // Szobák feloldásának alkalmazása (ajtók kinyitása, kordon eltávolítása, útvonal bővítése, padok aktiválása)
+  // Fizikai 3D kocsma-felújítások és szobabővítések alkalmazása (lepukkant → berendezett kocsma!)
   applyRoomUnlocks(instant = false) {
     const bonuses = this.storage.getBonuses();
     const cellarOpen = bonuses.unlockCellar;
     const vipOpen = bonuses.unlockVip;
 
-    // Ajtók és kordonok
+    // 1. Kandalló: hideg kőtörmelék vs. lobogó 3D kandalló + kéményfüst
+    if (this.env.fireplaceColdGroup) this.env.fireplaceColdGroup.visible = !bonuses.hasFireplace;
+    if (this.env.fireplace) {
+      this.env.fireplace.group.visible = bonuses.hasFireplace;
+      if (this.env.fireplace.light) this.env.fireplace.light.visible = bonuses.hasFireplace;
+    }
+    if (this.env.smokePuffs) {
+      for (const sp of this.env.smokePuffs) sp.mesh.visible = bonuses.hasFireplace;
+    }
+
+    // 2. Söntéspult: 0. szint (düledező) -> 1. szint (erős tölgyfa) -> 2. szint (vasalt + 5 hordós piramis)
+    if (this.env.barRickety) this.env.barRickety.group.visible = bonuses.barRank === 0;
+    if (this.env.bar) {
+      this.env.bar.group.visible = bonuses.barRank >= 1;
+      if (this.env.bar.tier2Group) this.env.bar.tier2Group.visible = bonuses.barRank >= 2;
+      if (this.env.bar.barLight) this.env.bar.barLight.visible = bonuses.barRank >= 1;
+    }
+
+    // 3. Csillárok I–II és dinamikus beltéri világítás (sötét poros kezdés -> meleg arany ragyogás!)
+    if (this.env.chandelierGroups) {
+      this.env.chandelierGroups[0].visible = bonuses.chandRank >= 1;
+      this.env.chandelierGroups[1].visible = bonuses.chandRank >= 2;
+    }
+    const warmth = Math.min(1, bonuses.chandRank * 0.35 + (bonuses.hasFireplace ? 0.3 : 0));
+    if (this.hemiLight) {
+      this.hemiLight.intensity = 0.64 + warmth * 0.52;
+    }
+    if (this.sunLight) {
+      this.sunLight.intensity = 0.72 + warmth * 0.42;
+    }
+    this.renderer.toneMappingExposure = 0.92 + warmth * 0.22;
+
+    // 4. Asztalok és padok I–III + pókhálók és poros láda eltűnése
+    if (this.env.tableGroups) {
+      this.env.tableGroups[0].visible = bonuses.tableRank >= 1;
+      this.env.tableGroups[1].visible = bonuses.tableRank >= 2;
+      this.env.tableGroups[2].visible = bonuses.tableRank >= 3;
+    }
+    if (this.env.cobwebsGroup) {
+      this.env.cobwebsGroup.visible = bonuses.renovationCount < 3;
+    }
+    if (this.env.dustyPropsGroup) {
+      this.env.dustyPropsGroup.visible = bonuses.tableRank === 0;
+    }
+
+    // 5. Szoba-ajtók és kordonok (Pincehelyiség & VIP Különterem)
     for (const d of this.env.cellarDoors) {
       d.ropeGroup.visible = !cellarOpen;
       d.leftPivot.rotation.y = cellarOpen ? -1.45 : 0;
@@ -235,20 +352,24 @@ export class TavernGame {
     this._wasCellarOpen = cellarOpen;
     this._wasVipOpen = vipOpen;
 
-    // Padok engedélyezése + gyors raycast lista frissítése
+    // 6. Padok engedélyezése (Padlódeszkák I–III javítja a törött padlót!) + gyors raycast lista
     this.unlockedHitColliders.length = 0;
     for (const pad of this.pads) {
+      const floorOk = pad.room !== 'main' || (pad.floorTier || 0) <= bonuses.floorRank;
       pad.unlocked =
-        pad.room === 'main' ||
+        (pad.room === 'main' && floorOk) ||
         (pad.room === 'cellar' && cellarOpen) ||
         (pad.room === 'vip' && vipOpen);
       pad.mesh.visible = pad.unlocked;
+      if (pad.brokenPitMesh) {
+        pad.brokenPitMesh.visible = !pad.unlocked;
+      }
       if (pad.unlocked) {
         this.unlockedHitColliders.push(pad.mesh.userData.hitCollider);
       }
     }
 
-    // Útvonal újratervezése (ha épp nincs aktív hullám, vagy induláskor)
+    // 7. Útvonal újratervezése (ha épp nincs aktív hullám, vagy induláskor)
     if (instant || !this.waveActive) {
       this.waypoints = buildPathWaypoints(cellarOpen, vipOpen);
       this.computePathMetrics();
@@ -307,27 +428,53 @@ export class TavernGame {
     for (const b of this.barrels) {
       this.scene.remove(b.mesh);
     }
+    for (const d of this.goldDrops) {
+      this.scene.remove(d.mesh);
+    }
+    for (const s of this.barrelSlams) {
+      this.scene.remove(s.mesh);
+    }
+    for (const ft of this.foamTrails) {
+      this.scene.remove(ft.mesh);
+    }
 
     this.towers = [];
     this.guests = [];
     this.projectiles = [];
     this.barrels = [];
+    this.goldDrops = [];
+    this.barrelSlams = [];
+    this.foamTrails = [];
+
+    // Kocsmáros alaphelyzetbe állítása az első építési pont közelében
+    this.player.x = -2.2;
+    this.player.z = -2.2;
+    this.player.angle = -0.6;
+    this.player.walkPhase = 0;
+    this.player.pendingBuild = null;
+    this.player.actionAnim = 0;
+    this.player.tutorialPadReached = false;
+    this.player.mesh.position.set(this.player.x, 0, this.player.z);
+    this.player.mesh.rotation.y = this.player.angle;
+    this.padBeacon.visible = false;
+    this.hideAbilityPreview();
 
     const bonuses = this.storage.getBonuses();
     this.mode = 'playing';
     this.paused = false;
+    this.cameraFollow = false;
     this.tutorialPaused = false;
     this.tutorialGuestNotified = false;
     this.speedMultiplier = 1;
-    this.tavernHp = 20;
-    this.maxTavernHp = 20;
+    this.maxTavernHp = bonuses.maxTavernHp;
+    this.tavernHp = bonuses.maxTavernHp;
     this.gold = bonuses.startingGold;
     this.wave = 0;
     this.waveActive = false;
     this.waveQueue = [];
     this.waveLeaks = 0;
     this.currentWaveSpec = null;
-    this.nextWaveSpec = generateWave(1);
+    this.nextWaveSpec = generateWave(1, bonuses.tableRank);
     this.servedCount = 0;
     this.runHirnevEarned = 0;
     this.selectedBuildType = null;
@@ -350,9 +497,10 @@ export class TavernGame {
     if (this.mode !== 'playing' || this.waveActive) return;
     this.applyRoomUnlocks(true);
 
+    const bonuses = this.storage.getBonuses();
     this.wave += 1;
-    this.currentWaveSpec = this.nextWaveSpec || generateWave(this.wave);
-    this.nextWaveSpec = generateWave(this.wave + 1);
+    this.currentWaveSpec = this.nextWaveSpec || generateWave(this.wave, bonuses.tableRank);
+    this.nextWaveSpec = generateWave(this.wave + 1, bonuses.tableRank);
     this.waveQueue = this.currentWaveSpec.spawns.map((s) => ({ ...s }));
     this.waveTimer = 0;
     this.waveLeaks = 0;
@@ -414,7 +562,15 @@ export class TavernGame {
 
   getTowerRange(tower) {
     const spec = TOWERS[tower.typeId];
-    return spec.range * (1 + (tower.level - 1) * 0.12);
+    const bonuses = this.storage.getBonuses();
+    let mult = bonuses.globalRangeMult || 1;
+    if (tower.typeId === 'sorcsap') mult = bonuses.rangeMult.sor;
+    else if (tower.typeId === 'palinka') mult = bonuses.rangeMult.palinka;
+    else if (tower.typeId === 'koktel') mult = bonuses.rangeMult.koktel;
+    else if (tower.typeId === 'rum') mult = bonuses.rangeMult.rum;
+    else if (tower.typeId === 'rendeles') mult = bonuses.rangeMult.rendeles;
+    else if (spec.kind === 'station') mult = bonuses.rangeMult.station;
+    return spec.range * (1 + (tower.level - 1) * 0.12) * mult;
   }
 
   getTowerStats(tower) {
@@ -424,29 +580,57 @@ export class TavernGame {
 
     if (spec.kind === 'turret') {
       const potency = bonuses.drinkPotency[spec.drinkType] || 1;
+      const rateMult = bonuses.fireRateMult[spec.drinkType] || 1;
       const lvlMult = 1 + (lvl - 1) * 0.35;
+      const splashBase =
+        tower.typeId === 'koktel'
+          ? spec.splashRadius * bonuses.koktelSplashMult
+          : tower.typeId === 'palinka' && bonuses.palinkaSplash
+          ? 2.2
+          : spec.splashRadius || 0;
       return {
         range: this.getTowerRange(tower),
-        fireRate: spec.fireRate * (1 + (lvl - 1) * 0.14),
+        fireRate: spec.fireRate * (1 + (lvl - 1) * 0.14) * rateMult,
         toleranceDamage: spec.toleranceDamage * lvlMult * potency,
         intoxicationDamage: spec.intoxicationDamage * lvlMult * potency,
-        splashRadius: spec.splashRadius ? spec.splashRadius * (1 + (lvl - 1) * 0.12) : 0,
+        splashRadius: splashBase ? splashBase * (1 + (lvl - 1) * 0.12) : 0,
       };
     }
 
     if (tower.typeId === 'rendeles') {
       return {
         range: this.getTowerRange(tower),
-        scanBonus: 1 + (lvl - 1) * 0.12, // +12% / +24% kiszolgálás bónusz a beolvasott vendégekre
+        scanBonus: 1 + (lvl - 1) * 0.12 + bonuses.stationScanBonusAdd,
       };
     }
 
+    const extraHold = tower.typeId === 'darts' ? bonuses.dartsHoldBonus : bonuses.biliardHoldBonus;
+    const extraSlots = tower.typeId === 'biliard' ? bonuses.biliardExtraSlot : 0;
     return {
       range: this.getTowerRange(tower),
-      maxTargets: spec.maxTargets,
-      holdDuration: spec.holdDuration + (lvl - 1) * 0.65,
-      reengageCooldown: Math.max(4.5, spec.reengageCooldown - (lvl - 1) * 0.7),
+      maxTargets: spec.maxTargets + extraSlots,
+      holdDuration: spec.holdDuration + (lvl - 1) * 0.65 + extraHold,
+      reengageCooldown: Math.max(4.0, spec.reengageCooldown - (lvl - 1) * 0.7),
     };
+  }
+
+  cycleSelectedTowerPriority() {
+    const tower = this.selectedTower;
+    if (!tower || tower.kind !== 'turret') return;
+    const order = ['first', 'weakness', 'closest', 'strongest'];
+    const cur = order.indexOf(tower.targetPriority || 'first');
+    tower.targetPriority = order[(cur + 1) % order.length];
+    this.sfx.playScanPing();
+    this.cb.onSelectTower(tower);
+  }
+
+  toggleCameraFollow() {
+    this.cameraFollow = !this.cameraFollow;
+    this.cb.onBanner(
+      this.cameraFollow ? 'Kamerakövetés: Be (Kocsmáros követése)' : 'Kamerakövetés: Ki (Szabad kamera)',
+      'normal'
+    );
+    this.cb.onStateChange();
   }
 
   getUpgradeCost(tower) {
@@ -484,13 +668,27 @@ export class TavernGame {
     return Math.round(tower.totalSpent * 0.7);
   }
 
-  placeTowerOnPad(pad, typeId) {
+  placeTowerOnPad(pad, typeId, bypassReach = false) {
     const spec = TOWERS[typeId];
     if (!spec || !this.storage.isTowerUnlocked(typeId) || !pad.unlocked || pad.tower) return false;
     if (this.gold < spec.cost) {
       this.cb.onFloatingText(pad.x, 1.4, pad.z, 'Nincs elég Arany!', 'warn');
       return false;
     }
+
+    // Ha a Kocsmáros távol van a padlólaptól, automatikusan odasétál és érkezéskor megépíti!
+    const dist = Math.hypot(pad.x - this.player.x, pad.z - this.player.z);
+    if (!bypassReach && dist > this.player.buildReach) {
+      this.player.pendingBuild = { pad, typeId };
+      this.cb.onFloatingText(this.player.x, 2.2, this.player.z, 'Odasétálok építeni!', 'info');
+      return true;
+    }
+
+    // Kocsmáros a pad felé fordul és felépíti a tornyot
+    this.player.pendingBuild = null;
+    this.player.angle = Math.atan2(pad.x - this.player.x, pad.z - this.player.z);
+    this.player.mesh.rotation.y = this.player.angle;
+    this.player.actionAnim = 0.36;
 
     this.gold -= spec.cost;
     const mesh = createTowerMesh(typeId, 1);
@@ -511,6 +709,7 @@ export class TavernGame {
       armAnim: 0,
       scanTimer: 0,
       heldGuests: [],
+      targetPriority: 'first',
     };
 
     pad.tower = tower;
@@ -591,7 +790,10 @@ export class TavernGame {
     return true;
   }
 
-  // --- AKTÍV CSAPOS KÉPESSÉGEK (3 DB) ---
+  // --- AKTÍV KOCSMÁROS KÉPESSÉGEK (3 DB — Képesség-mester erősíti!) ---
+  showAbilityPreview() {}
+  hideAbilityPreview() {}
+
   triggerAbility(abilityId) {
     if (this.mode !== 'playing' || this.paused) return false;
     const spec = ABILITIES[abilityId];
@@ -599,7 +801,8 @@ export class TavernGame {
     if (this.abilityCooldowns[abilityId] > 0) return false;
 
     const bonuses = this.storage.getBonuses();
-    const cd = spec.cooldown * bonuses.cooldownMultiplier;
+    const cdMult = bonuses.abilityCooldownMult?.[abilityId] ?? bonuses.cooldownMultiplier ?? 1;
+    const cd = spec.cooldown * cdMult;
 
     if (abilityId === 'hazAjandeka') {
       const turrets = this.towers.filter((t) => t.kind === 'turret');
@@ -612,19 +815,26 @@ export class TavernGame {
         this.cb.onBanner('Nincs vendég a kocsmában a sortűzhöz!', 'warn');
         return false;
       }
+      const volleyMult = bonuses.hazVolleyMult || 1;
       this.abilityCooldowns[abilityId] = cd;
+      this.player.actionAnim = 0.45;
       this.sfx.playHouseSpecial();
-      this.cb.onBanner('A ház ajándéka! Ingyenes sortűz!', 'gold');
+      this.particles.spawnRing(new THREE.Vector3(this.player.x, 0, this.player.z), 0xffd25a, bonuses.auraRadius, 0.55);
+      this.cb.onBanner(
+        bonuses.hazVolleyCrit
+          ? 'A ház ajándéka+! KRITIKUS összehangolt sortűz!'
+          : 'A ház ajándéka! Összehangolt ingyenes sortűz!',
+        'gold'
+      );
 
       for (const t of turrets) {
         this.particles.spawnRing(new THREE.Vector3(t.pad.x, 0, t.pad.z), 0xffd25a, 2.4, 0.55);
-        // Legelőrébb járó célpont a kibővített hatótávban (vagy bárhol a kocsmában!)
-        let target = this.findBestTarget(t, this.getTowerRange(t) * 1.65);
+        let target = this.findBestTarget(t, this.getTowerRange(t) * 1.75);
         if (!target && activeGuests.length > 0) {
           target = activeGuests.reduce((best, g) => (g.pathDist > best.pathDist ? g : best), activeGuests[0]);
         }
         if (target) {
-          this.fireTurret(t, target, true);
+          this.fireTurret(t, target, true, volleyMult);
         }
       }
       this.cb.onStateChange();
@@ -633,26 +843,35 @@ export class TavernGame {
 
     if (abilityId === 'zaroraKolomp') {
       this.abilityCooldowns[abilityId] = cd;
+      this.player.actionAnim = 0.45;
       this.bellSwingTimer = 1.6;
       this.sfx.playBellRing();
       this.particles.spawnRing(new THREE.Vector3(2.5, 0, 6.4), 0xffd740, 12, 0.75);
-      this.cb.onBanner('Záróra-kolomp! A vendégek hátratántorodtak!', 'gold');
+      this.cb.onBanner(
+        bonuses.bellExtraStun > 0
+          ? 'Záróra-kolomp+! Hatalmas hátralökés és bénítás!'
+          : 'Záróra-kolomp! A vendégek hátratántorodtak!',
+        'gold'
+      );
 
+      const kbMult = bonuses.bellKnockbackMult || 1;
+      const extraStun = bonuses.bellExtraStun || 0;
       const candidates = this.guests
         .filter((g) => g.state === 'walking')
         .sort((a, b) => b.pathDist - a.pathDist)
-        .slice(0, spec.maxAffected);
+        .slice(0, Math.round(spec.maxAffected * kbMult));
 
       for (const g of candidates) {
-        const kb = g.isBoss ? spec.knockbackDistance * 0.45 : spec.knockbackDistance;
+        const kb = (g.isBoss ? spec.knockbackDistance * 0.45 : spec.knockbackDistance) * kbMult;
         g.pathDist = Math.max(0.5, g.pathDist - kb);
-        g.staggerTimer = Math.max(g.staggerTimer, g.isBoss ? 1.1 : spec.staggerDuration);
+        const stunDur = (g.isBoss ? 1.1 : spec.staggerDuration) + (g.isBoss ? extraStun * 0.5 : extraStun);
+        g.staggerTimer = Math.max(g.staggerTimer, stunDur);
         g.distractedBy = null;
         g.distractTimer = 0;
         const pos = this.samplePath(g.pathDist);
         g.mesh.position.set(pos.x, 0, pos.z);
         this.particles.burstDrinkSplash(g.mesh.position, 0xffd740, 6);
-        this.cb.onFloatingText(pos.x, 2.0, pos.z, 'Hátralökve!', 'info');
+        this.cb.onFloatingText(pos.x, 2.0, pos.z, extraStun > 0 ? 'Bénítva!' : 'Hátralökve!', 'info');
       }
       this.cb.onStateChange();
       return true;
@@ -660,10 +879,18 @@ export class TavernGame {
 
     if (abilityId === 'oriashordo') {
       this.abilityCooldowns[abilityId] = cd;
+      this.player.actionAnim = 0.45;
       this.sfx.playBarrelRumble();
-      this.cb.onBanner('Óriáshordó gurítás!', 'gold');
+      this.cb.onBanner(
+        bonuses.barrelFoamTrail
+          ? 'Óriáshordó+! Széles hordó és lassító sörhab-ösvény!'
+          : 'Óriáshordó gurítás a Söntéspulttól!',
+        'gold'
+      );
 
+      const widthMult = bonuses.barrelWidthMult || 1;
       const mesh = createGiantBarrelMesh();
+      mesh.scale.set(widthMult, 1 + (widthMult - 1) * 0.35, 1 + (widthMult - 1) * 0.35);
       const start = this.samplePath(this.totalPathLength);
       mesh.position.set(start.x, 0, start.z);
       mesh.rotation.y = start.angle + Math.PI;
@@ -673,6 +900,11 @@ export class TavernGame {
         mesh,
         pathDist: this.totalPathLength,
         speed: spec.speed,
+        widthMult,
+        powerMult: widthMult,
+        foamTrail: bonuses.barrelFoamTrail,
+        foamDuration: bonuses.barrelFoamDuration || 5.0,
+        foamAcc: 0,
         hitIds: new Set(),
         dustAcc: 0,
       });
@@ -685,6 +917,7 @@ export class TavernGame {
 
   // Vendég létrehozása
   spawnGuest(spawnEntry) {
+    this.storage.markGuestDiscovered(spawnEntry.type);
     const spec = GUEST_TYPES[spawnEntry.type];
     const mesh = createGuestMesh(spawnEntry.type);
     mesh.scale.setScalar(spec.scale);
@@ -726,24 +959,45 @@ export class TavernGame {
       distractedBy: null,
       distractTimer: 0,
       distractCooldown: 0,
+      // Szinergia-státusz időzítők + komikus felkiáltások
+      beerHitTimer: 0,
+      palinkaHitTimer: 0,
+      rumHitTimer: 0,
+      calloutTimer: 3.5 + Math.random() * 5.5,
     };
 
+    this.storage.markGuestDiscovered(spawnEntry.type);
     this.guests.push(guest);
   }
 
-  // Célpont választás (legelőrébb lévő vendég a hatótávon belül; ha fel van fedve a gyengesége és egyezik a toronnyal, előnyben részesíti!)
+  // Célpont választás: támogatja a torony prioritását (Legelőrébb / Gyengeség / Legközelebb / Legerősebb) és az Okos Tüzelés szinergiát!
   findBestTarget(tower, range) {
     const spec = TOWERS[tower.typeId];
+    const bonuses = this.storage.getBonuses();
+    const prio = tower.targetPriority || 'first';
     let best = null;
     let bestScore = -Infinity;
     for (const g of this.guests) {
       if (g.state !== 'walking') continue;
       const dist = Math.hypot(g.mesh.position.x - tower.pad.x, g.mesh.position.z - tower.pad.z);
       if (dist > range) continue;
+
       let score = g.pathDist;
-      if (g.weaknessRevealed && g.weakness === spec.drinkType) {
-        score += 100; // Okos célzás a felderített gyengeségre!
+      if (prio === 'closest') score = -dist * 5;
+      else if (prio === 'strongest') score = g.maxIntoxication + g.tolerance * 8;
+      else if (prio === 'weakness' && g.weaknessRevealed && g.weakness === spec.drinkType) score += 200;
+
+      // OKOS TÜZELÉS SZINERGIA: minden italtorony automatikusan a saját gyengeségű vagy 0 tűréshatárú vendégeket lövi először!
+      if (bonuses.synOkosTuzeles) {
+        if (g.weaknessRevealed && g.weakness === spec.drinkType) {
+          score += 240;
+        } else if (g.tolerance <= 0) {
+          score += 120;
+        }
+      } else if (g.weaknessRevealed && g.weakness === spec.drinkType) {
+        score += 80;
       }
+
       if (score > bestScore) {
         bestScore = score;
         best = g;
@@ -752,11 +1006,10 @@ export class TavernGame {
     return best;
   }
 
-  fireTurret(tower, target, isFreeVolley = false) {
+  fireTurret(tower, target, isFreeVolley = false, powerMult = 1) {
     const spec = TOWERS[tower.typeId];
     const stats = this.getTowerStats(tower);
 
-    // Torony elfordítása a célpont felé + Sörhabos torkolattűz a Sörágyúnál!
     const head = tower.mesh.userData.head;
     let aimAngle = 0;
     if (head) {
@@ -767,26 +1020,35 @@ export class TavernGame {
     }
 
     if (tower.typeId === 'sorcsap') {
+      const muzzleY = tower.level === 1 ? 1.06 : tower.level === 2 ? 1.24 : 1.3;
       this.particles.burstFoamMuzzle(
         tower.pad.x,
-        tower.level >= 3 ? 0.96 : 0.84,
+        muzzleY,
         tower.pad.z,
         aimAngle,
-        tower.level >= 3
+        tower.level
       );
     }
 
-    // Csapóajtó újratöltési animáció elindítása
     tower.reloadAnim = tower.reloadDuration;
     tower.armAnim = 0.25;
-    this.sfx.playMugClink(spec.drinkType);
+    if (tower.typeId === 'koktel') {
+      this.sfx.playCocktailShaker();
+    } else {
+      this.sfx.playMugClink(spec.drinkType);
+    }
     if (!isFreeVolley) {
       setTimeout(() => this.sfx.playTrapdoorPop(), 90);
     }
 
-    // Lövedék kivétele a poolból (zéró új geometria-allokáció)
     const pMesh = this.acquireProjectileMesh(spec.drinkType);
-    const startPos = new THREE.Vector3(tower.pad.x, 1.35, tower.pad.z);
+    const spawnFwd = tower.typeId === 'sorcsap' ? (tower.level >= 3 ? 0.68 : tower.level === 2 ? 0.52 : 0.42) : 0;
+    const spawnY = tower.typeId === 'sorcsap' ? (tower.level === 1 ? 1.08 : tower.level === 2 ? 1.26 : 1.32) : 1.35;
+    const startPos = new THREE.Vector3(
+      tower.pad.x + Math.sin(aimAngle) * spawnFwd,
+      spawnY,
+      tower.pad.z + Math.cos(aimAngle) * spawnFwd
+    );
     pMesh.position.copy(startPos);
     pMesh.rotation.set(0, 0, 0);
     pMesh.visible = true;
@@ -804,23 +1066,64 @@ export class TavernGame {
       elapsed: 0,
       duration: travelTime,
       arcHeight: spec.arcHeight || 0.75,
-      toleranceDamage: stats.toleranceDamage,
-      intoxicationDamage: stats.intoxicationDamage,
+      toleranceDamage: stats.toleranceDamage * powerMult,
+      intoxicationDamage: stats.intoxicationDamage * powerMult,
       splashRadius: stats.splashRadius,
     });
   }
 
-  // Ital hatásának alkalmazása a Tűréshatár -> Kiszolgáltság / Gyengeség szabály szerint
+  // Ital hatásának alkalmazása a Tűréshatár -> Kiszolgáltság / Gyengeség + 6 Szinergia-híd szabályai szerint!
   applyDrinkHit(guest, drinkType, tolDmg, intoxDmg) {
     if (guest.state !== 'walking') return;
+    const bonuses = this.storage.getBonuses();
+
+    // Szinergia-státuszok frissítése
+    if (drinkType === 'sor') guest.beerHitTimer = 6.5;
+    if (drinkType === 'palinka') guest.palinkaHitTimer = 6.5;
+    if (drinkType === 'rum') {
+      guest.rumHitTimer = 6.5;
+      if (bonuses.rumSlows) {
+        guest.slowTimer = Math.max(guest.slowTimer, 2.5);
+        guest.slowFactor = Math.min(guest.slowFactor, 0.75);
+      }
+    }
+
+    // SZINERGIA: FÉNYŰZŐ DICSEKVÉS (Koktél + Pult) — koktél találat felfedi a közeli vendégek gyengeségét!
+    if (drinkType === 'koktel' && bonuses.synFenyuzoDicsekves) {
+      let revealedAny = false;
+      for (const other of this.guests) {
+        if (other.state !== 'walking' || other.weaknessRevealed) continue;
+        const d = Math.hypot(
+          other.mesh.position.x - guest.mesh.position.x,
+          other.mesh.position.z - guest.mesh.position.z
+        );
+        if (d <= 3.6) {
+          other.weaknessRevealed = true;
+          revealedAny = true;
+        }
+      }
+      if (revealedAny) {
+        this.sfx.playScanPing();
+        this.cb.onFloatingText(guest.mesh.position.x, 2.4, guest.mesh.position.z, 'Fényűző dicsekvés!', 'info');
+      }
+    }
+
+    // SZINERGIA: TENGERALATTJÁRÓ (Sörágyú + Rumos-ágyú) — rumos vendégen a sör azonnal szétrobbantja a maradék pajzsot!
+    if (drinkType === 'sor' && bonuses.synTengeralattjaro && guest.rumHitTimer > 0 && guest.tolerance > 0) {
+      guest.tolerance = 0;
+      this.triggerShieldShatter(guest);
+      this.cb.onFloatingText(guest.mesh.position.x, 2.6, guest.mesh.position.z, 'TENGERALATTJÁRÓ!', 'shatter');
+    }
 
     const isWeakness = guest.weakness === drinkType;
-    const mult = guest.scanBonus || 1;
+    const heldMult = guest.distractedBy ? bonuses.heldDamageMult : 1;
+    const mult = (guest.scanBonus || 1) * heldMult;
 
     if (isWeakness) {
-      // GYENGESÉG: azonnal átlépi a Tűréshatár pajzsot, az első találattól tölti a Kiszolgáltságot!
+      // GYENGESÉG: arany szikrával azonnal átlépi a Tűréshatár pajzsot!
       const gain = intoxDmg * 1.25 * mult;
       guest.intoxication = Math.min(guest.maxIntoxication, guest.intoxication + gain);
+      this.particles.burstDrinkSplash(guest.mesh.position, 0xffd740, 6);
       const pctGain = Math.max(1, Math.round((gain / guest.maxIntoxication) * 100));
       this.cb.onFloatingText(
         guest.mesh.position.x,
@@ -830,19 +1133,16 @@ export class TavernGame {
         'weakness'
       );
     } else if (guest.tolerance > 0) {
-      // Nem gyengeség: először a Tűréshatár pajzsot bontja
       const prevTol = guest.tolerance;
       guest.tolerance = Math.max(0, guest.tolerance - tolDmg);
       if (guest.tolerance <= 0 && prevTol > 0) {
         this.triggerShieldShatter(guest);
-        // Maradék többlet átcsordulása
         const overflow = Math.max(0, (tolDmg - prevTol) / Math.max(0.01, tolDmg));
         if (overflow > 0) {
           guest.intoxication = Math.min(guest.maxIntoxication, guest.intoxication + intoxDmg * overflow * mult);
         }
       }
     } else {
-      // Tűréshatár 0 -> minden ital teljes hatékonysággal tölti a Kiszolgáltságot!
       guest.intoxication = Math.min(guest.maxIntoxication, guest.intoxication + intoxDmg * mult);
     }
 
@@ -864,6 +1164,24 @@ export class TavernGame {
     );
   }
 
+  spawnGoldDrop(x, z, amount) {
+    const mesh = createGoldCoinDropMesh();
+    const ox = (Math.random() - 0.5) * 0.65;
+    const oz = (Math.random() - 0.5) * 0.65;
+    mesh.position.set(x, 0.6, z);
+    this.scene.add(mesh);
+    this.goldDrops.push({
+      mesh,
+      x: x + ox,
+      z: z + oz,
+      startX: x,
+      startZ: z,
+      amount,
+      age: 0,
+      spinPhase: Math.random() * Math.PI * 2,
+    });
+  }
+
   serveGuestComplete(guest) {
     if (guest.state !== 'walking') return;
     guest.state = 'celebrating';
@@ -871,17 +1189,20 @@ export class TavernGame {
     guest.distractedBy = null;
     guest.distractTimer = 0;
 
+    const bonuses = this.storage.getBonuses();
+    const reward = Math.round(guest.goldReward * bonuses.goldRewardMult);
     this.servedCount += 1;
-    this.gold += guest.goldReward;
+    this.gold += reward;
     this.sfx.playCoinChime();
     this.particles.burstCelebration(guest.mesh.position);
+    this.particles.burstDrinkSplash(guest.mesh.position, 0xfff6dc, 6);
 
     if (guest.isTaxCollector) {
       this.cb.onFloatingText(
         guest.mesh.position.x,
         2.3,
         guest.mesh.position.z,
-        `Elfelejtette az adót! +${guest.goldReward} Arany`,
+        `Elfelejtette az adót! +${reward} Arany`,
         'gold'
       );
     } else if (guest.isBoss) {
@@ -891,7 +1212,7 @@ export class TavernGame {
         guest.mesh.position.x,
         2.6,
         guest.mesh.position.z,
-        `Bajnok kiszolgálva! +${guest.goldReward} Arany, +${guest.hirnevBonus} Hírnév`,
+        `Bajnok kiszolgálva! +${reward} Arany, +${guest.hirnevBonus} Hírnév`,
         'gold'
       );
     } else {
@@ -899,7 +1220,7 @@ export class TavernGame {
         guest.mesh.position.x,
         2.15,
         guest.mesh.position.z,
-        `+${guest.goldReward} Arany`,
+        `+${reward} Arany`,
         'gold'
       );
     }
@@ -932,11 +1253,12 @@ export class TavernGame {
     this.cb.onStateChange();
   }
 
-  triggerGameOver() {
+  triggerGameOver(victory = false) {
     this.mode = 'gameover';
     this.waveActive = false;
-    this.storage.recordRunStats(Math.max(0, this.wave - 1), this.servedCount);
+    this.storage.recordRunStats(victory ? this.wave : Math.max(0, this.wave - 1), this.servedCount);
     this.cb.onGameOver({
+      victory,
       wave: this.wave,
       served: this.servedCount,
       hirnevEarned: this.runHirnevEarned,
@@ -951,6 +1273,12 @@ export class TavernGame {
     this.storage.addHirnev(earned);
     this.runHirnevEarned += earned;
     this.sfx.playUpgrade();
+
+    if (this.wave >= 15) {
+      this.cb.onStateChange();
+      this.triggerGameOver(true);
+      return;
+    }
 
     if (perfect) {
       this.cb.onBanner(
@@ -982,6 +1310,15 @@ export class TavernGame {
     return this.guests.find((g) => g.state === 'walking') || null;
   }
 
+  setPadBeacon(pad) {
+    if (!pad) {
+      this.padBeacon.visible = false;
+      return;
+    }
+    this.padBeacon.position.set(pad.x, 0.04, pad.z);
+    this.padBeacon.visible = true;
+  }
+
   // --- FŐ FRISSÍTÉSI CIKLUS ---
   loop(now) {
     requestAnimationFrame(this._loop);
@@ -993,15 +1330,27 @@ export class TavernGame {
     this.processPendingHover();
     this.updateEnvironmentFX(rawDt);
 
-    const simDt =
-      this.mode === 'playing' && !this.paused && !this.tutorialPaused ? rawDt * this.speedMultiplier : 0;
+    const activePlay = this.mode === 'playing' && !this.paused && !this.tutorialPaused;
+    if (activePlay) {
+      // A Kocsmáros mozgása és érmefelszedése mindig kényelmes, valós idejű sebességgel fut!
+      this.updatePlayer(rawDt);
+      this.updateGoldDrops(rawDt);
+      this.updateBarrelSlams(rawDt);
+    }
+
+    const simDt = activePlay ? rawDt * this.speedMultiplier : 0;
     if (simDt > 0) {
-      this.updateAbilities(simDt);
-      this.updateWaveSpawner(simDt);
-      this.updateTowers(simDt);
-      this.updateProjectiles(simDt);
-      this.updateBarrels(simDt);
-      this.updateGuests(simDt);
+      // 3x–4x gyorsításnál kisebb al-lépésekre bontjuk, hogy pontos maradjon a célzás és ütközés
+      const subSteps = simDt > 0.045 ? Math.min(4, Math.ceil(simDt / 0.04)) : 1;
+      const stepDt = simDt / subSteps;
+      for (let s = 0; s < subSteps; s++) {
+        this.updateAbilities(stepDt);
+        this.updateWaveSpawner(stepDt);
+        this.updateTowers(stepDt);
+        this.updateProjectiles(stepDt);
+        this.updateBarrels(stepDt);
+        this.updateGuests(stepDt);
+      }
     }
 
     this.particles.update(simDt > 0 ? simDt : rawDt * 0.45);
@@ -1014,8 +1363,8 @@ export class TavernGame {
   }
 
   updateEnvironmentFX(dt) {
-    // Kandalló lángjainak pislákolása és parázs
-    if (this.env.fireplace) {
+    // Kandalló lángjainak pislákolása és parázs (csak ha meg van építve!)
+    if (this.env.fireplace && this.env.fireplace.group.visible) {
       const fp = this.env.fireplace;
       fp.flames.forEach((f, idx) => {
         const flick = 0.82 + 0.28 * Math.sin(this.elapsed * (11 + idx * 3.1) + idx * 1.7);
@@ -1044,8 +1393,8 @@ export class TavernGame {
       }
     }
 
-    // Lágyan felszálló kéményfüst animáció (zéró allokáció)
-    if (this.env.smokePuffs) {
+    // Lágyan felszálló kéményfüst animáció (csak ha a kandalló meg van építve!)
+    if (this.env.smokePuffs && this.env.fireplace && this.env.fireplace.group.visible) {
       for (let i = 0; i < this.env.smokePuffs.length; i++) {
         const sp = this.env.smokePuffs[i];
         const t = (this.elapsed * 0.22 + sp.phase) % 1;
@@ -1060,13 +1409,14 @@ export class TavernGame {
       }
     }
 
-    // Záróra-kolomp lengése
-    if (this.bellSwingTimer > 0 && this.env.bar) {
+    // Záróra-kolomp lengése (mindkét pult-változaton!)
+    const bellPivots = [this.env.bar?.bellPivot, this.env.barRickety?.bellPivot].filter(Boolean);
+    if (this.bellSwingTimer > 0) {
       this.bellSwingTimer = Math.max(0, this.bellSwingTimer - dt);
-      this.env.bar.bellPivot.rotation.z =
-        Math.sin(this.bellSwingTimer * 18) * 0.65 * Math.min(1, this.bellSwingTimer);
-    } else if (this.env.bar) {
-      this.env.bar.bellPivot.rotation.z *= 0.9;
+      const rotZ = Math.sin(this.bellSwingTimer * 18) * 0.65 * Math.min(1, this.bellSwingTimer);
+      for (const bp of bellPivots) bp.rotation.z = rotZ;
+    } else {
+      for (const bp of bellPivots) bp.rotation.z *= 0.9;
     }
 
     // Üres padok enyhe pulzálása építési módban
@@ -1122,32 +1472,110 @@ export class TavernGame {
       const stats = this.getTowerStats(tower);
 
       if (tower.kind === 'turret') {
-        // Csapóajtó mechanikus újratöltési animáció
-        const td = tower.mesh.userData.trapdoorPivot;
-        const prop = tower.mesh.userData.reloadProp;
-        if (tower.reloadAnim > 0) {
-          tower.reloadAnim = Math.max(0, tower.reloadAnim - dt);
-          const p = 1 - tower.reloadAnim / tower.reloadDuration; // 0 -> 1
-          // 0..0.35: nyitás, 0.35..0.7: ital felemelése, 0.7..1.0: lecsukás
-          let openRatio = 0;
-          if (p < 0.3) openRatio = p / 0.3;
-          else if (p < 0.72) openRatio = 1;
-          else openRatio = (1 - p) / 0.28;
+        if (tower.typeId === 'sorcsap') {
+          // Sörágyú (Korsó-kilövő) egyedi mechanikus animáció: nyitott akna, visszarúgás, rugó/lift rugózás, fogaskerekek, gőz!
+          const ud = tower.mesh.userData;
+          const td = ud.trapdoorPivot;
+          const prop = ud.reloadProp;
+          const baseOpen = ud.trapdoorBaseAngle ?? 2.02;
 
-          if (td) td.rotation.x = -openRatio * 1.48;
-          if (prop) {
-            prop.visible = p > 0.15 && p < 0.85;
-            const lift = Math.sin(Math.min(1, Math.max(0, (p - 0.15) / 0.7)) * Math.PI);
-            const baseY = tower.typeId === 'sorcsap' || tower.typeId === 'koktel' ? 0.02 : 0.48;
-            prop.position.y = baseY + lift * 0.52;
-            prop.rotation.y += dt * 5;
+          if (tower.reloadAnim > 0) {
+            tower.reloadAnim = Math.max(0, tower.reloadAnim - dt);
+            const p = 1 - tower.reloadAnim / tower.reloadDuration; // 0 -> 1
+
+            // Éles visszarúgás + rugó/ollós lift összenyomódás a lövés első felében
+            const kickProg = Math.min(1, p / 0.42);
+            const kick = Math.sin(kickProg * Math.PI);
+            if (ud.recoilGroup) {
+              ud.recoilGroup.position.z = -kick * (tower.level >= 3 ? 0.16 : 0.13);
+              ud.recoilGroup.position.y = -kick * (tower.level === 1 ? 0.1 : 0.06);
+            }
+            if (ud.liftGroup) {
+              ud.liftGroup.scale.y = 1 - kick * (tower.level === 1 ? 0.22 : 0.1);
+            }
+            // A nyitott csapóajtó finoman megrázkódik a lövés erejétől
+            if (td) {
+              td.rotation.z = baseOpen + Math.sin(p * Math.PI * 2.5) * 0.065 * (1 - p);
+            }
+            // Fogaskerekek forgása az aknában újratöltéskor
+            if (ud.gears) {
+              for (const gear of ud.gears) {
+                gear.mesh.rotation.z += dt * gear.speed;
+              }
+            }
+            // Alagsori korsótárból felbukkanó friss söröskorsó
+            if (prop) {
+              prop.visible = p > 0.18 && p < 0.86;
+              const lift = Math.sin(Math.min(1, Math.max(0, (p - 0.18) / 0.68)) * Math.PI);
+              prop.position.y = 0.08 + lift * 0.56;
+              prop.rotation.y += dt * 5;
+            }
+          } else {
+            if (ud.recoilGroup) {
+              ud.recoilGroup.position.set(0, 0, 0);
+            }
+            if (ud.liftGroup) {
+              ud.liftGroup.scale.y = 1;
+            }
+            if (td) td.rotation.z = baseOpen;
+            if (prop) prop.visible = false;
+          }
+
+          // 3. szint: lágyan gomolygó gőzpamacsok a gőzszelep felett
+          if (ud.steamPuffs && ud.steamPuffs.length > 0) {
+            for (const sp of ud.steamPuffs) {
+              const t = (this.elapsed * 0.95 + sp.phase) % 1;
+              sp.mesh.position.y = sp.baseY + t * 0.34;
+              sp.mesh.position.z = sp.baseZ - t * 0.14;
+              const sc = 0.55 + Math.sin(t * Math.PI) * 0.7;
+              sp.mesh.scale.setScalar(sc);
+              sp.mesh.rotation.y += dt * 1.4;
+            }
           }
         } else {
-          if (td) td.rotation.x = 0;
-          if (prop) prop.visible = false;
+          // Csapóajtó mechanikus újratöltési animáció (más italtornyokhoz)
+          const td = tower.mesh.userData.trapdoorPivot;
+          const prop = tower.mesh.userData.reloadProp;
+          if (tower.reloadAnim > 0) {
+            tower.reloadAnim = Math.max(0, tower.reloadAnim - dt);
+            const p = 1 - tower.reloadAnim / tower.reloadDuration; // 0 -> 1
+            // 0..0.35: nyitás, 0.35..0.7: ital felemelése, 0.7..1.0: lecsukás
+            let openRatio = 0;
+            if (p < 0.3) openRatio = p / 0.3;
+            else if (p < 0.72) openRatio = 1;
+            else openRatio = (1 - p) / 0.28;
+
+            if (td) td.rotation.x = -openRatio * 1.48;
+            if (prop) {
+              prop.visible = p > 0.15 && p < 0.85;
+              const lift = Math.sin(Math.min(1, Math.max(0, (p - 0.15) / 0.7)) * Math.PI);
+              const baseY = tower.typeId === 'koktel' ? 0.02 : 0.48;
+              prop.position.y = baseY + lift * 0.52;
+              prop.rotation.y += dt * 5;
+            }
+
+            // Koktélágyú KÉT csuklós robotkar animációja: előbb citromkarika, majd koktél-esernyő!
+            if (tower.typeId === 'koktel') {
+              const lArm = tower.mesh.userData.lemonArm;
+              const uArm = tower.mesh.userData.umbrellaArm;
+              if (lArm) {
+                const lp = p < 0.5 ? Math.sin((p / 0.5) * Math.PI) : 0;
+                lArm.rotation.x = lp * 0.62;
+              }
+              if (uArm) {
+                const up = p >= 0.35 && p <= 0.9 ? Math.sin(((p - 0.35) / 0.55) * Math.PI) : 0;
+                uArm.rotation.x = up * 0.58;
+              }
+            }
+          } else {
+            if (td) td.rotation.x = 0;
+            if (prop) prop.visible = false;
+            if (tower.mesh.userData.lemonArm) tower.mesh.userData.lemonArm.rotation.x = 0;
+            if (tower.mesh.userData.umbrellaArm) tower.mesh.userData.umbrellaArm.rotation.x = 0;
+          }
         }
 
-        // Pálinkás katapult kar animáció
+        // Pálinkás / Koktél katapult kar animáció
         if (tower.mesh.userData.arm) {
           if (tower.armAnim > 0) {
             tower.armAnim = Math.max(0, tower.armAnim - dt);
@@ -1158,8 +1586,14 @@ export class TavernGame {
           }
         }
 
+        // Házigazda Aura: ha a Kocsmáros a torony közelében áll, gyorsabban tölt újra!
+        const bonuses = this.storage.getBonuses();
+        const inAura =
+          Math.hypot(tower.pad.x - this.player.x, tower.pad.z - this.player.z) <= bonuses.auraRadius;
+        const reloadRate = inAura ? bonuses.auraReloadBoost : 1;
+
         // Tüzelés
-        tower.cooldown -= dt;
+        tower.cooldown -= dt * reloadRate;
         if (tower.cooldown <= 0) {
           const target = this.findBestTarget(tower, stats.range);
           if (target) {
@@ -1168,13 +1602,17 @@ export class TavernGame {
           }
         }
       } else if (tower.typeId === 'rendeles') {
-        // Rendelésfelvevő pult: pulzáló kristály + vendégek beolvasása
+        // Rendelésfelvevő pult: pulzáló kristály + vendégek beolvasása (Bátorító kiáltás gyorsítja!)
+        const bonuses = this.storage.getBonuses();
+        const inAura =
+          Math.hypot(tower.pad.x - this.player.x, tower.pad.z - this.player.z) <= bonuses.auraRadius;
+        const stationRate = inAura ? bonuses.rallyStationMult : 1;
         const orb = tower.mesh.userData.orb;
         if (orb) {
-          orb.rotation.y += dt * 2.2;
+          orb.rotation.y += dt * 2.2 * stationRate;
           orb.position.y = 1.98 + Math.sin(this.elapsed * 3.5) * 0.08;
         }
-        tower.scanTimer -= dt;
+        tower.scanTimer -= dt * stationRate;
         if (tower.scanTimer <= 0) {
           tower.scanTimer = TOWERS.rendeles.scanInterval;
           let scannedAny = false;
@@ -1204,6 +1642,22 @@ export class TavernGame {
         }
       } else if (tower.typeId === 'darts' || tower.typeId === 'biliard') {
         // Darts tábla (1 fő, 3.5 mp) és Biliárdasztal (2 fő, 5 mp)
+        const bonuses = this.storage.getBonuses();
+        const inAura =
+          Math.hypot(tower.pad.x - this.player.x, tower.pad.z - this.player.z) <= bonuses.auraRadius;
+        const rallyMult = inAura ? bonuses.rallyStationMult : 1;
+
+        // Bátorító kiáltás: ha a Kocsmáros az állomás mellett áll, gyorsabban fog újra vendéget!
+        if (rallyMult > 1) {
+          for (const g of this.guests) {
+            if (g.state !== 'walking' || g.distractedBy || g.distractCooldown <= 0) continue;
+            const d = Math.hypot(g.mesh.position.x - tower.pad.x, g.mesh.position.z - tower.pad.z);
+            if (d <= stats.range + 1.2) {
+              g.distractCooldown = Math.max(0, g.distractCooldown - dt * (rallyMult - 1));
+            }
+          }
+        }
+
         tower.heldGuests = tower.heldGuests.filter(
           (g) => g.state === 'walking' && g.distractedBy === tower && g.distractTimer > 0
         );
@@ -1214,7 +1668,24 @@ export class TavernGame {
             if (g.state !== 'walking' || g.distractedBy || g.distractCooldown > 0) continue;
             const dist = Math.hypot(g.mesh.position.x - tower.pad.x, g.mesh.position.z - tower.pad.z);
             if (dist <= stats.range) {
-              const dur = g.isBoss ? stats.holdDuration * 0.45 : stats.holdDuration;
+              let dur = g.isBoss ? stats.holdDuration * 0.45 : stats.holdDuration;
+              let synLabel = null;
+
+              // SZINERGIA: ÜGYETLEN DÁKÓ (Sörágyú + Biliárdasztal): +50% tartás + extra kiszolgáltság!
+              if (tower.typeId === 'biliard' && bonuses.synUgyetlenDako && g.beerHitTimer > 0) {
+                dur *= 1.5;
+                g.clumsyCueActive = true;
+                synLabel = 'Ügyetlen dákó! (+50%)';
+              } else {
+                g.clumsyCueActive = false;
+              }
+
+              // SZINERGIA: KÓVÁLYGÓ CÉLOZGATÁS (Sörágyú + Darts tábla): +2,5 mp tartás!
+              if (tower.typeId === 'darts' && bonuses.synKovalygoCelozgatas && g.beerHitTimer > 0) {
+                dur += 2.5;
+                synLabel = 'Kóválygó célozgatás! (+2,5s)';
+              }
+
               g.distractedBy = tower;
               g.distractTimer = dur;
               g.distractCooldown = stats.reengageCooldown;
@@ -1231,9 +1702,33 @@ export class TavernGame {
                 g.mesh.position.x,
                 2.15,
                 g.mesh.position.z,
-                tower.typeId === 'biliard' ? 'Biliárdozik!' : 'Dartsozik!',
-                'info'
+                synLabel || (tower.typeId === 'biliard' ? 'Biliárdozik!' : 'Dartsozik!'),
+                synLabel ? 'gold' : 'info'
               );
+
+              // SZINERGIA: HARSÁNY NÓTA (Pálinka + Darts/Biliárd): +1 közeli vendég is megáll nézelődni!
+              if (bonuses.synHarsanyNota && g.palinkaHitTimer > 0) {
+                const bystander = this.guests.find(
+                  (o) =>
+                    o !== g &&
+                    o.state === 'walking' &&
+                    !o.distractedBy &&
+                    Math.hypot(o.mesh.position.x - g.mesh.position.x, o.mesh.position.z - g.mesh.position.z) <= 4.0
+                );
+                if (bystander) {
+                  bystander.distractedBy = tower;
+                  bystander.distractTimer = Math.min(3.2, dur * 0.7);
+                  bystander.distractCooldown = stats.reengageCooldown;
+                  tower.heldGuests.push(bystander);
+                  this.cb.onFloatingText(
+                    bystander.mesh.position.x,
+                    2.25,
+                    bystander.mesh.position.z,
+                    'Harsány nóta!',
+                    'gold'
+                  );
+                }
+              }
             }
           }
         }
@@ -1304,27 +1799,71 @@ export class TavernGame {
         this.particles.spawnDust(b.mesh.position);
       }
 
+      // Óriáshordó+: hosszan megmaradó sörhab-ösvény tócsák az ösvényen!
+      if (b.foamTrail) {
+        b.foamAcc = (b.foamAcc || 0) + dt;
+        if (b.foamAcc >= 0.2) {
+          b.foamAcc = 0;
+          const puddle = new THREE.Mesh(
+            new THREE.CircleGeometry(1.05 * (b.widthMult || 1), 12),
+            new THREE.MeshBasicMaterial({
+              color: 0xfff3cf,
+              transparent: true,
+              opacity: 0.72,
+              depthWrite: false,
+            })
+          );
+          puddle.rotation.x = -Math.PI / 2;
+          puddle.position.set(sample.x, 0.11, sample.z);
+          this.scene.add(puddle);
+          this.foamTrails.push({
+            mesh: puddle,
+            x: sample.x,
+            z: sample.z,
+            radius: 1.2 * (b.widthMult || 1),
+            timer: b.foamDuration || 5.5,
+            maxTimer: b.foamDuration || 5.5,
+          });
+        }
+      }
+
       // Ütközés a vendégekkel
+      const hitRad = 1.65 * (b.widthMult || 1);
       for (const g of this.guests) {
         if (g.state !== 'walking' || b.hitIds.has(g.id)) continue;
         const d = Math.hypot(g.mesh.position.x - sample.x, g.mesh.position.z - sample.z);
-        if (d < 1.65) {
+        if (d < hitRad) {
           b.hitIds.add(g.id);
-          g.slowTimer = Math.max(g.slowTimer, spec.slowDuration);
+          const pMult = b.powerMult || 1;
+          g.slowTimer = Math.max(g.slowTimer, spec.slowDuration * pMult);
           g.slowFactor = spec.slowFactor;
           // Hordó sebzi a tűréshatárt és egy kis kiszolgáltságot is ad
           const prevTol = g.tolerance;
-          g.tolerance = Math.max(0, g.tolerance - spec.toleranceDamage);
+          g.tolerance = Math.max(0, g.tolerance - spec.toleranceDamage * pMult);
           if (prevTol > 0 && g.tolerance <= 0) {
             this.triggerShieldShatter(g);
           }
-          g.intoxication = Math.min(g.maxIntoxication, g.intoxication + spec.intoxicationDamage);
+          g.intoxication = Math.min(g.maxIntoxication, g.intoxication + spec.intoxicationDamage * pMult);
           this.particles.burstDrinkSplash(g.mesh.position, 0xd4a456, 8);
           this.cb.onFloatingText(g.mesh.position.x, 2.2, g.mesh.position.z, 'Hordó találat! Lassítva!', 'warn');
           if (g.intoxication >= g.maxIntoxication) {
             this.serveGuestComplete(g);
           }
         }
+      }
+    }
+
+    // Sörhab-ösvény tócsák elhalványulása
+    for (let i = this.foamTrails.length - 1; i >= 0; i--) {
+      const ft = this.foamTrails[i];
+      ft.timer -= dt;
+      if (ft.timer <= 0) {
+        this.scene.remove(ft.mesh);
+        ft.mesh.geometry.dispose();
+        ft.mesh.material.dispose();
+        this.foamTrails.splice(i, 1);
+      } else {
+        ft.mesh.material.opacity = Math.min(0.72, (ft.timer / ft.maxTimer) * 0.85);
       }
     }
   }
@@ -1358,6 +1897,9 @@ export class TavernGame {
       }
 
       // Időzítők
+      if (g.beerHitTimer > 0) g.beerHitTimer = Math.max(0, g.beerHitTimer - dt);
+      if (g.palinkaHitTimer > 0) g.palinkaHitTimer = Math.max(0, g.palinkaHitTimer - dt);
+      if (g.rumHitTimer > 0) g.rumHitTimer = Math.max(0, g.rumHitTimer - dt);
       if (g.slowTimer > 0) {
         g.slowTimer -= dt;
         if (g.slowTimer <= 0) g.slowFactor = 1;
@@ -1369,9 +1911,28 @@ export class TavernGame {
         g.distractCooldown -= dt;
       }
 
+      // Komikus részeges felkiáltások ("Hukk!", "Még egy kört!")
+      g.calloutTimer -= dt;
+      if (g.calloutTimer <= 0) {
+        g.calloutTimer = 7.5 + Math.random() * 7.0;
+        const lines = GUEST_TYPES[g.type]?.callouts;
+        if (lines && lines.length > 0 && (g.intoxication > 0 || Math.random() < 0.38)) {
+          const phrase = lines[(Math.random() * lines.length) | 0];
+          this.cb.onFloatingText(g.mesh.position.x, 2.35, g.mesh.position.z, phrase, 'callout');
+        }
+      }
+
       // Ha el van terelve (Darts / Biliárd)
       if (g.distractedBy && g.distractTimer > 0) {
         g.distractTimer -= dt;
+        // Ügyetlen Dákó: sörös vendég extra kiszolgáltságot kap biliárdozás közben!
+        if (g.clumsyCueActive) {
+          g.intoxication = Math.min(g.maxIntoxication, g.intoxication + dt * 14);
+          if (g.intoxication >= g.maxIntoxication) {
+            this.serveGuestComplete(g);
+            continue;
+          }
+        }
         const dx = g.distractedBy.pad.x - g.mesh.position.x;
         const dz = g.distractedBy.pad.z - g.mesh.position.z;
         g.mesh.rotation.y = Math.atan2(dx, dz);
@@ -1381,6 +1942,7 @@ export class TavernGame {
         u.rightLeg.rotation.x = 0;
         if (g.distractTimer <= 0) {
           g.distractedBy = null;
+          g.clumsyCueActive = false;
         }
         continue;
       }
@@ -1393,8 +1955,19 @@ export class TavernGame {
       }
 
       // Normál / részegesen dülöngélő séta a Söntéspult felé
+      // Kandalló felújítás: 15% lassítás minden benti vendégre! + Óriáshordó+ sörhab-ösvény lassítás!
+      const bonuses = this.storage.getBonuses();
+      let foamSlow = 1.0;
+      for (let f = 0; f < this.foamTrails.length; f++) {
+        const ft = this.foamTrails[f];
+        if (Math.hypot(g.mesh.position.x - ft.x, g.mesh.position.z - ft.z) <= ft.radius) {
+          foamSlow = 0.55;
+          break;
+        }
+      }
       const drunkRatio = g.intoxication / g.maxIntoxication;
-      const moveSpeed = g.baseSpeed * g.slowFactor * (1 - drunkRatio * 0.18);
+      const moveSpeed =
+        g.baseSpeed * Math.min(g.slowFactor, foamSlow) * bonuses.fireplaceSlowMult * (1 - drunkRatio * 0.18);
       g.pathDist += moveSpeed * dt;
 
       if (g.pathDist >= this.totalPathLength) {
@@ -1539,6 +2112,205 @@ export class TavernGame {
     return this.raycaster.ray.intersectPlane(this._groundPlane, outVec);
   }
 
+  // Játszható Kocsmáros mozgatása (WASD / Nyilak + kattintásos odasétálás építéshez!)
+  updatePlayer(dt) {
+    const p = this.player;
+    const u = p.mesh.userData;
+
+    let moveRight = 0;
+    let moveForward = 0;
+    if (this.keys['KeyW'] || this.keys['ArrowUp']) moveForward += 1;
+    if (this.keys['KeyS'] || this.keys['ArrowDown']) moveForward -= 1;
+    if (this.keys['KeyA'] || this.keys['ArrowLeft']) moveRight -= 1;
+    if (this.keys['KeyD'] || this.keys['ArrowRight']) moveRight += 1;
+
+    let vx = 0;
+    let vz = 0;
+
+    const bonuses = this.storage.getBonuses();
+    const moveSpd = p.speed * bonuses.playerSpeedMult;
+
+    if (moveRight !== 0 || moveForward !== 0) {
+      // Kézi WASD irányítás megszakítja az automatikus odasétálást
+      p.pendingBuild = null;
+      const cosY = Math.cos(this.camYaw);
+      const sinY = Math.sin(this.camYaw);
+      vx = moveRight * cosY - moveForward * sinY;
+      vz = -moveRight * sinY - moveForward * cosY;
+      const len = Math.hypot(vx, vz);
+      if (len > 0.001) {
+        vx = (vx / len) * moveSpd;
+        vz = (vz / len) * moveSpd;
+      }
+    } else if (p.pendingBuild) {
+      const { pad, typeId } = p.pendingBuild;
+      if (pad.tower || !pad.unlocked) {
+        p.pendingBuild = null;
+      } else {
+        const dx = pad.x - p.x;
+        const dz = pad.z - p.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist <= p.buildReach * 0.78) {
+          this.placeTowerOnPad(pad, typeId, true);
+        } else {
+          vx = (dx / dist) * (moveSpd * 1.15);
+          vz = (dz / dist) * (moveSpd * 1.15);
+        }
+      }
+    }
+
+    const moving = Math.hypot(vx, vz) > 0.1;
+    if (moving) {
+      p.x += vx * dt;
+      p.z += vz * dt;
+
+      // Kocsma szobahatárok (Pince / VIP csak feloldva járható be!)
+      const bonuses = this.storage.getBonuses();
+      const minX = bonuses.unlockCellar ? -21.2 : -9.8;
+      const maxX = bonuses.unlockVip ? 21.2 : 9.8;
+      p.x = Math.max(minX, Math.min(maxX, p.x));
+      const inMain = p.x >= -10.2 && p.x <= 10.2;
+      const minZ = inMain ? -7.6 : -7.0;
+      const maxZ = inMain ? 6.0 : 7.0;
+      p.z = Math.max(minZ, Math.min(maxZ, p.z));
+
+      const targetAngle = Math.atan2(vx, vz);
+      let diff = targetAngle - p.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      p.angle += diff * Math.min(1, dt * 14);
+      p.walkPhase += dt * 12;
+
+      // Finom kamera-követés, ha a Kocsmáros a képernyő széle felé sétál
+      if (!this.isDragging) {
+        const camDx = p.x - this.targetCamTarget.x;
+        const camDz = p.z - this.targetCamTarget.z;
+        if (Math.abs(camDx) > 5.2) this.targetCamTarget.x += (camDx - Math.sign(camDx) * 5.2) * Math.min(1, dt * 4);
+        if (Math.abs(camDz) > 3.6) this.targetCamTarget.z += (camDz - Math.sign(camDz) * 3.6) * Math.min(1, dt * 4);
+      }
+    }
+
+    // Kocsmáros pozíció + animáció (séta + építés/képesség lendítés)
+    let hopY = moving ? Math.abs(Math.sin(p.walkPhase)) * 0.1 : 0;
+    if (p.actionAnim > 0) {
+      p.actionAnim = Math.max(0, p.actionAnim - dt);
+      hopY += Math.sin((p.actionAnim / 0.45) * Math.PI) * 0.28;
+    }
+    p.mesh.position.set(p.x, hopY, p.z);
+    p.mesh.rotation.y = p.angle;
+
+    const stride = moving ? Math.sin(p.walkPhase) * 0.6 : 0;
+    u.leftLeg.rotation.x = stride;
+    u.rightLeg.rotation.x = -stride;
+    u.leftArm.rotation.x = -stride * 0.7;
+    u.rightArm.rotation.x = p.actionAnim > 0 ? -0.55 : -0.15 + Math.sin(p.walkPhase) * 0.08;
+    u.bodyPivot.rotation.z = moving ? Math.sin(p.walkPhase * 0.5) * 0.06 : 0;
+    if (u.compassRing) {
+      u.compassRing.rotation.y = -p.angle;
+      const pulse = 0.96 + Math.sin(this.elapsed * 4.2) * 0.04;
+      u.compassRing.scale.setScalar(pulse);
+    }
+    if (u.auraGroup) {
+      u.auraGroup.scale.setScalar(bonuses.auraRadius);
+    }
+
+    // Opcionális kamerakövetés bekapcsolva
+    if (this.cameraFollow && !this.isDragging) {
+      this.targetCamTarget.x += (p.x - this.targetCamTarget.x) * Math.min(1, dt * 6);
+      this.targetCamTarget.z += (p.z - this.targetCamTarget.z) * Math.min(1, dt * 6);
+    }
+
+    // Képesség kör-előnézet követi a Kocsmárost
+    if (this.previewAbilityId && this.abilityPreviewRing.visible) {
+      this.abilityPreviewRing.position.set(p.x, 0.17, p.z);
+      this.abilityPreviewFill.position.set(p.x, 0.16, p.z);
+    }
+
+    // Ragyogó pad-jelző (pendingBuild vagy tutorial) animáció
+    if (p.pendingBuild) {
+      this.setPadBeacon(p.pendingBuild.pad);
+    }
+    if (this.padBeacon.visible) {
+      const bm = this.padBeacon.userData;
+      bm.beam.material.opacity = 0.16 + Math.sin(this.elapsed * 5) * 0.08;
+      bm.ring.scale.setScalar(0.95 + Math.sin(this.elapsed * 6) * 0.07);
+    }
+
+    // Tutorial: ha a Kocsmáros odasétált a kijelölt építési helyhez
+    if (!p.tutorialPadReached) {
+      const recPad = this.getRecommendedTutorialPad();
+      if (recPad && Math.hypot(p.x - recPad.x, p.z - recPad.z) <= 3.1) {
+        p.tutorialPadReached = true;
+        this.cb.onTutorialEvent?.('hero_reached_pad', recPad);
+      }
+    }
+  }
+
+  // Elhagyott 3D aranyérmék animálása és mágneses felszedése a Kocsmárossal!
+  updateGoldDrops(dt) {
+    const p = this.player;
+    for (let i = this.goldDrops.length - 1; i >= 0; i--) {
+      const d = this.goldDrops[i];
+      d.age += dt;
+
+      // Rövid kirepülés a vendégből a padlóra (0..0.28s)
+      if (d.age < 0.28) {
+        const t = d.age / 0.28;
+        const curX = d.startX + (d.x - d.startX) * t;
+        const curZ = d.startZ + (d.z - d.startZ) * t;
+        const arcY = Math.sin(t * Math.PI) * 0.75;
+        d.mesh.position.set(curX, arcY, curZ);
+      } else {
+        // Mágneses beszippantás, ha a Kocsmáros közel sétál
+        const dx = p.x - d.x;
+        const dz = p.z - d.z;
+        const dist = Math.hypot(dx, dz);
+
+        if (dist <= p.magnetRadius) {
+          const pull = Math.min(1, dt * 11);
+          d.x += dx * pull;
+          d.z += dz * pull;
+        }
+
+        const bobY = Math.sin(this.elapsed * 4.5 + d.spinPhase) * 0.08;
+        d.mesh.position.set(d.x, Math.max(0, bobY), d.z);
+
+        if (dist <= 1.05) {
+          this.gold += d.amount;
+          this.sfx.playCoinChime();
+          this.particles.burstDrinkSplash(new THREE.Vector3(p.x, 0.9, p.z), 0xffd740, 5);
+          this.cb.onFloatingText(p.x, 2.2, p.z, `+${d.amount} Arany`, 'gold');
+          this.scene.remove(d.mesh);
+          this.goldDrops.splice(i, 1);
+          this.cb.onStateChange();
+          continue;
+        }
+      }
+
+      const ud = d.mesh.userData;
+      ud.coin.rotation.z += dt * 3.4;
+      ud.inner.rotation.z += dt * 3.4;
+      ud.halo.material.opacity = 0.45 + Math.sin(this.elapsed * 5 + d.spinPhase) * 0.22;
+    }
+  }
+
+  updateBarrelSlams(dt) {
+    for (let i = this.barrelSlams.length - 1; i >= 0; i--) {
+      const s = this.barrelSlams[i];
+      s.life -= dt;
+      if (s.life <= 0) {
+        this.scene.remove(s.mesh);
+        this.barrelSlams.splice(i, 1);
+        continue;
+      }
+      const prog = 1 - s.life / s.maxLife;
+      s.mesh.rotation.y += dt * 11;
+      s.mesh.userData.roller.rotation.x += dt * 14;
+      const sc = 0.85 + Math.sin(prog * Math.PI) * 0.55;
+      s.mesh.scale.setScalar(sc * (1 - prog * 0.35));
+    }
+  }
+
   updateCamera(dt) {
     if (this.mode === 'menu') {
       this.camYaw = 0.44 + Math.sin(this.elapsed * 0.25) * 0.14;
@@ -1562,21 +2334,6 @@ export class TavernGame {
     }
 
     this.camYaw += (0.44 - this.camYaw) * Math.min(1, dt * 6);
-    const panSpeed = 13 * dt;
-    let moveRight = 0;
-    let moveForward = 0;
-    if (this.keys['KeyW'] || this.keys['ArrowUp']) moveForward += 1;
-    if (this.keys['KeyS'] || this.keys['ArrowDown']) moveForward -= 1;
-    if (this.keys['KeyA'] || this.keys['ArrowLeft']) moveRight -= 1;
-    if (this.keys['KeyD'] || this.keys['ArrowRight']) moveRight += 1;
-
-    if (moveRight !== 0 || moveForward !== 0) {
-      const cosY = Math.cos(this.camYaw);
-      const sinY = Math.sin(this.camYaw);
-      this.targetCamTarget.x += (moveRight * cosY - moveForward * sinY) * panSpeed;
-      this.targetCamTarget.z += (-moveRight * sinY - moveForward * cosY) * panSpeed;
-    }
-
     this.clampCameraBounds();
     this.updateCameraPosition(false, dt);
   }
@@ -1627,12 +2384,28 @@ export class TavernGame {
       if (this.mode !== 'playing') return;
       if (e.code === 'Escape') {
         this.selectedBuildType = null;
+        this.player.pendingBuild = null;
         this.selectTower(null);
         this.cb.onSelectBuild(null);
+      } else if (e.code === 'KeyE') {
+        // Gyorsépítés a Kocsmáros melletti legközelebbi üres padlólapra!
+        if (this.selectedBuildType) {
+          let nearest = null;
+          let bestD = this.player.buildReach;
+          for (const pad of this.pads) {
+            if (!pad.unlocked || pad.tower) continue;
+            const d = Math.hypot(pad.x - this.player.x, pad.z - this.player.z);
+            if (d <= bestD) {
+              bestD = d;
+              nearest = pad;
+            }
+          }
+          if (nearest) this.placeTowerOnPad(nearest, this.selectedBuildType);
+        }
+      } else if (e.code === 'KeyC') {
+        this.toggleCameraFollow();
       } else if (e.code === 'KeyQ') {
         this.triggerAbility('hazAjandeka');
-      } else if (e.code === 'KeyW' && e.shiftKey) {
-        // Shift+W alternatíva, de a W alapból kamera mozgatás is lehet; az 1/2/3 és kattintás mindig működik
       } else if (e.code === 'Digit1') {
         this.triggerAbility('hazAjandeka');
       } else if (e.code === 'Digit2') {
@@ -1729,8 +2502,30 @@ export class TavernGame {
     this.cb.onStateChange();
   }
 
+  setPaused(flag) {
+    if (this.mode !== 'playing') return;
+    this.paused = !!flag;
+    this.cb.onStateChange();
+  }
+
+  setSpeed(mult) {
+    const allowed = [1, 2, 3, 4];
+    this.speedMultiplier = allowed.includes(mult) ? mult : 1;
+    this.cb.onStateChange();
+  }
+
   toggleSpeed() {
-    this.speedMultiplier = this.speedMultiplier === 1 ? 2 : 1;
+    this.speedMultiplier = (this.speedMultiplier % 4) + 1;
+    this.cb.onStateChange();
+  }
+
+  returnToMainMenu() {
+    this.mode = 'menu';
+    this.paused = false;
+    this.waveActive = false;
+    this.selectedBuildType = null;
+    this.selectTower(null);
+    this.hideRange();
     this.cb.onStateChange();
   }
 }

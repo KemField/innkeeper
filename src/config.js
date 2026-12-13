@@ -46,7 +46,7 @@ export const TOWERS = {
     projectileSpeed: 15.5,
     splashRadius: 0,
     upgradeBaseCost: 55,
-    description: 'Alap hordó-ágyú repülő söröshordókkal és csapóajtós újratöltéssel. 2. és 3. szintje a Képességfán oldható fel!',
+    description: 'Padló csapóajtóból felemelkedő korsó-kilövő torony repülő söröskorsókkal és sörhabos lövésekkel. 2. és 3. szintje a Képességfán oldható fel!',
     color: '#d99526',
   },
   palinka: {
@@ -71,7 +71,7 @@ export const TOWERS = {
     id: 'koktel',
     kind: 'turret',
     name: 'Koktélágyú',
-    shortName: 'Koktélágyú',
+    shortName: 'Koktél',
     drinkType: 'koktel',
     cost: 90,
     range: 6.2,
@@ -89,7 +89,7 @@ export const TOWERS = {
     id: 'rum',
     kind: 'turret',
     name: 'Rumos-ágyú',
-    shortName: 'Rumos ágyú',
+    shortName: 'Rum',
     drinkType: 'rum',
     cost: 130,
     range: 6.8,
@@ -107,7 +107,7 @@ export const TOWERS = {
     id: 'rendeles',
     kind: 'station',
     name: 'Rendelésfelvevő pult',
-    shortName: 'Rendelés',
+    shortName: 'Pult',
     cost: 70,
     range: 5.5,
     scanInterval: 0.35,
@@ -158,45 +158,64 @@ export const TOWER_ORDER = [
 export const GUEST_TYPES = {
   melos: {
     id: 'melos',
+    category: 'melosok',
     name: 'Melós',
+    subtitle: 'Nehéz fizikai munkás',
     weakness: 'palinka',
     tolerance: 15, // 15 beers or 5 rums
+    toleranceLabel: 'Magas',
+    speedLabel: 'Lassú',
     intoxicationMax: 100,
     speed: 1.55,
     goldReward: 20,
     tavernDamage: 1,
     scale: 1.05,
-    description: 'Szívós munkás: magas sörtűrés (15 korsó), de a Pálinkától azonnal elázik.',
+    callouts: ['Hukk!', 'Még egy kört!', 'Csapos, egy felest!', 'Szomjas vagyok!'],
+    description: 'Egész nap a bányákban és a földeken izzad. A sörrel szinte leitatatlan (15 korsó), de a tömény házi pálinka az azonnali gyengéje — pár feles után megroggyan és boldogan távozik.',
   },
   holgy: {
     id: 'holgy',
-    name: 'Hölgy / Nemes',
+    category: 'nemesek',
+    name: 'Hölgy',
+    subtitle: 'Kényes nemesi vendég',
     weakness: 'koktel',
     tolerance: 8,
+    toleranceLabel: 'Alacsony',
+    speedLabel: 'Gyors',
     intoxicationMax: 85,
     speed: 2.35,
     goldReward: 22,
     tavernDamage: 1,
     scale: 0.96,
-    description: 'Gyors léptű nemes vendég. A Koktél a gyengesége.',
+    callouts: ['Mily fenséges!', 'Koktélt kérek!', 'Hukk... jaj!', 'Pompás íz!'],
+    description: 'Finom ízlésű, gyors léptű nemes, aki messziről elkerüli a keserű sört. A színes, gyümölcsös koktéloktól viszont pillanatok alatt elégedetté válik.',
   },
   uriember: {
     id: 'uriember',
+    category: 'uriemberek',
     name: 'Úriember',
+    subtitle: 'Kimért városi úr',
     weakness: 'rum',
     tolerance: 12,
+    toleranceLabel: 'Közepes',
+    speedLabel: 'Közepes',
     intoxicationMax: 110,
     speed: 1.85,
     goldReward: 26,
     tavernDamage: 1,
     scale: 1.0,
-    description: 'Kimért úriember közepes tűréshatárral. A Rum a gyengesége.',
+    callouts: ['Kitűnő évjárat!', 'Egy rumot, kérem!', 'Hukk!', 'Egészségünkre!'],
+    description: 'Cilinderben és monoklival érkezik, méltóságteljesen tartva magát. Közepes a tűréshatára, de az érlelt fűszeres rum azonnal leveszi a lábáról.',
   },
   adobehajto: {
     id: 'adobehajto',
+    category: 'specialis',
     name: 'Adóbehajtó',
+    subtitle: 'Kasszafosztogató hivatalnok',
     weakness: 'rum',
     tolerance: 11,
+    toleranceLabel: 'Közepes',
+    speedLabel: 'Fürge',
     intoxicationMax: 105,
     speed: 2.05,
     goldReward: 42,
@@ -204,13 +223,18 @@ export const GUEST_TYPES = {
     goldSteal: 45,
     isTaxCollector: true,
     scale: 1.02,
-    description: 'Nem inni jött! Ha józanul a Söntéspulthoz ér, Aranyat rabol a kasszából. Ha leitatod, elfelejti az adót!',
+    callouts: ['Hol az adó?!', 'Hukk... milyen adó?', 'Kasszát ide!', 'Még egy rumot!'],
+    description: 'Nem inni jött, hanem beszedni a dézsmát! Ha józanul a Söntéspulthoz ér, 45 Aranyat rabol a kasszából. Ha viszont időben leitatod — főleg Rummal — elfelejti az adót és boldogan kisétál!',
   },
   boss: {
     id: 'boss',
+    category: 'bossok',
     name: 'Kocsmatöltelék Bajnok',
+    subtitle: 'Legendás ivóbajnok',
     weakness: 'palinka',
     tolerance: 45,
+    toleranceLabel: 'Óriási',
+    speedLabel: 'Lomha',
     intoxicationMax: 420,
     speed: 1.15,
     goldReward: 135,
@@ -218,7 +242,8 @@ export const GUEST_TYPES = {
     tavernDamage: 5,
     isBoss: true,
     scale: 1.65,
-    description: 'Legendás ivóbajnok hatalmas tűréshatárral! Legyőzése extra Hírnevet ad.',
+    callouts: ['MÉG EGY HORDÓT!', 'HUKK! KI A BAJNOK?!', 'EZ AZ IGAZI!', 'PÁLINKÁT IDE!'],
+    description: 'Hatalmas termetű ivóbajnok, aki minden 5. hullámban teszi próbára a kocsmát. Óriási tűréshatárát nehéz áttörni, de erős Pálinka-tűzzel megfékezhető, és legyőzése +25 extra Hírnevet ad!',
   },
 };
 
@@ -237,303 +262,615 @@ export const ABILITIES = {
     cooldown: 28,
     knockbackDistance: 5.2,
     staggerDuration: 2.2,
-    maxAffected: 7,
+    maxAffected: 8,
     description: 'Megkondítja a csengőt: hátralöki és megtántorítja a Söntéspulthoz legközelebbi vendégeket.',
   },
   oriashordo: {
     id: 'oriashordo',
-    name: 'Óriáshordó gurítás',
+    name: 'Óriáshordó',
+    shortName: 'Óriáshordó',
     hotkey: '3',
     cooldown: 34,
     speed: 9.5,
     toleranceDamage: 7,
-    intoxicationDamage: 24,
+    intoxicationDamage: 26,
     slowFactor: 0.45,
     slowDuration: 4.5,
     description: 'Egy hatalmas tölgyfahordót gurít végig a pulttól az ösvényen, csökkentve a tűréshatárt és lassítva mindenkit.',
   },
 };
 
+// 3 ÁGÚ PERGAMEN KÉPESSÉGFA SZINERGIA-HIDAKKAL (a tervrajz pontos elrendezése!)
 export const SKILL_TREE_NODES = [
-  // --- 1. OSZLOP: ÚJ ITALTORNYOK, SÖRÁGYÚ FEJLESZTÉSEK ÉS ÁLLOMÁSOK ---
+  // ================= 1. ÁG: SÖNTÉS ÉS ARZENÁL (5 oszlop × 4-5 sor + 6 szinergia-híd) =================
+  // --- 1. OSZLOP: SÖRÁGYÚ ---
   {
-    id: 'unlockSorLv2',
-    name: 'Sörágyú 2. szint',
-    category: 'unlocks',
+    id: 'sor_t1',
+    branch: 'arsenal',
+    lane: 0,
+    tier: 0,
+    name: 'Kézműves Maláta',
     icon: 'sor',
+    maxRank: 1,
+    baseCost: 10,
+    costStep: 0,
+    requires: [],
+    effectText: () => '+20% Sörágyú kiszolgálás és pajzsbontás.',
+  },
+  {
+    id: 'sor_t2',
+    branch: 'arsenal',
+    lane: 0,
+    tier: 1,
+    name: 'Sörágyú 2. szint',
+    icon: 'sorcsap',
+    maxRank: 1,
+    baseCost: 15,
+    costStep: 0,
+    requires: ['sor_t1'],
+    effectText: () => 'Megerősített Korsó-ágyú: +15% tűzgyorsaság és feloldja a 2. vizuális szintet.',
+  },
+  {
+    id: 'sor_t3',
+    branch: 'arsenal',
+    lane: 0,
+    tier: 2,
+    name: 'Habos Nyomás',
+    icon: 'sor',
+    maxRank: 1,
+    baseCost: 22,
+    costStep: 0,
+    requires: ['sor_t2'],
+    effectText: () => '+20% Sörágyú tűzgyorsaság és +15% hatótáv.',
+  },
+  {
+    id: 'sor_t4',
+    branch: 'arsenal',
+    lane: 0,
+    tier: 3,
+    name: 'Sörágyú 3. szint (MAX)',
+    icon: 'sorcsap',
+    maxRank: 1,
+    baseCost: 30,
+    costStep: 0,
+    requires: ['sor_t3'],
+    effectText: () => 'Háromcsövű Mester Korsó-ágyú: +25% Sörágyú erősség!',
+  },
+
+  // --- 2. OSZLOP: ÁLLOMÁSOK (PULT, DARTS, BILIÁRD) ---
+  {
+    id: 'sta_t1',
+    branch: 'arsenal',
+    lane: 1,
+    tier: 0,
+    name: 'Rendelésfelvevő Élesség',
+    icon: 'rendeles',
+    maxRank: 1,
+    baseCost: 10,
+    costStep: 0,
+    requires: [],
+    effectText: () => '+22% Pult szkennelési hatótáv és +15% bónusz a beolvasott vendégekre.',
+  },
+  {
+    id: 'sta_t2',
+    branch: 'arsenal',
+    lane: 1,
+    tier: 1,
+    name: 'Darts Mester',
+    icon: 'darts',
+    maxRank: 1,
+    baseCost: 16,
+    costStep: 0,
+    requires: ['sta_t1'],
+    effectText: () => '+1,2 mp Darts tábla feltartási idő és gyorsabb újrafogás.',
+  },
+  {
+    id: 'sta_t3',
+    branch: 'arsenal',
+    lane: 1,
+    tier: 2,
+    name: 'Biliárd Mester',
+    icon: 'biliard',
+    maxRank: 1,
+    baseCost: 22,
+    costStep: 0,
+    requires: ['sta_t2'],
+    effectText: () => '+1,5 mp Biliárdasztal feltartási idő és +1 extra férőhely!',
+  },
+  {
+    id: 'sta_t4',
+    branch: 'arsenal',
+    lane: 1,
+    tier: 3,
+    name: 'Szórakoztató Hálózat',
+    icon: 'darts',
+    maxRank: 1,
+    baseCost: 28,
+    costStep: 0,
+    requires: ['sta_t3'],
+    effectText: () => '+20% hatótáv minden állomáson és +10% bónusz sebzés feltartott vendégekre.',
+  },
+
+  // --- 3. OSZLOP: PÁLINKÁS-KATAPULT ---
+  {
+    id: 'pal_t1',
+    branch: 'arsenal',
+    lane: 2,
+    tier: 0,
+    name: 'Házi Kisüsti',
+    icon: 'palinka',
+    maxRank: 1,
+    baseCost: 12,
+    costStep: 0,
+    requires: [],
+    effectText: () => '+20% Pálinkás-katapult kiszolgálás (Melósok fő rémálma).',
+  },
+  {
+    id: 'pal_t2',
+    branch: 'arsenal',
+    lane: 2,
+    tier: 1,
+    name: 'Dupla Feles',
+    icon: 'palinka',
+    maxRank: 1,
+    baseCost: 18,
+    costStep: 0,
+    requires: ['pal_t1'],
+    effectText: () => '+18% Pálinka tűzgyorsaság és +20% pajzsbontás.',
+  },
+  {
+    id: 'pal_t3',
+    branch: 'arsenal',
+    lane: 2,
+    tier: 2,
+    name: 'Tüzes Lepárlás',
+    icon: 'palinka',
+    maxRank: 1,
+    baseCost: 26,
+    costStep: 0,
+    requires: ['pal_t2'],
+    effectText: () => '+30% Pálinka kiszolgálás Melósok és a Kocsmatöltelék Bajnok ellen!',
+  },
+  {
+    id: 'pal_t4',
+    branch: 'arsenal',
+    lane: 2,
+    tier: 3,
+    name: 'Betyár Pálinka',
+    icon: 'palinka',
+    maxRank: 1,
+    baseCost: 34,
+    costStep: 0,
+    requires: ['pal_t3'],
+    effectText: () => 'A Pálinka találata 2,2 m-es gőzfelhővel sebzi a szomszédos vendégeket is.',
+  },
+
+  // --- 4. OSZLOP: KOKTÉLÁGYÚ ---
+  {
+    id: 'kok_t1',
+    branch: 'arsenal',
+    lane: 3,
+    tier: 0,
+    name: 'Egzotikus Keverék',
+    icon: 'koktel',
+    maxRank: 1,
+    baseCost: 12,
+    costStep: 0,
+    requires: [],
+    effectText: () => '+20% Koktélágyú kiszolgálás és területi hatás.',
+  },
+  {
+    id: 'kok_t2',
+    branch: 'arsenal',
+    lane: 3,
+    tier: 1,
+    name: 'Koktélágyú 2. szint',
+    icon: 'koktel',
+    maxRank: 1,
+    baseCost: 18,
+    costStep: 0,
+    requires: ['kok_t1'],
+    effectText: () => 'Fejlesztett Koktélágyú: +25% fröccsenési sugár és gyorsabb keverés.',
+  },
+  {
+    id: 'kok_t3',
+    branch: 'arsenal',
+    lane: 3,
+    tier: 2,
+    name: 'Trópusi Szökőkút',
+    icon: 'koktel',
+    maxRank: 1,
+    baseCost: 24,
+    costStep: 0,
+    requires: ['kok_t2'],
+    effectText: () => '+20% Koktél tűzgyorsaság és +20% területi sebzés.',
+  },
+  {
+    id: 'kok_t4',
+    branch: 'arsenal',
+    lane: 3,
+    tier: 3,
+    name: 'Mester Koktélgyár',
+    icon: 'koktel',
+    maxRank: 1,
+    baseCost: 34,
+    costStep: 0,
+    requires: ['kok_t3'],
+    effectText: () => 'Dupla tartályos Mester Koktélgyár: +30% Koktél erősség!',
+  },
+
+  // --- 5. OSZLOP: RUMOS-ÁGYÚ ---
+  {
+    id: 'rum_t1',
+    branch: 'arsenal',
+    lane: 4,
+    tier: 0,
+    name: 'Kalóz Hordóérlelés',
+    icon: 'rum',
     maxRank: 1,
     baseCost: 14,
     costStep: 0,
     requires: [],
-    effectText: (r) =>
-      r > 0
-        ? 'Feloldva! A Sörágyú fejleszthető 2. szintre (sárgaréz abroncsok, nyomásmérő, hordó lőszertár).'
-        : 'Engedélyezi a Sörágyú 2. szintre fejlesztését (Fejlesztett Sörágyú).',
-    nextEffectText: () => 'Feloldja a 2. szintű Fejlesztett Sörágyút a játékban!',
+    effectText: () => '+25% Rumos-ágyú tűréshatár-pajzs bontás minden vendég ellen.',
   },
   {
-    id: 'unlockSorLv3',
-    name: 'Sörágyú 3. szint (MAX)',
-    category: 'unlocks',
-    icon: 'sor',
+    id: 'rum_t2',
+    branch: 'arsenal',
+    lane: 4,
+    tier: 1,
+    name: 'Nehéz Palack',
+    icon: 'rum',
+    maxRank: 1,
+    baseCost: 20,
+    costStep: 0,
+    requires: ['rum_t1'],
+    effectText: () => '+15% Rumos-ágyú hatótáv és tűzgyorsaság.',
+  },
+  {
+    id: 'rum_t3',
+    branch: 'arsenal',
+    lane: 4,
+    tier: 2,
+    name: 'Sötét Fűszer',
+    icon: 'rum',
     maxRank: 1,
     baseCost: 28,
     costStep: 0,
-    requires: ['unlockSorLv2'],
-    effectText: (r) =>
-      r > 0
-        ? 'Feloldva! A Sörágyú fejleszthető 3. szintre (ikercsövű Nehéz Sörágyú).'
-        : 'Engedélyezi a Sörágyú 3. szintre fejlesztését (ikercsövű Nehéz Sörágyú).',
-    nextEffectText: () => 'Feloldja a 3. szintű ikercsövű Nehéz Sörágyút!',
+    requires: ['rum_t2'],
+    effectText: () => '+30% Rum sebzés Úriemberek és Adóbehajtók ellen.',
   },
   {
-    id: 'unlockPalinka',
-    name: 'Pálinkás-katapult',
-    category: 'unlocks',
-    icon: 'palinka',
-    unlocksTower: 'palinka',
-    maxRank: 1,
-    baseCost: 15,
-    costStep: 0,
-    requires: [],
-    effectText: (r) =>
-      r > 0
-        ? 'Feloldva! Megépíthető az alsó sávból. A Melósok fő gyengesége!'
-        : 'Feloldja a Pálinkás-katapult italtornyot (nagy sebzés, Melósok gyengesége).',
-    nextEffectText: () => 'Új italtorony feloldása: Pálinkás-katapult (110g)',
-  },
-  {
-    id: 'unlockKoktel',
-    name: 'Koktélágyú (1. szint)',
-    category: 'unlocks',
-    icon: 'koktel',
-    unlocksTower: 'koktel',
-    maxRank: 1,
-    baseCost: 20,
-    costStep: 0,
-    requires: [],
-    effectText: (r) =>
-      r > 0
-        ? 'Feloldva! Alap Koktélkeverő területi fröccsenéssel, Hölgyek gyengesége!'
-        : 'Feloldja az Alap Koktélkeverő tornyot (területi hatás, Hölgyek gyengesége).',
-    nextEffectText: () => 'Új italtorony feloldása: Koktélágyú (90g)',
-  },
-  {
-    id: 'unlockKoktelLv2',
-    name: 'Koktélágyú 2. szint',
-    category: 'unlocks',
-    icon: 'koktel',
-    maxRank: 1,
-    baseCost: 22,
-    costStep: 0,
-    requires: ['unlockKoktel'],
-    effectText: (r) =>
-      r > 0
-        ? 'Feloldva! A Koktélágyú fejleszthető 2. szintre (keverőtartály, esernyő-kar, csapóajtós pohártár).'
-        : 'Engedélyezi a Koktélágyú 2. szintre fejlesztését (Fejlesztett Koktélágyú).',
-    nextEffectText: () => 'Feloldja a 2. szintű Fejlesztett Koktélágyút!',
-  },
-  {
-    id: 'unlockKoktelLv3',
-    name: 'Koktélágyú 3. szint (MAX)',
-    category: 'unlocks',
-    icon: 'koktel',
+    id: 'rum_t4',
+    branch: 'arsenal',
+    lane: 4,
+    tier: 3,
+    name: 'Kapitány Tartaléka',
+    icon: 'rum',
     maxRank: 1,
     baseCost: 36,
     costStep: 0,
-    requires: ['unlockKoktelLv2'],
-    effectText: (r) =>
-      r > 0
-        ? 'Feloldva! A Koktélágyú fejleszthető 3. szintre (dupla tartályos Mester Koktélgyár).'
-        : 'Engedélyezi a Koktélágyú 3. szintre fejlesztését (Mester Koktélgyár MAX).',
-    nextEffectText: () => 'Feloldja a 3. szintű Mester Koktélgyár tornyot!',
+    requires: ['rum_t3'],
+    effectText: () => 'A Rumos találat 25%-kal lelassítja a vendéget 2,5 másodpercre!',
+  },
+
+  // --- 6 RAGYOGÓ ARANY SZINERGIA-HÍD (Csak akkor oldható fel, ha MINDKÉT összekötött csomópont megvan!) ---
+  {
+    id: 'syn_okos_tuzeles',
+    branch: 'synergy',
+    bridgeBetween: [0, 1],
+    bridgeTier: 0.7,
+    name: 'Okos Tüzelés',
+    subtitle: 'Sörágyú + Rendelésfelvevő pult',
+    icon: 'rendeles',
+    maxRank: 1,
+    baseCost: 20,
+    costStep: 0,
+    requires: ['sor_t1', 'sta_t1'],
+    effectText: () => 'Mind a 4 italtorony automatikusan a saját gyengeségű (beolvasott) vagy 0 tűréshatárú vendégeket célozza először!',
   },
   {
-    id: 'unlockRum',
-    name: 'Rumos-ágyú',
-    category: 'unlocks',
-    icon: 'rum',
-    unlocksTower: 'rum',
+    id: 'syn_ugyetlen_dako',
+    branch: 'synergy',
+    bridgeBetween: [0, 1],
+    bridgeTier: 2.3,
+    name: 'Ügyetlen Dákó',
+    subtitle: 'Sörágyú + Biliárdasztal',
+    icon: 'biliard',
     maxRank: 1,
     baseCost: 25,
     costStep: 0,
-    requires: [],
-    effectText: (r) =>
-      r > 0
-        ? 'Feloldva! Hatékony tűréshatár-bontó ágyú, Úriemberek gyengesége!'
-        : 'Feloldja a Rumos-ágyút (erős pajzsbontás, Úriemberek gyengesége).',
-    nextEffectText: () => 'Új italtorony feloldása: Rumos-ágyú (130g)',
+    requires: ['sor_t3', 'sta_t3'],
+    effectText: () => 'A sörrel eltalált vendégek ügyetlenkednek a Biliárdasztalnál: +50%-kal tovább maradnak, miközben extra kiszolgáltságot kapnak!',
   },
   {
-    id: 'unlockRendeles',
-    name: 'Rendelésfelvevő pult',
-    category: 'unlocks',
-    icon: 'rendeles',
-    unlocksTower: 'rendeles',
-    maxRank: 1,
-    baseCost: 15,
-    costStep: 0,
-    requires: [],
-    effectText: (r) =>
-      r > 0
-        ? 'Feloldva! Felfedi a vendégek rejtett italgyengeségét.'
-        : 'Feloldja a Rendelésfelvevő pultot (beolvassa a vendégek gyengeségét).',
-    nextEffectText: () => 'Új állomás feloldása: Rendelésfelvevő pult (70g)',
-  },
-  {
-    id: 'unlockDarts',
-    name: 'Darts tábla',
-    category: 'unlocks',
+    id: 'syn_kovalygo_celozgatas',
+    branch: 'synergy',
+    bridgeBetween: [1, 2],
+    bridgeTier: 1.5,
+    name: 'Kóválygó Célozgatás',
+    subtitle: 'Sörágyú + Darts tábla',
     icon: 'darts',
-    unlocksTower: 'darts',
     maxRank: 1,
-    baseCost: 20,
+    baseCost: 22,
     costStep: 0,
-    requires: [],
-    effectText: (r) =>
-      r > 0
-        ? 'Feloldva! Megállít 1 vendéget 3,5 másodpercre.'
-        : 'Feloldja a Darts táblát (elterel és megállít 1 elhaladó vendéget).',
-    nextEffectText: () => 'Új állomás feloldása: Darts tábla (80g)',
+    requires: ['sor_t2', 'sta_t2'],
+    effectText: () => 'A sörrel eltalált vendégek mellédobnak a Darts táblánál és +2,5 másodperccel tovább maradnak feltartva!',
   },
   {
-    id: 'unlockBiliard',
-    name: 'Biliárdasztal',
-    category: 'unlocks',
-    icon: 'biliard',
-    unlocksTower: 'biliard',
+    id: 'syn_harsany_nota',
+    branch: 'synergy',
+    bridgeBetween: [2, 3],
+    bridgeTier: 2.1,
+    name: 'Harsány Nóta',
+    subtitle: 'Pálinka + Darts / Biliárd',
+    icon: 'palinka',
+    maxRank: 1,
+    baseCost: 26,
+    costStep: 0,
+    requires: ['pal_t2', 'sta_t2'],
+    effectText: () => 'A pálinkával eltalált vendégek dalra fakadnak az állomásoknál, és +1 közeli elhaladó vendéget is megállítanak nézelődni!',
+  },
+  {
+    id: 'syn_fenyuzo_dicsekves',
+    branch: 'synergy',
+    bridgeBetween: [3, 4],
+    bridgeTier: 1.2,
+    name: 'Fényűző Dicsekvés',
+    subtitle: 'Koktél + Pult',
+    icon: 'koktel',
+    maxRank: 1,
+    baseCost: 24,
+    costStep: 0,
+    requires: ['kok_t2', 'sta_t1'],
+    effectText: () => 'A koktéllal eltalált vendégek dicsekednek, automatikusan felfedve a közelükben (3,5 m) lévő vendégek rejtett italgyengeségét!',
+  },
+  {
+    id: 'syn_tengeralattjaro',
+    branch: 'synergy',
+    bridgeBetween: [3, 4],
+    bridgeTier: 2.4,
+    name: 'Tengeralattjáró',
+    subtitle: 'Sörágyú + Rumos-ágyú',
+    icon: 'rum',
     maxRank: 1,
     baseCost: 30,
     costStep: 0,
-    requires: ['unlockDarts'],
-    effectText: (r) =>
-      r > 0
-        ? 'Feloldva! Egyszerre 2 vendéget tart fel 5 másodpercig.'
-        : 'Feloldja a Biliárdasztalt (egyszerre 2 vendéget tart fel 5 mp-ig).',
-    nextEffectText: () => 'Új állomás feloldása: Biliárdasztal (140g)',
+    requires: ['sor_t3', 'rum_t2'],
+    effectText: () => 'Ha egy rumtól elázott vendéget sörrel találsz el, azonnal szilánkokra töri a teljes maradék Tűréshatár pajzsát!',
   },
 
-  // --- 2. OSZLOP: ITAL ERŐSSÉG ÉS GAZDASÁG ---
+  // ================= 2. FÜL: KOCSMA FELÚJÍTÁSA (Fizikai 3D átalakulás a lepukkant kocsmából!) =================
   {
-    id: 'startingGold',
-    name: 'Telt erszény',
-    category: 'upgrades',
-    icon: 'gold',
-    maxRank: 5,
-    baseCost: 15,
-    costStep: 15,
-    requires: [],
-    effectText: (r) => `+${r * 35} kezdő Arany minden menetben`,
-    nextEffectText: (r) => `Következő szint: +${(r + 1) * 35} kezdő Arany`,
-  },
-  {
-    id: 'sorPotency',
-    name: 'Kézműves maláta',
-    category: 'upgrades',
-    icon: 'sor',
-    maxRank: 5,
-    baseCost: 12,
+    id: 'padloDeszkak',
+    branch: 'tavern',
+    name: 'Padlódeszkák megjavítása I–III',
+    shortName: 'Padlódeszkák I–III',
+    icon: 'floorPlanks',
+    pos: { x: 14, y: 50 },
+    maxRank: 3,
+    baseCost: 14,
     costStep: 14,
     requires: [],
-    effectText: (r) => `+${r * 15}% Sörcsap-vető erősség`,
-    nextEffectText: (r) => `Következő szint: +${(r + 1) * 15}% Sör hatékonyság`,
+    effectText: (r) => {
+      const unlockedCounts = [4, 6, 9, 11];
+      return r >= 3
+        ? 'Minden törött padlódeszka megjavítva! Mind a 11 főtermi építőhely elérhető.'
+        : `Megjavítja a törött, beszakadt padlódeszkákat: ${unlockedCounts[r]} → ${unlockedCounts[r + 1]} főtermi építőhely oldódik fel!`;
+    },
   },
   {
-    id: 'palinkaPotency',
-    name: 'Házi kisüsti',
-    category: 'upgrades',
-    icon: 'palinka',
-    maxRank: 5,
-    baseCost: 18,
-    costStep: 16,
-    requires: ['unlockPalinka'],
-    effectText: (r) => `+${r * 15}% Pálinkás-katapult erősség`,
-    nextEffectText: (r) => `Következő szint: +${(r + 1) * 15}% Pálinka hatékonyság`,
-  },
-  {
-    id: 'koktelPotency',
-    name: 'Egzotikus keverék',
-    category: 'upgrades',
-    icon: 'koktel',
-    maxRank: 5,
-    baseCost: 16,
-    costStep: 15,
-    requires: ['unlockKoktel'],
-    effectText: (r) => `+${r * 15}% Koktél-keverő erősség`,
-    nextEffectText: (r) => `Következő szint: +${(r + 1) * 15}% Koktél hatékonyság`,
-  },
-  {
-    id: 'rumPotency',
-    name: 'Kalóz hordóérlelés',
-    category: 'upgrades',
-    icon: 'rum',
-    maxRank: 5,
+    id: 'csillarok',
+    branch: 'tavern',
+    name: 'Csillárok felszerelése I–II',
+    shortName: 'Csillárok I–II',
+    icon: 'chandelier',
+    pos: { x: 38, y: 20 },
+    maxRank: 2,
     baseCost: 20,
-    costStep: 18,
-    requires: ['unlockRum'],
-    effectText: (r) => `+${r * 15}% Rumos-ágyú erősség`,
-    nextEffectText: (r) => `Következő szint: +${(r + 1) * 15}% Rum hatékonyság`,
+    costStep: 22,
+    requires: ['padloDeszkak'],
+    effectText: (r) =>
+      r >= 2
+        ? '4 ragyogó kovácsoltvas csillár világítja be a termet: +30% hatótáv minden toronynak!'
+        : `Kovácsoltvas gyertyás csillárokat akaszt a mennyezeti gerendákra: +${(r + 1) * 15}% hatótáv minden italtoronynak!`,
   },
   {
-    id: 'abilityCooldown',
-    name: 'Pörgős csapos',
-    category: 'upgrades',
-    icon: 'hazAjandeka',
-    maxRank: 5,
-    baseCost: 18,
+    id: 'asztalok',
+    branch: 'tavern',
+    name: 'Asztalok és padok I–III',
+    shortName: 'Asztalok és padok I–III',
+    icon: 'tavernTable',
+    pos: { x: 38, y: 50 },
+    maxRank: 3,
+    baseCost: 16,
     costStep: 16,
-    requires: [],
-    effectText: (r) => `-${r * 8}% képesség újratöltési idő`,
-    nextEffectText: (r) => `Következő szint: -${(r + 1) * 8}% újratöltési idő`,
+    requires: ['padloDeszkak'],
+    effectText: (r) =>
+      r >= 3
+        ? 'Teljes tölgyfa berendezés: több vendég hullámonként, +45% Arany és +45% Hírnév bevétel!'
+        : `Tölgyfa asztalokat, padokat és korsókat helyez ki a terembe: több vendéget vonz (+${(r + 1) * 15}% Arany és Hírnév bevétel)!`,
   },
-
-  // --- 3. OSZLOP: KOCSMA BŐVÍTÉSE (ÚJ TERMEK) ---
   {
-    id: 'unlockCellar',
-    name: 'Pincehelyiség',
-    category: 'rooms',
-    icon: 'oriashordo',
+    id: 'sontespult',
+    branch: 'tavern',
+    name: 'Söntéspult megerősítése I–II',
+    shortName: 'Söntéspult I–II',
+    icon: 'barCounter',
+    pos: { x: 38, y: 80 },
+    maxRank: 2,
+    baseCost: 18,
+    costStep: 22,
+    requires: ['padloDeszkak'],
+    effectText: (r) => {
+      const hps = [10, 15, 20];
+      return r >= 2
+        ? 'Vasalt tölgyfa Söntéspult óriás hordópiramissal: 20 max Kocsma Élet!'
+        : `Megerősíti a düledező pultot vasalt tölgyfára és söröshordókra: max Élet ${hps[r]} → ${hps[r + 1]}!`;
+    },
+  },
+  {
+    id: 'kandallo',
+    branch: 'tavern',
+    name: 'Kandalló megépítése',
+    shortName: 'Kandalló',
+    icon: 'fireplace',
+    pos: { x: 61, y: 50 },
     maxRank: 1,
     baseCost: 40,
     costStep: 0,
-    requires: [],
+    requires: ['padloDeszkak'],
+    visualParents: ['csillarok', 'asztalok', 'sontespult'],
     effectText: (r) =>
       r > 0
-        ? 'Megnyitva! A nyugati pinceajtók nyitva állnak, +6 toronyhely és hosszabb útvonal.'
-        : 'Megnyitja a Pincehelyiséget: hosszabb ösvény és +6 új építési hely.',
-    nextEffectText: () => 'Megnyitja a Pincehelyiséget és 6 extra építési pontot!',
+        ? 'Lobogó 3D kőkandalló melegíti a termet: minden benti vendég 15%-kal lassabban sétál!'
+        : 'Lobogó 3D kőkandalló jelenik meg a teremben meleg fénnyel: a vendégek 15%-kal lassabban sétálnak!',
   },
   {
     id: 'unlockVip',
+    branch: 'tavern',
     name: 'VIP Különterem',
-    category: 'rooms',
-    icon: 'hirnev',
+    shortName: 'VIP Különterem',
+    icon: 'vipDoor',
+    pos: { x: 85, y: 28 },
     maxRank: 1,
-    baseCost: 55,
+    baseCost: 50,
     costStep: 0,
-    requires: [],
+    requires: ['kandallo'],
     effectText: (r) =>
       r > 0
-        ? 'Megnyitva! A keleti bársonykötél lekerült, +6 VIP toronyhely és hosszabb útvonal.'
-        : 'Megnyitja a VIP Különtermet: hosszabb ösvény és +6 új építési hely.',
-    nextEffectText: () => 'Megnyitja a VIP Különtermet és 6 extra építési pontot!',
+        ? 'Megnyitva! A keleti VIP Különterem nyitva áll: +6 építőhely és hosszabb ösvény.'
+        : 'Eltávolítja a deszkákat és a lakatot: megnyitja a keleti VIP Különtermet (+6 építőhely, hosszabb út).',
+  },
+  {
+    id: 'unlockCellar',
+    branch: 'tavern',
+    name: 'Pincehelyiség',
+    shortName: 'Pincehelyiség',
+    icon: 'cellarDoor',
+    pos: { x: 85, y: 72 },
+    maxRank: 1,
+    baseCost: 45,
+    costStep: 0,
+    requires: ['kandallo'],
+    effectText: (r) =>
+      r > 0
+        ? 'Megnyitva! A nyugati Pincehelyiség nyitva áll: +6 építőhely és hosszabb ösvény.'
+        : 'Eltávolítja a deszkákat és a lakatot: megnyitja a nyugati Pincehelyiséget (+6 építőhely, hosszabb út).',
+  },
+
+  // ================= 3. FÜL: KOCSMÁROS ÉS HÁZIREND =================
+  {
+    id: 'furgeLeptek',
+    branch: 'bartender',
+    name: 'Fürge léptek',
+    shortName: 'Fürge léptek',
+    icon: 'wingedBoot',
+    pos: { x: 20, y: 28 },
+    maxRank: 3,
+    baseCost: 12,
+    costStep: 12,
+    requires: [],
+    effectText: (r) =>
+      r >= 3
+        ? '+45% Kocsmáros WASD mozgási sebesség!'
+        : `+${(r + 1) * 15}% Kocsmáros WASD mozgási sebesség a teremben.`,
+  },
+  {
+    id: 'hazigazdaAura',
+    branch: 'bartender',
+    name: 'Házigazda Aura',
+    shortName: 'Házigazda Aura',
+    icon: 'innkeeperAura',
+    pos: { x: 50, y: 28 },
+    maxRank: 3,
+    baseCost: 16,
+    costStep: 16,
+    requires: ['furgeLeptek'],
+    effectText: (r) => {
+      const nextR = Math.min(3, r + 1);
+      return `Az arany Házigazda Aura (${(4.2 + nextR * 0.85).toFixed(1)} m) +${20 + nextR * 15}% újratöltési gyorsítást ad a közeli tornyoknak!`;
+    },
+  },
+  {
+    id: 'batoritoKialtas',
+    branch: 'bartender',
+    name: 'Bátorító kiáltás',
+    shortName: 'Bátorító kiáltás',
+    icon: 'rallyShout',
+    pos: { x: 80, y: 28 },
+    maxRank: 2,
+    baseCost: 22,
+    costStep: 20,
+    requires: ['hazigazdaAura'],
+    effectText: (r) => {
+      const nextR = Math.min(2, r + 1);
+      return `Ha a Kocsmáros Darts, Biliárd vagy Pult mellett áll, +${nextR * 50}% gyorsabban pörögnek az állomások időzítői!`;
+    },
+  },
+  {
+    id: 'hazAjandekaPlus',
+    branch: 'bartender',
+    name: 'A ház ajándéka+',
+    shortName: 'A ház ajándéka+',
+    icon: 'hazAjandeka',
+    pos: { x: 20, y: 74 },
+    maxRank: 2,
+    baseCost: 18,
+    costStep: 18,
+    requires: [],
+    effectText: (r) => {
+      const nextR = Math.min(2, r + 1);
+      return `-${nextR * 18}% újratöltési idő és kritikus sortűz (+${nextR * 45}% sebzés minden lövésre)!`;
+    },
+  },
+  {
+    id: 'zaroraKolompPlus',
+    branch: 'bartender',
+    name: 'Záróra-kolomp+',
+    shortName: 'Záróra-kolomp+',
+    icon: 'zaroraKolomp',
+    pos: { x: 50, y: 74 },
+    maxRank: 2,
+    baseCost: 20,
+    costStep: 18,
+    requires: [],
+    effectText: (r) => {
+      const nextR = Math.min(2, r + 1);
+      return `+${nextR * 35}% erősebb hátralökés és +${nextR * 1.5} mp extra bénítás a Záróra-kolompnál!`;
+    },
+  },
+  {
+    id: 'oriashordoPlus',
+    branch: 'bartender',
+    name: 'Óriáshordó+',
+    shortName: 'Óriáshordó+',
+    icon: 'oriashordo',
+    pos: { x: 80, y: 74 },
+    maxRank: 2,
+    baseCost: 22,
+    costStep: 20,
+    requires: [],
+    effectText: (r) => {
+      const nextR = Math.min(2, r + 1);
+      return `Szélesebb Óriáshordó (+${nextR * 35}% hatótáv) és hosszan megmaradó sörhab-ösvény, amely lelassítja a mögötte jövő vendégeket!`;
+    },
   },
 ];
 
-// Építési pontok (kör alakú padlólapok) koordinátái szobák szerint
+// Építési pontok (kör alakú padlólapok) koordinátái szobák és padlójavítási szint (floorTier) szerint
 export const BUILD_PADS = [
-  // Főterem (Main Hall) — 11 pad
-  { id: 'main_1', room: 'main', x: -5.6, z: -5.2 },
-  { id: 'main_2', room: 'main', x: -5.6, z: -1.0 },
-  { id: 'main_3', room: 'main', x: -5.6, z: 2.0 },
-  { id: 'main_4', room: 'main', x: -0.4, z: -6.0 },
-  { id: 'main_5', room: 'main', x: 4.8, z: -6.0 },
-  { id: 'main_6', room: 'main', x: -0.5, z: -1.2 },
-  { id: 'main_7', room: 'main', x: 4.8, z: -1.2 },
-  { id: 'main_8', room: 'main', x: -0.5, z: 2.0 },
-  { id: 'main_9', room: 'main', x: 4.8, z: 2.0 },
-  { id: 'main_10', room: 'main', x: -5.6, z: 6.4 },
-  { id: 'main_11', room: 'main', x: 6.2, z: 6.6 },
+  // Főterem (Main Hall) — 4 kezdő hely (tier 0) + 7 törött padlós hely (tier 1–3)
+  { id: 'main_1', room: 'main', floorTier: 0, x: -5.6, z: -5.2 },
+  { id: 'main_2', room: 'main', floorTier: 0, x: -5.6, z: -1.0 },
+  { id: 'main_3', room: 'main', floorTier: 1, x: -5.6, z: 2.0 },
+  { id: 'main_4', room: 'main', floorTier: 0, x: -0.4, z: -6.0 },
+  { id: 'main_5', room: 'main', floorTier: 1, x: 4.8, z: -6.0 },
+  { id: 'main_6', room: 'main', floorTier: 0, x: -0.5, z: -1.2 },
+  { id: 'main_7', room: 'main', floorTier: 2, x: 4.8, z: -1.2 },
+  { id: 'main_8', room: 'main', floorTier: 2, x: -0.5, z: 2.0 },
+  { id: 'main_9', room: 'main', floorTier: 2, x: 4.8, z: 2.0 },
+  { id: 'main_10', room: 'main', floorTier: 3, x: -5.6, z: 6.4 },
+  { id: 'main_11', room: 'main', floorTier: 3, x: 6.2, z: 6.6 },
 
   // Pincehelyiség (Cellar, West) — 6 pad
   { id: 'cellar_1', room: 'cellar', x: -13.2, z: -2.8 },
@@ -599,53 +936,54 @@ export function buildPathWaypoints(unlockedCellar, unlockedVip) {
   return pts;
 }
 
-// Hullámgenerátor — fokozatosan nehezedő roguelike hullámok, minden 5. hullámban Boss!
-export function generateWave(waveNum) {
+// Hullámgenerátor — fokozatosan nehezedő roguelite hullámok, minden 5. hullámban Boss!
+// Az Asztalok és padok fejlesztés extra vendégeket vonz, így több Aranyat és Hírnevet hoz!
+export function generateWave(waveNum, tableRank = 0) {
   const groups = [];
   const isBossWave = waveNum % 5 === 0;
   const scaleTol = 1 + (waveNum - 1) * 0.12;
   const scaleIntox = 1 + (waveNum - 1) * 0.1;
+  const crowdMult = 1 + tableRank * 0.16;
 
   if (waveNum === 1) {
-    // Barátságos kezdő hullám: csak Sörcsap-vetővel is élvezetesen teljesíthető!
-    groups.push({ type: 'holgy', count: 3, interval: 2.1, tolMultOverride: 0.65, intoxMultOverride: 0.8 });
-    groups.push({ type: 'melos', count: 2, interval: 2.4, tolMultOverride: 0.55, intoxMultOverride: 0.85 });
+    groups.push({ type: 'holgy', count: Math.round(3 * crowdMult), interval: 2.0, tolMultOverride: 0.65, intoxMultOverride: 0.8 });
+    groups.push({ type: 'melos', count: Math.round(2 * crowdMult), interval: 2.3, tolMultOverride: 0.55, intoxMultOverride: 0.85 });
   } else if (waveNum === 2) {
-    groups.push({ type: 'holgy', count: 4, interval: 1.5, tolMultOverride: 0.85 });
-    groups.push({ type: 'melos', count: 4, interval: 1.7, tolMultOverride: 0.8 });
-    groups.push({ type: 'uriember', count: 2, interval: 1.8, tolMultOverride: 0.85 });
+    groups.push({ type: 'holgy', count: Math.round(4 * crowdMult), interval: 1.45, tolMultOverride: 0.85 });
+    groups.push({ type: 'melos', count: Math.round(4 * crowdMult), interval: 1.65, tolMultOverride: 0.8 });
+    groups.push({ type: 'uriember', count: Math.round(2 * crowdMult), interval: 1.75, tolMultOverride: 0.85 });
   } else if (waveNum === 3) {
-    groups.push({ type: 'holgy', count: 6, interval: 1.15 });
-    groups.push({ type: 'uriember', count: 5, interval: 1.35 });
-    groups.push({ type: 'adobehajto', count: 2, interval: 2.2 });
-    groups.push({ type: 'melos', count: 4, interval: 1.4 });
+    groups.push({ type: 'holgy', count: Math.round(6 * crowdMult), interval: 1.1 });
+    groups.push({ type: 'uriember', count: Math.round(5 * crowdMult), interval: 1.3 });
+    groups.push({ type: 'adobehajto', count: 2, interval: 2.1 });
+    groups.push({ type: 'melos', count: Math.round(4 * crowdMult), interval: 1.35 });
   } else if (waveNum === 4) {
-    groups.push({ type: 'melos', count: 7, interval: 1.2 });
-    groups.push({ type: 'adobehajto', count: 3, interval: 1.8 });
-    groups.push({ type: 'holgy', count: 7, interval: 1.0 });
-    groups.push({ type: 'uriember', count: 6, interval: 1.25 });
+    groups.push({ type: 'melos', count: Math.round(7 * crowdMult), interval: 1.15 });
+    groups.push({ type: 'adobehajto', count: 3, interval: 1.75 });
+    groups.push({ type: 'holgy', count: Math.round(7 * crowdMult), interval: 0.95 });
+    groups.push({ type: 'uriember', count: Math.round(6 * crowdMult), interval: 1.2 });
   } else {
-    const baseCount = 6 + Math.floor(waveNum * 1.6);
+    const baseCount = Math.round((6 + Math.floor(waveNum * 1.6)) * crowdMult);
     groups.push({
       type: 'melos',
       count: Math.ceil(baseCount * 0.34),
-      interval: Math.max(0.65, 1.35 - waveNum * 0.04),
+      interval: Math.max(0.55, 1.35 - waveNum * 0.04),
     });
     groups.push({
       type: 'holgy',
       count: Math.ceil(baseCount * 0.28),
-      interval: Math.max(0.55, 1.1 - waveNum * 0.03),
+      interval: Math.max(0.5, 1.1 - waveNum * 0.03),
     });
     groups.push({
       type: 'uriember',
       count: Math.ceil(baseCount * 0.24),
-      interval: Math.max(0.65, 1.25 - waveNum * 0.03),
+      interval: Math.max(0.55, 1.25 - waveNum * 0.03),
     });
     if (waveNum >= 3) {
       groups.push({
         type: 'adobehajto',
         count: Math.max(2, Math.floor(waveNum * 0.45)),
-        interval: 1.6,
+        interval: 1.55,
       });
     }
     if (isBossWave) {
@@ -680,12 +1018,13 @@ export function generateWave(waveNum) {
     counts[s.type] = (counts[s.type] || 0) + 1;
   }
 
+  const incomeMult = 1 + tableRank * 0.15;
   return {
     waveNum,
     isBossWave,
     spawns,
     counts,
-    hirnevBase: 14 + waveNum * 4,
-    hirnevPerfectBonus: 8 + Math.floor(waveNum * 2),
+    hirnevBase: Math.round((14 + waveNum * 4) * incomeMult),
+    hirnevPerfectBonus: Math.round((8 + Math.floor(waveNum * 2)) * incomeMult),
   };
 }

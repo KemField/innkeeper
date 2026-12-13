@@ -1,32 +1,185 @@
 // Magyar nyelvű letisztult HUD, interaktív Tutorial bekarikázással, SVG ikonok és 3 oszlopos Képességfa
 import {
   ABILITIES,
+  DRINK_TYPES,
   GUEST_TYPES,
   SKILL_TREE_NODES,
   TOWERS,
   TOWER_ORDER,
 } from './config.js';
 
-// Procedurális SVG ikonok (zéró külső képfájl)
+// Középkori festői SVG ikonok (a HUD tervrajz pontos stílusában!)
 export function getSvgIcon(name) {
   const icons = {
-    hp: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.6-9.2-9C1 8.5 3.3 5 6.8 5c2 0 3.7 1.1 5.2 2.8C13.5 6.1 15.2 5 17.2 5 20.7 5 23 8.5 21.2 12c-2.2 4.4-9.2 9-9.2 9z" fill="#e05252" stroke="#ffd4d4" stroke-width="1.4"/></svg>`,
-    gold: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#eab308" stroke="#fff3b0" stroke-width="1.8"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#925b06" stroke-width="1.3"/><path d="M12 8v8M9.8 10.2h4.4" stroke="#925b06" stroke-width="1.4" stroke-linecap="round"/></svg>`,
-    hirnev: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.8 5.7 6.3.9-4.5 4.4 1.1 6.2L12 16.8l-5.7 2.9 1.1-6.2-4.5-4.4 6.3-.9L12 2.5z" fill="#c084fc" stroke="#f3e8ff" stroke-width="1.4"/></svg>`,
+    // FELSŐ SÁV IKONOK: Piros szív + habzó söröskorsó, csiszolt aranyérme, arany csillag
+    hp: `<svg viewBox="0 0 48 48" fill="none">
+      <path d="M22 40C22 40 6 29.8 4.4 18.2C3.2 10.5 9.2 5 15.8 6.4C19.2 7.1 21.4 9.6 22 11.8C22.6 9.6 24.8 7.1 28.2 6.4C34.8 5 40.8 10.5 39.6 18.2C38 29.8 22 40 22 40Z" fill="#d92b2b" stroke="#520c0c" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M11 13.5C11.6 10.4 14.5 9.2 17.2 10.2" stroke="#ff9494" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="21" y="21" width="15" height="20" rx="2.6" fill="#d88f22" stroke="#4a280a" stroke-width="2.2"/>
+      <rect x="21" y="25" width="15" height="3" fill="#5e6573"/>
+      <rect x="21" y="34" width="15" height="3" fill="#5e6573"/>
+      <path d="M36 25h4a3.2 3.2 0 010 7.5h-4" stroke="#c98b3e" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M19.5 21.5c0-3.2 2.8-5 5.4-4 1.3-2.4 5.2-2.4 6.8-.2 2.6-.7 5.3 1.2 4.8 4.2H19.5z" fill="#fff7e2" stroke="#b89a6a" stroke-width="1.4"/>
+      <path d="M24 21.5v5.5" stroke="#fff7e2" stroke-width="3" stroke-linecap="round"/>
+    </svg>`,
+
+    gold: `<svg viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="20" fill="#d48914" stroke="#5c3105" stroke-width="2.6"/>
+      <circle cx="24" cy="24" r="16.5" fill="#f7c438" stroke="#ffe999" stroke-width="1.8"/>
+      <polygon points="24,11 33,17 33,31 24,37 15,31 15,17" fill="#e59e1c" stroke="#995b08" stroke-width="2"/>
+      <polygon points="24,13.5 30.5,18 30.5,30 24,34.5 17.5,30 17.5,18" fill="#ffd859"/>
+      <path d="M15 16l6-4M13 24l3-6" stroke="#fff7cc" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+    </svg>`,
+
+    hirnev: `<svg viewBox="0 0 48 48" fill="none">
+      <polygon points="24,3.5 29.8,16.2 43.8,17.8 33.4,27.4 36.2,41.4 24,34.4 11.8,41.4 14.6,27.4 4.2,17.8 18.2,16.2" fill="#f2b824" stroke="#5c3506" stroke-width="2.4" stroke-linejoin="round"/>
+      <polygon points="24,5 24,24 18.2,16.2" fill="#fff099"/>
+      <polygon points="24,5 29.8,16.2 24,24" fill="#ffd857"/>
+      <polygon points="43.8,17.8 24,24 29.8,16.2" fill="#ffe680"/>
+      <polygon points="36.2,41.4 24,24 33.4,27.4" fill="#c9800c"/>
+      <polygon points="11.8,41.4 24,24 24,34.4" fill="#d99114"/>
+      <polygon points="4.2,17.8 18.2,16.2 24,24" fill="#ffdf6b"/>
+    </svg>`,
+
     wave: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 19V5l14 4-14 4" fill="#d97706" stroke="#fde68a" stroke-width="1.6" stroke-linejoin="round"/><line x1="4" y1="4" x2="4" y2="21" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/></svg>`,
 
+    // BAL ALSÓ VENDÉGLISTA BŐRKÖTÉSŰ KÖNYV
+    guestBook: `<svg viewBox="0 0 64 64" fill="none">
+      <path d="M12 41L31 53L54 38L54 32L31 46L12 35Z" fill="#dfd0b0" stroke="#4a2e16" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M10 34L31 46L55 31L34 19Z" fill="#7c4722" stroke="#2d1709" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M10 34V41L31 53V46Z" fill="#542e14" stroke="#2d1709" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M14 33L31 43L50 31L33 21Z" fill="#9a5c2e" stroke="#4a2811" stroke-width="1.4"/>
+      <path d="M27 29.5c2-1.8 5.5-2 7.5-.4 1.5 1.2 1.2 3.8-1 5.2-2.2 1.4-5.6 1.2-7-.5-1.2-1.4-.9-3.1.5-4.3z" fill="#e5be78"/>
+      <path d="M26.5 29l-2.5-3.2 4.2 1.4M34.5 29l3.2-2.2-1.4 3.8" stroke="#e5be78" stroke-width="2" stroke-linecap="round"/>
+      <path d="M38 45v11l3.5-2.6L45 56V41" fill="#c92e2e" stroke="#4a0f0f" stroke-width="1.8" stroke-linejoin="round"/>
+      <circle cx="15" cy="34" r="2.2" fill="#e5b84c" stroke="#3d240b" stroke-width="1.2"/>
+      <circle cx="31" cy="43.5" r="2.2" fill="#e5b84c" stroke="#3d240b" stroke-width="1.2"/>
+      <circle cx="50" cy="31" r="2.2" fill="#e5b84c" stroke="#3d240b" stroke-width="1.2"/>
+      <circle cx="34" cy="21.5" r="2.2" fill="#e5b84c" stroke="#3d240b" stroke-width="1.2"/>
+    </svg>`,
+
+    // KIS ITAL IKON (vendég gyengeség buborékhoz & képességfához)
     sor: `<svg viewBox="0 0 32 32" fill="none"><rect x="6" y="10" width="14" height="17" rx="2.5" fill="#e5a324" stroke="#5c3610" stroke-width="1.8"/><path d="M20 13h4a3 3 0 010 6h-4" stroke="#e8c88c" stroke-width="2.5" stroke-linecap="round"/><path d="M5 10c0-3 3-4.5 5.5-3.5C11.5 4.5 15 4.5 16.5 6.5 19 5.5 21.5 7.5 21 10H5z" fill="#fff7e2" stroke="#d4c29a" stroke-width="1.2"/></svg>`,
-    palinka: `<svg viewBox="0 0 32 32" fill="none"><path d="M9 8h14l-2.4 17H11.4L9 8z" fill="#ffb347" stroke="#fff0cc" stroke-width="1.8" stroke-linejoin="round"/><path d="M10.4 14h11.2l-1.4 10h-8.4l-1.4-10z" fill="#e86f1c"/><circle cx="16" cy="18" r="2" fill="#ffe8a3"/></svg>`,
-    koktel: `<svg viewBox="0 0 32 32" fill="none"><path d="M5 8h22L16 19 5 8z" fill="#ff5fa2" stroke="#ffe0ef" stroke-width="1.6" stroke-linejoin="round"/><line x1="16" y1="19" x2="16" y2="27" stroke="#d8f3f8" stroke-width="2.2"/><line x1="11" y1="27" x2="21" y2="27" stroke="#d8f3f8" stroke-width="2.2" stroke-linecap="round"/><path d="M19 9l5-5" stroke="#5ce1e6" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="4" r="2.2" fill="#5ce1e6"/></svg>`,
-    rum: `<svg viewBox="0 0 32 32" fill="none"><rect x="13" y="4" width="6" height="6" rx="1" fill="#5c1f10" stroke="#e6b87d" stroke-width="1.3"/><path d="M11 10h10l2 5v12a2 2 0 01-2 2H11a2 2 0 01-2-2V15l2-5z" fill="#9e3b24" stroke="#e6b87d" stroke-width="1.6"/><rect x="11.5" y="16" width="9" height="7" rx="1" fill="#f2dec0"/><path d="M14 18l4 3m0-3l-4 3" stroke="#5c1f10" stroke-width="1.4"/></svg>`,
 
-    rendeles: `<svg viewBox="0 0 32 32" fill="none"><rect x="6" y="13" width="20" height="14" rx="2" fill="#7c4b27" stroke="#e8c37a" stroke-width="1.6"/><circle cx="16" cy="9" r="5" fill="#4ea8de" stroke="#d9f4ff" stroke-width="1.6"/><path d="M16 6v6M13 9h6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>`,
-    darts: `<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="11" fill="#232327" stroke="#f0e4c8" stroke-width="1.5"/><circle cx="16" cy="16" r="8" fill="#f0e4c8"/><circle cx="16" cy="16" r="5" fill="#2f8f4e"/><circle cx="16" cy="16" r="2.4" fill="#d93636"/><path d="M24 8l-7 7" stroke="#ffd046" stroke-width="2.2" stroke-linecap="round"/></svg>`,
-    biliard: `<svg viewBox="0 0 32 32" fill="none"><rect x="4" y="9" width="24" height="14" rx="2.5" fill="#1f8a4c" stroke="#855129" stroke-width="3"/><circle cx="13" cy="16" r="2.4" fill="#fff"/><circle cx="19" cy="14" r="2.1" fill="#ffd046"/><circle cx="19" cy="18.5" r="2.1" fill="#d93636"/></svg>`,
+    // TORONY KÁRTYA ILLUSZTRÁCIÓK (pergamen kerethez)
+    sorcsap: `<svg viewBox="0 0 56 56" fill="none">
+      <ellipse cx="28" cy="46" rx="18" ry="4.5" fill="#7d532b" opacity="0.35"/>
+      <rect x="13" y="34" width="28" height="8" rx="2" fill="#6b3e1b" stroke="#2c1708" stroke-width="2"/>
+      <circle cx="19" cy="42" r="6.5" fill="#8c5426" stroke="#2c1708" stroke-width="2"/>
+      <circle cx="19" cy="42" r="2.2" fill="#4f5663"/>
+      <circle cx="36" cy="42" r="6.5" fill="#8c5426" stroke="#2c1708" stroke-width="2"/>
+      <circle cx="36" cy="42" r="2.2" fill="#4f5663"/>
+      <g transform="rotate(-24 27 25)">
+        <rect x="12" y="15" width="29" height="19" rx="5" fill="#a86730" stroke="#361c09" stroke-width="2.2"/>
+        <rect x="18" y="14.5" width="4" height="20" fill="#525a66" stroke="#22262e" stroke-width="1.2"/>
+        <rect x="30" y="14.5" width="4" height="20" fill="#525a66" stroke="#22262e" stroke-width="1.2"/>
+        <ellipse cx="41" cy="24.5" rx="3.2" ry="8.8" fill="#2c170a" stroke="#d9a43d" stroke-width="1.8"/>
+        <path d="M19 15v-4.5h10V15" stroke="#d9a43d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <circle cx="43" cy="18" r="4.5" fill="#fff7e2" stroke="#c9b28a" stroke-width="1.2"/>
+      <circle cx="47" cy="22" r="3.2" fill="#fff7e2"/>
+    </svg>`,
 
-    hazAjandeka: `<svg viewBox="0 0 32 32" fill="none"><path d="M7 22l5-12 5 12H7z" fill="#e5a324" stroke="#fff3c4" stroke-width="1.4"/><path d="M15 22l5-12 5 12H15z" fill="#ff7b36" stroke="#fff3c4" stroke-width="1.4"/><path d="M16 4l1.5 3.5L21 9l-3.5 1.5L16 14l-1.5-3.5L11 9l3.5-1.5L16 4z" fill="#ffe066"/></svg>`,
-    zaroraKolomp: `<svg viewBox="0 0 32 32" fill="none"><path d="M16 5c-5 0-8 4-8 10v5l-2.5 2.5h21L24 20v-5c0-6-3-10-8-10z" fill="#eab308" stroke="#fff2b2" stroke-width="1.6" stroke-linejoin="round"/><circle cx="16" cy="26" r="2.5" fill="#fff2b2"/></svg>`,
-    oriashordo: `<svg viewBox="0 0 32 32" fill="none"><ellipse cx="16" cy="16" rx="11" ry="9" fill="#8a5226" stroke="#303238" stroke-width="2"/><line x1="10" y1="8" x2="10" y2="24" stroke="#303238" stroke-width="2.2"/><line x1="22" y1="8" x2="22" y2="24" stroke="#303238" stroke-width="2.2"/><path d="M6 16h20" stroke="#c28b52" stroke-width="1.4"/></svg>`,
+    palinka: `<svg viewBox="0 0 56 56" fill="none">
+      <ellipse cx="28" cy="48" rx="17" ry="3.8" fill="#7d532b" opacity="0.3"/>
+      <rect x="27" y="7" width="8" height="6" rx="1.5" fill="#a66832" stroke="#3b200b" stroke-width="1.8"/>
+      <path d="M27.5 13h7v7l5.5 6.5v17.5a3 3 0 01-3 3H25a3 3 0 01-3-3V26.5L27.5 20v-7z" fill="#e8c888" stroke="#472a10" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M23 30h16v13.5a2 2 0 01-2 2H25a2 2 0 01-2-2V30z" fill="#e0881f"/>
+      <rect x="25.5" y="29" width="11" height="8" rx="1" fill="#fff4d6" stroke="#8c5820" stroke-width="1.2"/>
+      <path d="M10 34h10l-1.6 13h-6.8L10 34z" fill="#f5e6c8" stroke="#472a10" stroke-width="1.9" stroke-linejoin="round"/>
+      <path d="M11 39h8l-1.1 7.2h-5.8L11 39z" fill="#f09b24"/>
+    </svg>`,
+
+    koktel: `<svg viewBox="0 0 56 56" fill="none">
+      <ellipse cx="28" cy="48" rx="14" ry="3.5" fill="#7d532b" opacity="0.3"/>
+      <path d="M17 17l-4-8" stroke="#523015" stroke-width="2" stroke-linecap="round"/>
+      <path d="M7 15c3-6 11-8 16-3L7 15z" fill="#d93636" stroke="#521212" stroke-width="1.8" stroke-linejoin="round"/>
+      <circle cx="39" cy="18" r="6" fill="#ffcf33" stroke="#8c5a08" stroke-width="1.8"/>
+      <circle cx="39" cy="18" r="3.5" fill="#fff099"/>
+      <path d="M14 19h28L28 34 14 19z" fill="#ff5c93" stroke="#4a222e" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M18 22h20l-10 10-10-10z" fill="#ff9f43" opacity="0.65"/>
+      <line x1="28" y1="34" x2="28" y2="46" stroke="#4a382c" stroke-width="2.8" stroke-linecap="round"/>
+      <ellipse cx="28" cy="46.5" rx="9" ry="2.4" fill="#d8e8f0" stroke="#4a382c" stroke-width="1.8"/>
+    </svg>`,
+
+    rum: `<svg viewBox="0 0 56 56" fill="none">
+      <ellipse cx="29" cy="48" rx="19" ry="3.8" fill="#7d532b" opacity="0.3"/>
+      <ellipse cx="38" cy="34" rx="11" ry="13" fill="#8f5526" stroke="#361c0a" stroke-width="2.1"/>
+      <path d="M28 28h20M28 40h20" stroke="#464c56" stroke-width="3"/>
+      <rect x="13" y="10" width="7" height="5" rx="1.2" fill="#4f2912" stroke="#241006" stroke-width="1.6"/>
+      <path d="M13.5 15h6v5l4.5 5v19a2.5 2.5 0 01-2.5 2.5h-10A2.5 2.5 0 019 44V25l4.5-5v-5z" fill="#8c2d19" stroke="#361209" stroke-width="2.1" stroke-linejoin="round"/>
+      <rect x="11" y="28" width="11" height="10" rx="1.2" fill="#f4e0b8" stroke="#5c2d10" stroke-width="1.3"/>
+      <path d="M13.5 32h6M13.5 35h4.5" stroke="#5c2d10" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>`,
+
+    rendeles: `<svg viewBox="0 0 56 56" fill="none">
+      <ellipse cx="28" cy="48" rx="20" ry="3.8" fill="#7d532b" opacity="0.3"/>
+      <polygon points="9,26 47,26 45,45 11,45" fill="#8c5628" stroke="#381d0b" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="6,23 50,23 48,28 8,28" fill="#b8783e" stroke="#381d0b" stroke-width="2" stroke-linejoin="round"/>
+      <line x1="20" y1="28" x2="20" y2="44" stroke="#522e14" stroke-width="1.8"/>
+      <line x1="36" y1="28" x2="36" y2="44" stroke="#522e14" stroke-width="1.8"/>
+      <rect x="31" y="14" width="11" height="9" rx="1.5" fill="#5e6573" stroke="#23272e" stroke-width="1.8"/>
+      <circle cx="36.5" cy="18.5" r="2.2" fill="#ffd966"/>
+      <rect x="15" y="15" width="7" height="8" rx="1.2" fill="#46965c" stroke="#1e4228" stroke-width="1.6"/>
+      <circle cx="26" cy="16" r="4.2" fill="#52c8ff" stroke="#1b4f6e" stroke-width="1.6"/>
+    </svg>`,
+
+    darts: `<svg viewBox="0 0 56 56" fill="none">
+      <circle cx="28" cy="29" r="20" fill="#23252a" stroke="#111216" stroke-width="2.2"/>
+      <circle cx="28" cy="29" r="15.5" fill="#f3e6c8" stroke="#c92e2e" stroke-width="2.8"/>
+      <circle cx="28" cy="29" r="10.5" fill="#23252a" stroke="#2e8c4c" stroke-width="2.6"/>
+      <circle cx="28" cy="29" r="5.5" fill="#f3e6c8"/>
+      <circle cx="28" cy="29" r="2.8" fill="#d93232"/>
+      <line x1="28" y1="9" x2="28" y2="49" stroke="#1b1d22" stroke-width="1.1" opacity="0.6"/>
+      <line x1="8" y1="29" x2="48" y2="29" stroke="#1b1d22" stroke-width="1.1" opacity="0.6"/>
+      <path d="M44 13L30 27" stroke="#ffd447" stroke-width="2.8" stroke-linecap="round"/>
+      <polygon points="44,13 48,11 45,17" fill="#d93232"/>
+    </svg>`,
+
+    biliard: `<svg viewBox="0 0 56 56" fill="none">
+      <ellipse cx="28" cy="47" rx="20" ry="4" fill="#7d532b" opacity="0.3"/>
+      <rect x="10" y="34" width="5" height="12" rx="1" fill="#5e3416" stroke="#2c1708" stroke-width="1.6"/>
+      <rect x="41" y="34" width="5" height="12" rx="1" fill="#5e3416" stroke="#2c1708" stroke-width="1.6"/>
+      <polygon points="7,24 28,14 49,24 28,36" fill="#7c4720" stroke="#2c1708" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="12,24 28,17 44,24 28,32" fill="#258f50" stroke="#154d2b" stroke-width="1.6" stroke-linejoin="round"/>
+      <polygon points="7,24 28,36 28,41 7,29" fill="#5e3416" stroke="#2c1708" stroke-width="1.8" stroke-linejoin="round"/>
+      <polygon points="49,24 28,36 28,41 49,29" fill="#4a2810" stroke="#2c1708" stroke-width="1.8" stroke-linejoin="round"/>
+      <circle cx="24" cy="24" r="2.3" fill="#fff"/>
+      <circle cx="31" cy="22.5" r="2.2" fill="#ffd23f"/>
+      <circle cx="32.5" cy="26" r="2.2" fill="#e03c3c"/>
+    </svg>`,
+
+    // JOBB ALSÓ KÉPESSÉG MEDÁL IKONOK
+    hazAjandeka: `<svg viewBox="0 0 48 48" fill="none">
+      <path d="M24 4l1.5 5M14 7l3 4M34 7l-3 4" stroke="#fff099" stroke-width="2.2" stroke-linecap="round"/>
+      <g transform="rotate(-14 17 28)">
+        <rect x="9" y="18" width="13" height="18" rx="2.2" fill="#f0a824" stroke="#4a2608" stroke-width="2"/>
+        <path d="M9 22H5.5a2.6 2.6 0 000 6H9" stroke="#e6be7a" stroke-width="2.2"/>
+        <path d="M8 18.5c0-2.6 2.5-4 4.8-3 1.2-2 4.2-2 5.4 0 2-.5 4 1 3.8 3H8z" fill="#fff8e6"/>
+      </g>
+      <g transform="rotate(14 31 28)">
+        <rect x="26" y="18" width="13" height="18" rx="2.2" fill="#f0a824" stroke="#4a2608" stroke-width="2"/>
+        <path d="M39 22h3.5a2.6 2.6 0 010 6H39" stroke="#e6be7a" stroke-width="2.2"/>
+        <path d="M25 18.5c0-2.6 2.5-4 4.8-3 1.2-2 4.2-2 5.4 0 2-.5 4 1 3.8 3H25z" fill="#fff8e6"/>
+      </g>
+    </svg>`,
+
+    zaroraKolomp: `<svg viewBox="0 0 48 48" fill="none">
+      <path d="M9 17c-2 4-2 9 0 13M39 17c2 4 2 9 0 13" stroke="#ffe588" stroke-width="2.2" stroke-linecap="round"/>
+      <g transform="rotate(-14 24 22)">
+        <path d="M24 9c-7 0-11 5.5-11 13.5v6.5l-3.5 3.5h29L35 29v-6.5C35 14.5 31 9 24 9z" fill="#f2b82c" stroke="#4f2a06" stroke-width="2.3" stroke-linejoin="round"/>
+        <path d="M19 15c-2.5 2-3.5 6-3.5 11" stroke="#fff2b2" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="24" cy="36.5" r="3.6" fill="#d98916" stroke="#4f2a06" stroke-width="1.8"/>
+      </g>
+    </svg>`,
+
+    oriashordo: `<svg viewBox="0 0 48 48" fill="none">
+      <path d="M6 16h9M4 24h8M7 32h9" stroke="#ffe588" stroke-width="2.2" stroke-linecap="round"/>
+      <ellipse cx="28" cy="24" rx="14.5" ry="12.5" fill="#9c5d2a" stroke="#361b08" stroke-width="2.3"/>
+      <path d="M19 13.5v21M37 13.5v21" stroke="#464d59" stroke-width="3.4"/>
+      <path d="M14 20h28M14 28h28" stroke="#6b3b18" stroke-width="1.8"/>
+      <ellipse cx="28" cy="24" rx="4" ry="8" fill="#b57138" opacity="0.45"/>
+    </svg>`,
 
     upgradeArrow: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 4l7 7h-4.5v9h-5v-9H5l7-7z" fill="#fff6d1" stroke="#184a25" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
     sellCoin: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" fill="#ffd447" stroke="#5c2808" stroke-width="1.6"/><path d="M12 7v10M9.5 10h5" stroke="#5c2808" stroke-width="1.7" stroke-linecap="round"/></svg>`,
@@ -35,10 +188,174 @@ export function getSvgIcon(name) {
     waveHorn: `<svg viewBox="0 0 28 28" fill="none"><path d="M5 18c4 0 9-2.5 14-8l3 4c-4.5 5.5-9.5 8-17 8v-4z" fill="#ffe082" stroke="#4d140a" stroke-width="1.5" stroke-linejoin="round"/><path d="M18.5 9.5l4-2 2.5 4-4 2-2.5-4z" fill="#ff9f43" stroke="#4d140a" stroke-width="1.3"/></svg>`,
     bossCrown: `<svg viewBox="0 0 28 28" fill="none"><path d="M4 20l2-11 5 5 3-7 3 7 5-5 2 11H4z" fill="#ffd740" stroke="#5c1a0a" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
     shieldCrack: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2L4 5.5v6c0 5 3.4 9.3 8 10.5 4.6-1.2 8-5.5 8-10.5v-6L12 2z" fill="#7dd3fc" stroke="#ffffff" stroke-width="1.4"/><path d="M13 4l-3 6 4 2-3.5 7.5" stroke="#0c4a6e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    speedRun: `<svg viewBox="0 0 28 28" fill="none"><circle cx="17" cy="6" r="3" fill="#4f7c9e" stroke="#223747" stroke-width="1.4"/><path d="M9 12l5-2 4 3 4-1M14 10l-2 6 4 3-1 5M12 16l-5 4" stroke="#3c6787" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11h4M3 15h4" stroke="#8cb6d6" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    coinStack: `<svg viewBox="0 0 28 28" fill="none"><ellipse cx="11" cy="21" rx="6.5" ry="3" fill="#d98c16" stroke="#5c3305" stroke-width="1.5"/><ellipse cx="11" cy="17.5" rx="6.5" ry="3" fill="#f2b932" stroke="#5c3305" stroke-width="1.5"/><ellipse cx="11" cy="14" rx="6.5" ry="3" fill="#ffd95e" stroke="#5c3305" stroke-width="1.5"/><ellipse cx="18" cy="22" rx="6" ry="2.8" fill="#d98c16" stroke="#5c3305" stroke-width="1.5"/><ellipse cx="18" cy="18.8" rx="6" ry="2.8" fill="#ffd95e" stroke="#5c3305" stroke-width="1.5"/></svg>`,
+    targetCrosshair: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7.5" stroke="#fff6d1" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="#ffd75e"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="#fff6d1" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    // Képességfa 2. & 3. ág egyedi medál ikonok
+    vipDoor: `<svg viewBox="0 0 48 48" fill="none"><path d="M12 42V19c0-7.5 5.4-13 12-13s12 5.5 12 13v23H12z" fill="#7c2832" stroke="#2c140a" stroke-width="2.4"/><path d="M15 41V20c0-5.8 4-10 9-10s9 4.2 9 10v21" stroke="#e5b342" stroke-width="2"/><rect x="18" y="18" width="12" height="7" rx="1.5" fill="#e5b342" stroke="#3b2008" stroke-width="1.4"/><text x="24" y="23.5" text-anchor="middle" fill="#2c1206" font-size="6.5" font-weight="900">VIP</text><circle cx="29" cy="31" r="2.2" fill="#ffd966"/></svg>`,
+    cellarDoor: `<svg viewBox="0 0 48 48" fill="none"><path d="M12 42V19c0-7.5 5.4-13 12-13s12 5.5 12 13v23H12z" fill="#6b4222" stroke="#2c1608" stroke-width="2.4"/><line x1="20" y1="9" x2="20" y2="41" stroke="#3d220e" stroke-width="2"/><line x1="28" y1="9" x2="28" y2="41" stroke="#3d220e" stroke-width="2"/><path d="M12 22h24M12 34h24" stroke="#525a66" stroke-width="3"/><circle cx="24" cy="28" r="2.8" fill="#d9a43d" stroke="#261408" stroke-width="1.4"/></svg>`,
+    goldBag: `<svg viewBox="0 0 48 48" fill="none"><path d="M17 12l7-5 7 5-3 6h-8l-3-6z" fill="#c79748" stroke="#472a0b" stroke-width="2"/><path d="M11 31c0-9 5.5-14 13-14s13 5 13 14c0 7-5 11-13 11s-13-4-13-11z" fill="#d9a44a" stroke="#472a0b" stroke-width="2.3"/><path d="M18 17h12" stroke="#9e2a2b" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="29" r="6" fill="#ffd857" stroke="#6b3d06" stroke-width="1.8"/><text x="24" y="32" text-anchor="middle" fill="#5c3004" font-size="9" font-weight="900">$</text></svg>`,
+    wingedBoot: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 15c6 0 11 2 14 6l-6 4c-4-2-7-4-8-10z" fill="#fff4d6" stroke="#6b4b22" stroke-width="1.8"/><path d="M19 14h10v16l10 3v7H16V14h3z" fill="#8c5426" stroke="#2c1708" stroke-width="2.3" stroke-linejoin="round"/><rect x="15" y="37" width="25" height="4" rx="1.5" fill="#422410"/></svg>`,
+    innkeeperAura: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="19" fill="#ffe078" fill-opacity="0.22" stroke="#ffd454" stroke-width="2" stroke-dasharray="5 3"/><circle cx="24" cy="17" r="7.5" fill="#ebb588" stroke="#472612" stroke-width="2"/><path d="M17 19c1 6 4 9 7 9s6-3 7-9c-2 1.5-4 1-7 1s-5 .5-7-1z" fill="#5c4638"/><path d="M13 38c0-6 5-10 11-10s11 4 11 10v2H13v-2z" fill="#7c4722" stroke="#2e1608" stroke-width="2"/></svg>`,
+    abilityStar: `<svg viewBox="0 0 48 48" fill="none"><polygon points="24,4 29.5,16 43,17.5 33,27 35.5,41 24,34 12.5,41 15,27 5,17.5 18.5,16" fill="#f7c438" stroke="#5c3105" stroke-width="2.2" stroke-linejoin="round"/><rect x="20" y="19" width="8" height="10" rx="1.5" fill="#fff7dc" stroke="#5c3105" stroke-width="1.5"/><path d="M28 21h2.5a2 2 0 010 4H28" stroke="#5c3105" stroke-width="1.6"/></svg>`,
+    // 2. & 3. fül felújítás / Kocsmáros ikonok
+    floorPlanks: `<svg viewBox="0 0 48 48" fill="none"><path d="M6 28l18-10 18 8-18 10L6 28z" fill="#b87c42" stroke="#3b200c" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 34l18 8 18-10v-6l-18 10-18-8v6z" fill="#7d4a20" stroke="#3b200c" stroke-width="2" stroke-linejoin="round"/><path d="M12 25l18 8M18 21l18 8" stroke="#593314" stroke-width="1.6"/><path d="M27 11l11 5-3 5-5-2-4 7-4-2 5-13z" fill="#c2cad4" stroke="#2c3138" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+    chandelier: `<svg viewBox="0 0 48 48" fill="none"><line x1="24" y1="5" x2="24" y2="22" stroke="#424752" stroke-width="2.5"/><path d="M10 27c0 6 6.3 10 14 10s14-4 14-10" stroke="#424752" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="24" cy="27" rx="14" ry="5" stroke="#5c6270" stroke-width="2.4"/><rect x="9" y="18" width="4" height="8" rx="1" fill="#fff4d2" stroke="#6b4818" stroke-width="1.2"/><rect x="22" y="15" width="4" height="9" rx="1" fill="#fff4d2" stroke="#6b4818" stroke-width="1.2"/><rect x="35" y="18" width="4" height="8" rx="1" fill="#fff4d2" stroke="#6b4818" stroke-width="1.2"/><path d="M11 11c2 3 2 5 0 7-2-2-2-4 0-7zM24 8c2 3 2 5 0 7-2-2-2-4 0-7zM37 11c2 3 2 5 0 7-2-2-2-4 0-7z" fill="#ffd447"/></svg>`,
+    tavernTable: `<svg viewBox="0 0 48 48" fill="none"><path d="M8 22h32l-3 5H11l-3-5z" fill="#b8763c" stroke="#3b200b" stroke-width="2.2" stroke-linejoin="round"/><rect x="13" y="27" width="4" height="12" fill="#6b3e1b" stroke="#2e1708" stroke-width="1.8"/><rect x="31" y="27" width="4" height="12" fill="#6b3e1b" stroke="#2e1708" stroke-width="1.8"/><rect x="6" y="31" width="9" height="4" rx="1" fill="#9c602c" stroke="#3b200b" stroke-width="1.5"/><rect x="33" y="31" width="9" height="4" rx="1" fill="#9c602c" stroke="#3b200b" stroke-width="1.5"/><rect x="17" y="14" width="6" height="8" rx="1.2" fill="#e5a428" stroke="#4f2906" stroke-width="1.5"/><circle cx="20" cy="13" r="3" fill="#fff7e2"/><rect x="27" y="15" width="4" height="7" rx="1" fill="#fff1c4" stroke="#6b4818" stroke-width="1.3"/><path d="M29 10c1.5 2 1.5 3.5 0 5-1.5-1.5-1.5-3 0-5z" fill="#ffd24c"/></svg>`,
+    barCounter: `<svg viewBox="0 0 48 48" fill="none"><rect x="6" y="23" width="36" height="17" rx="2" fill="#7d4a22" stroke="#2e1608" stroke-width="2.2"/><rect x="4" y="20" width="40" height="5" rx="1.5" fill="#b87a42" stroke="#2e1608" stroke-width="2"/><line x1="16" y1="25" x2="16" y2="39" stroke="#424752" stroke-width="2.4"/><line x1="32" y1="25" x2="32" y2="39" stroke="#424752" stroke-width="2.4"/><path d="M16 20v-7h3v3M24 20v-8h3v3M32 20v-7h3v3" stroke="#f0be46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    fireplace: `<svg viewBox="0 0 48 48" fill="none"><path d="M8 42V15h32v27H8z" fill="#827b73" stroke="#2c2724" stroke-width="2.3"/><rect x="5" y="12" width="38" height="5" rx="1.5" fill="#6b4222" stroke="#2b1608" stroke-width="2"/><path d="M15 42V27c0-5 4-9 9-9s9 4 9 9v15H15z" fill="#291610" stroke="#423b35" stroke-width="2"/><path d="M24 22c5 5 7 9 6 14-1 4-11 4-12 0-1-5 1-9 6-14z" fill="#ff7324"/><path d="M24 28c3 3 4 6 3 9-1 2-5 2-6 0-1-3 0-6 3-9z" fill="#ffe166"/></svg>`,
+    rallyShout: `<svg viewBox="0 0 48 48" fill="none"><path d="M9 28l18-11v20L9 28z" fill="#d9a43d" stroke="#422408" stroke-width="2.3" stroke-linejoin="round"/><rect x="13" y="30" width="5" height="9" rx="1.5" fill="#7c4720" stroke="#2e1608" stroke-width="1.8"/><path d="M31 19c3 2.5 3 11.5 0 14M36 14c5 4.5 5 19.5 0 24" stroke="#ffe270" stroke-width="2.8" stroke-linecap="round"/></svg>`,
+    // Procedurális Kocsmáros portré SVG (bal felső ÉLET jelvényhez és alsó oktató párbeszédhez!)
+    innkeeperPortrait: `<svg viewBox="0 0 120 120" fill="none">
+      <defs>
+        <radialGradient id="tavBg" cx="50%" cy="38%" r="65%">
+          <stop offset="0%" stop-color="#855129"/>
+          <stop offset="100%" stop-color="#2e180a"/>
+        </radialGradient>
+      </defs>
+      <circle cx="60" cy="60" r="59" fill="url(#tavBg)"/>
+      <rect x="14" y="16" width="12" height="18" rx="3" fill="#ffbe44" opacity="0.35"/>
+      <path d="M16 116c2-24 18-38 44-38s42 14 44 38H16z" fill="#f0e2c4" stroke="#3b200c" stroke-width="3"/>
+      <path d="M32 76h56v42H32V76z" fill="#7d4720" stroke="#2e1608" stroke-width="3"/>
+      <path d="M36 74l6-18h8l-4 20M84 74l-6-18h-8l4 20" fill="#5e3214" stroke="#2e1608" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="38" y="76" width="9" height="8" rx="1.5" fill="#b8c0cc" stroke="#2b3038" stroke-width="1.8"/>
+      <rect x="73" y="76" width="9" height="8" rx="1.5" fill="#b8c0cc" stroke="#2b3038" stroke-width="1.8"/>
+      <circle cx="60" cy="46" r="24" fill="#ebb485" stroke="#4a2611" stroke-width="3"/>
+      <path d="M44 31c5-6 18-7 28-2" stroke="#f7d5b5" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
+      <path d="M37 48c1 20 11 32 23 35 12-3 22-15 23-35-6 5-14 4-23 4s-17 1-23-4z" fill="#5c493d" stroke="#291c14" stroke-width="2.6"/>
+      <path d="M46 53c4-4 10-3 14 1 4-4 10-5 14-1" stroke="#3d2e25" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M52 57c4 3.5 12 3.5 16 0" fill="#fff7e6" stroke="#3d2212" stroke-width="1.5"/>
+      <circle cx="51" cy="43" r="3" fill="#21140c"/><circle cx="69" cy="43" r="3" fill="#21140c"/>
+      <path d="M44 36l12 2M76 36l-12 2" stroke="#3d2c22" stroke-width="3.4" stroke-linecap="round"/>
+      <ellipse cx="60" cy="49" rx="5.5" ry="4" fill="#db8e62"/>
+      <rect x="72" y="80" width="26" height="32" rx="4" fill="#c98020" stroke="#3b1e08" stroke-width="2.8"/>
+      <rect x="72" y="86" width="26" height="4.5" fill="#5e6573"/>
+      <rect x="72" y="102" width="26" height="4.5" fill="#5e6573"/>
+      <path d="M72 88h-6a4.5 4.5 0 000 12h6" stroke="#5e6573" stroke-width="3.5"/>
+      <path d="M69 81c0-5 4.5-8 9-6.5 2.5-4 9-4 11.5 0 4.5-1.5 9 2 8.5 6.5H69z" fill="#fff8e6" stroke="#b89d72" stroke-width="1.8"/>
+    </svg>`,
   };
 
-  if (name === 'sorcsap') return icons.sor;
   return icons[name] || icons.gold;
+}
+
+// 100% procedurális, részletes SVG vendég portrék fa talapzaton (zéró külső képfájl!)
+function getGuestPortraitHtml(spec) {
+  const guestId = spec.id;
+  const pedestal = `
+    <ellipse cx="62" cy="138" rx="46" ry="11" fill="#7a4c24" stroke="#381d0a" stroke-width="2.4"/>
+    <ellipse cx="62" cy="133" rx="44" ry="10" fill="#a86e39" stroke="#381d0a" stroke-width="2.2"/>
+    <ellipse cx="62" cy="133" rx="35" ry="6.5" fill="#bc8148" opacity="0.55"/>
+  `;
+
+  if (guestId === 'melos') {
+    return `<svg viewBox="0 0 124 152" fill="none">
+      ${pedestal}
+      <rect x="44" y="106" width="14" height="24" rx="4" fill="#3a4c6e" stroke="#1e222e" stroke-width="2.2"/>
+      <rect x="66" y="106" width="14" height="24" rx="4" fill="#3a4c6e" stroke="#1e222e" stroke-width="2.2"/>
+      <path d="M40 124h19v8a3 3 0 01-3 3H43a3 3 0 01-3-3v-8zM65 124h19v8a3 3 0 01-3 3H68a3 3 0 01-3-3v-8z" fill="#4f2c16" stroke="#241207" stroke-width="2"/>
+      <path d="M36 58c0-6 5-11 11-11h30c6 0 11 5 11 11v48H36V58z" fill="#6b3e1f" stroke="#2b1608" stroke-width="2.4"/>
+      <rect x="44" y="54" width="36" height="48" rx="4" fill="#d9a574" stroke="#5c3518" stroke-width="1.6"/>
+      <path d="M38 50h14v54H38zM72 50h14v54H72z" fill="#7c4724" stroke="#2b1608" stroke-width="2.2"/>
+      <rect x="35" y="96" width="54" height="10" rx="2" fill="#422612" stroke="#1f1006" stroke-width="2"/>
+      <rect x="57" y="95" width="10" height="12" rx="1.5" fill="#e5b242" stroke="#4f2f08" stroke-width="1.6"/>
+      <path d="M36 58c-11 4-14 18-11 32 2 6 9 6 12 1l4-15" fill="#e3a978" stroke="#472814" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M88 58c11 4 14 18 11 30-2 5-9 5-12 0l-4-14" fill="#e3a978" stroke="#472814" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="62" cy="36" r="17" fill="#e8b080" stroke="#472814" stroke-width="2.3"/>
+      <path d="M47 38c1 13 8 19 15 19s14-6 15-19c-4 3-8 2-15 2s-11 1-15-2z" fill="#6b3b1e" stroke="#2e1608" stroke-width="2"/>
+      <circle cx="56" cy="34" r="2.2" fill="#24140a"/><circle cx="68" cy="34" r="2.2" fill="#24140a"/>
+      <path d="M51 29l7 2M73 29l-7 2" stroke="#4a2610" stroke-width="2.2" stroke-linecap="round"/>
+      <rect x="54" y="69" width="22" height="24" rx="3" fill="#a8662e" stroke="#361c0a" stroke-width="2.2"/>
+      <rect x="54" y="74" width="22" height="4" fill="#525a66"/><rect x="54" y="84" width="22" height="4" fill="#525a66"/>
+      <path d="M76 74h5a3.5 3.5 0 010 9h-5" stroke="#855126" stroke-width="2.6"/>
+      <path d="M52 70c0-4 3.5-6 7-5 2-3 6.5-3 8.5 0 3.5-1 7 1.5 6.5 5H52z" fill="#fff7e2" stroke="#b89a6a" stroke-width="1.5"/>
+    </svg>`;
+  }
+
+  if (guestId === 'holgy') {
+    return `<svg viewBox="0 0 124 152" fill="none">
+      ${pedestal}
+      <path d="M42 74L32 128h60L82 74H42z" fill="#822959" stroke="#2e120b" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M47 76L41 128h42L77 76H47z" fill="#f2e6cf" stroke="#7d6448" stroke-width="1.8"/>
+      <rect x="46" y="48" width="32" height="30" rx="8" fill="#963368" stroke="#2e120b" stroke-width="2.2"/>
+      <path d="M51 50l11 11 11-11" fill="#f2e6cf" stroke="#7d6448" stroke-width="1.6"/>
+      <path d="M46 54c-10 4-15 16-14 26 2 4 7 4 9 0l6-12" fill="#f5e9d3" stroke="#5c422a" stroke-width="2"/>
+      <path d="M78 54c10 4 15 16 14 26-2 4-7 4-9 0l-6-12" fill="#f5e9d3" stroke="#5c422a" stroke-width="2"/>
+      <circle cx="62" cy="34" r="14.5" fill="#f2c49b" stroke="#57351e" stroke-width="2.1"/>
+      <path d="M47 32c0-10 7-17 15-17s15 7 15 17c-4-4-9-6-15-6s-11 2-15 6z" fill="#b8742a" stroke="#4f2c0b" stroke-width="2"/>
+      <path d="M47 26c1-10 7-15 15-15s14 5 15 15c-5-3-10-4-15-4s-10 1-15 4z" fill="#f7eedb" stroke="#7a6246" stroke-width="1.9"/>
+      <circle cx="57" cy="34" r="2" fill="#2e1a0e"/><circle cx="67" cy="34" r="2" fill="#2e1a0e"/>
+      <path d="M58 40c2.5 2 5.5 2 8 0" stroke="#994b3b" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M21 54h19l-9.5 11L21 54z" fill="#ff5fa2" stroke="#4a1d2c" stroke-width="1.9" stroke-linejoin="round"/>
+      <line x1="30.5" y1="65" x2="30.5" y2="75" stroke="#5c4a3c" stroke-width="2.2"/>
+      <line x1="25" y1="75" x2="36" y2="75" stroke="#5c4a3c" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="38" cy="54" r="3.5" fill="#ffd23f" stroke="#8c5a08" stroke-width="1.3"/>
+    </svg>`;
+  }
+
+  if (guestId === 'uriember') {
+    return `<svg viewBox="0 0 124 152" fill="none">
+      ${pedestal}
+      <rect x="46" y="102" width="12" height="27" rx="3" fill="#2e313b" stroke="#14161c" stroke-width="2.1"/>
+      <rect x="66" y="102" width="12" height="27" rx="3" fill="#2e313b" stroke="#14161c" stroke-width="2.1"/>
+      <path d="M38 56c0-6 6-10 12-10h24c6 0 12 4 12 10v48H38V56z" fill="#3a4559" stroke="#181c26" stroke-width="2.3"/>
+      <polygon points="52,48 72,48 62,84" fill="#f0e4cc" stroke="#6b5c47" stroke-width="1.6"/>
+      <path d="M56 58h12l-6 12z" fill="#a82c2c"/>
+      <circle cx="62" cy="36" r="14.5" fill="#efc097" stroke="#54331c" stroke-width="2.1"/>
+      <rect x="44" y="21" width="36" height="5" rx="2" fill="#252830" stroke="#101217" stroke-width="1.8"/>
+      <rect x="49" y="5" width="26" height="17" rx="2" fill="#2e323d" stroke="#101217" stroke-width="2"/>
+      <rect x="49" y="17" width="26" height="4" fill="#c93636"/>
+      <circle cx="57" cy="35" r="2" fill="#24140a"/>
+      <circle cx="68" cy="35" r="4.5" fill="#d8f2ff" fill-opacity="0.55" stroke="#e5b242" stroke-width="1.8"/>
+      <path d="M53 42c3-2.5 6-2 9 0 3-2 6-2.5 9 0" stroke="#4f2c14" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="85" y="68" width="11" height="22" rx="2.5" fill="#8c2d19" stroke="#361209" stroke-width="2"/>
+      <rect x="88" y="61" width="5" height="7" fill="#4f1b0e"/>
+      <rect x="86.5" y="75" width="8" height="7" fill="#f3dfc0"/>
+    </svg>`;
+  }
+
+  if (guestId === 'adobehajto') {
+    return `<svg viewBox="0 0 124 152" fill="none">
+      ${pedestal}
+      <path d="M36 58L28 128h68L88 58H36z" fill="#3a233d" stroke="#1a0d1c" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M50 56h24v72H50z" fill="#522c4a" stroke="#221024" stroke-width="1.8"/>
+      <rect x="42" y="88" width="40" height="8" fill="#241612" stroke="#d9a43d" stroke-width="1.6"/>
+      <circle cx="62" cy="37" r="14.5" fill="#e8ba92" stroke="#52321b" stroke-width="2.1"/>
+      <path d="M37 26L62 11l25 15-8 4H45l-8-4z" fill="#271b2b" stroke="#110a14" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M53 33l6 2.5M71 33l-6 2.5" stroke="#2e1810" stroke-width="2.1" stroke-linecap="round"/>
+      <circle cx="57" cy="37" r="1.9" fill="#1e100a"/><circle cx="67" cy="37" r="1.9" fill="#1e100a"/>
+      <rect x="24" y="68" width="22" height="26" rx="2.5" fill="#a8242c" stroke="#470e12" stroke-width="2"/>
+      <circle cx="35" cy="80" r="4.2" fill="#ffd447" stroke="#5c3105" stroke-width="1.4"/>
+      <path d="M84 82c0-7 6-11 11-11s11 4 11 11c0 9-5 15-11 15s-11-6-11-15z" fill="#d4952a" stroke="#4f2c08" stroke-width="2.1"/>
+      <path d="M90 71l5-6 5 6" fill="#d4952a" stroke="#4f2c08" stroke-width="1.8"/>
+    </svg>`;
+  }
+
+  if (guestId === 'boss') {
+    return `<svg viewBox="0 0 124 152" fill="none">
+      ${pedestal}
+      <rect x="38" y="102" width="17" height="28" rx="4" fill="#4a2816" stroke="#1f0e06" stroke-width="2.3"/>
+      <rect x="69" y="102" width="17" height="28" rx="4" fill="#4a2816" stroke="#1f0e06" stroke-width="2.3"/>
+      <path d="M24 54c0-10 10-16 20-16h36c10 0 20 6 20 16v52H24V54z" fill="#822820" stroke="#2e0c09" stroke-width="2.6"/>
+      <path d="M30 48h64v12H30z" fill="#dfd2bc" stroke="#5c4936" stroke-width="1.8"/>
+      <rect x="24" y="92" width="76" height="12" fill="#3a2112" stroke="#1a0d05" stroke-width="2.1"/>
+      <circle cx="62" cy="98" r="7.5" fill="#ffd24c" stroke="#5c3305" stroke-width="2"/>
+      <circle cx="62" cy="34" r="18" fill="#e6ab7c" stroke="#472612" stroke-width="2.4"/>
+      <path d="M44 37c1 15 9 23 18 23s17-8 18-23c-5 3-10 2-18 2s-13 1-18-2z" fill="#4f2612" stroke="#240f06" stroke-width="2.2"/>
+      <path d="M46 20l4-13 7 7 5-9 5 9 7-7 4 13H46z" fill="#ffd447" stroke="#5c3105" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="55" cy="33" r="2.5" fill="#241008"/><circle cx="69" cy="33" r="2.5" fill="#241008"/>
+      <path d="M49 28l9 3M75 28l-9 3" stroke="#36160a" stroke-width="2.5" stroke-linecap="round"/>
+      <ellipse cx="96" cy="64" rx="14" ry="18" fill="#8c5426" stroke="#301808" stroke-width="2.3"/>
+      <path d="M84 56h24M84 72h24" stroke="#464c56" stroke-width="3.2"/>
+    </svg>`;
+  }
+
+  return `<svg viewBox="0 0 124 152" fill="none">
+    ${pedestal}
+    <path d="M38 60c0-8 8-14 24-14s24 6 24 14v66H38V60z" fill="#6b4b32" stroke="#2c1b0e" stroke-width="2.4"/>
+    <circle cx="62" cy="36" r="15" fill="#e8be96" stroke="#4f2e18" stroke-width="2.2"/>
+    <circle cx="57" cy="35" r="2" fill="#24140a"/><circle cx="67" cy="35" r="2" fill="#24140a"/>
+  </svg>`;
 }
 
 export class TavernUI {
@@ -56,18 +373,35 @@ export class TavernUI {
       wavePreview: document.getElementById('wave-preview'),
       btnNextWave: document.getElementById('btn-next-wave'),
       turretCards: document.getElementById('turret-cards'),
-      stationSection: document.getElementById('station-section'),
-      stationDivider: document.getElementById('station-divider'),
-      stationCards: document.getElementById('station-cards'),
       abilityButtons: document.getElementById('ability-buttons'),
+      speedButtons: Array.from(document.querySelectorAll('#speed-control .speed-seg')),
+      btnHudMenu: document.getElementById('btn-hud-menu'),
+      btnGuestList: document.getElementById('btn-guest-list'),
+      pausedPill: document.getElementById('paused-pill'),
       btnPause: document.getElementById('btn-pause'),
-      btnSpeed: document.getElementById('btn-speed'),
       btnMute: document.getElementById('btn-mute'),
+      btnCamFollow: document.getElementById('btn-cam-follow'),
       btnSkillTree: document.getElementById('btn-skill-tree'),
       skillNotifyDot: document.getElementById('skill-notify-dot'),
       buildHint: document.getElementById('build-hint'),
-      // Világ-UI: Bejárati hullámjelző, Tavern Master szobajelzők, Kingdom Rush körmenü
+      // Vendéglista könyv & Menü modális ablakok
+      guestListModal: document.getElementById('guest-list-modal'),
+      guestPageLeft: document.getElementById('guest-page-left'),
+      guestPageRight: document.getElementById('guest-page-right'),
+      guestPageNumLeft: document.getElementById('guest-page-num-left'),
+      guestPageNumRight: document.getElementById('guest-page-num-right'),
+      btnGuestPrev: document.getElementById('btn-guest-prev'),
+      btnGuestNext: document.getElementById('btn-guest-next'),
+      guestBookTabs: Array.from(document.querySelectorAll('.guest-book-tabs .book-tab')),
+      btnCloseGuestList: document.getElementById('btn-close-guest-list'),
+      pauseMenuModal: document.getElementById('pause-menu-modal'),
+      btnResumeGame: document.getElementById('btn-resume-game'),
+      btnPauseRestart: document.getElementById('btn-pause-restart'),
+      btnPauseMainMenu: document.getElementById('btn-pause-mainmenu'),
+      // Világ-UI: Kocsmáros felirat, Bejárati hullámjelző, Tavern Master szobajelzők, Kingdom Rush körmenü
       worldUiLayer: document.getElementById('world-ui-layer'),
+      heroNameTag: document.getElementById('hero-name-tag'),
+      heroWasdHint: document.getElementById('hero-wasd-hint'),
       entranceWaveCaller: document.getElementById('entrance-wave-caller'),
       ewcIcon: document.getElementById('ewc-icon'),
       ewcLabel: document.getElementById('ewc-label'),
@@ -85,6 +419,8 @@ export class TavernUI {
       radialUpCost: document.getElementById('radial-up-cost'),
       btnRadialSell: document.getElementById('btn-radial-sell'),
       radialSellVal: document.getElementById('radial-sell-val'),
+      btnRadialPrio: document.getElementById('btn-radial-prio'),
+      radialPrioVal: document.getElementById('radial-prio-val'),
       guestBarsLayer: document.getElementById('guest-bars-layer'),
       floatingTextLayer: document.getElementById('floating-text-layer'),
       waveBanner: document.getElementById('wave-banner'),
@@ -97,6 +433,9 @@ export class TavernUI {
       btnMenuSkills: document.getElementById('btn-menu-skills'),
       btnReplayTutorial: document.getElementById('btn-replay-tutorial'),
       gameoverModal: document.getElementById('gameover-modal'),
+      goBadge: document.getElementById('go-badge'),
+      goTitle: document.getElementById('go-title'),
+      goSubtitle: document.getElementById('go-subtitle'),
       goWave: document.getElementById('go-wave'),
       goServed: document.getElementById('go-served'),
       goHirnev: document.getElementById('go-hirnev'),
@@ -104,16 +443,18 @@ export class TavernUI {
       btnGoSkills: document.getElementById('btn-go-skills'),
       skillModal: document.getElementById('skill-tree-modal'),
       skillHirnevVal: document.getElementById('skill-hirnev-val'),
-      skillColUnlocks: document.getElementById('skill-col-unlocks'),
-      skillColUpgrades: document.getElementById('skill-col-upgrades'),
-      skillColRooms: document.getElementById('skill-col-rooms'),
+      btnSkillStartRun: document.getElementById('btn-skill-start-run'),
+      stFolderTabs: Array.from(document.querySelectorAll('.st-folder-tabs .st-folder-tab')),
+      stCanvasSvg: document.getElementById('st-canvas-svg'),
+      stCanvasNodes: document.getElementById('st-canvas-nodes'),
       skillDetailBar: document.getElementById('skill-detail-bar'),
       btnCloseSkills: document.getElementById('btn-close-skills'),
-      // Tutorial elemek
+      // Tutorial elemek (Kocsmáros párbeszédablak + bal felső pergamen)
       tutLayer: document.getElementById('tutorial-layer'),
       tutCircle: document.getElementById('tutorial-circle'),
       tutCircleTag: document.getElementById('tutorial-circle-tag'),
       tutCard: document.getElementById('tutorial-card'),
+      tutChecklist: document.getElementById('tutorial-checklist'),
       tutStepBadge: document.getElementById('tutorial-step-badge'),
       tutTitle: document.getElementById('tutorial-title'),
       tutBody: document.getElementById('tutorial-body'),
@@ -122,13 +463,15 @@ export class TavernUI {
       btnTutSkip: document.getElementById('btn-tutorial-skip'),
     };
 
-    document.getElementById('icon-hp').innerHTML = getSvgIcon('hp');
+    document.getElementById('icon-hp').innerHTML = getSvgIcon('innkeeperPortrait');
+    document.getElementById('kd-portrait-slot').innerHTML = getSvgIcon('innkeeperPortrait');
     document.getElementById('icon-gold').innerHTML = getSvgIcon('gold');
     document.getElementById('icon-hirnev').innerHTML = getSvgIcon('hirnev');
-    document.getElementById('icon-wave').innerHTML = getSvgIcon('wave');
+    document.getElementById('icon-guest-book').innerHTML = getSvgIcon('guestBook');
     document.getElementById('icon-skill-hirnev').innerHTML = getSvgIcon('hirnev');
     document.getElementById('icon-radial-up').innerHTML = getSvgIcon('upgradeArrow');
     document.getElementById('icon-radial-sell').innerHTML = getSvgIcon('sellCoin');
+    document.getElementById('icon-radial-prio').innerHTML = getSvgIcon('targetCrosshair');
     this.el.iconLockCellar.innerHTML = getSvgIcon('padlock');
     this.el.iconLockVip.innerHTML = getSvgIcon('padlock');
     this.el.ewcIcon.innerHTML = getSvgIcon('waveHorn');
@@ -137,10 +480,13 @@ export class TavernUI {
     this.buildCardEls = new Map();
     this.abilityBtnEls = new Map();
     this.bannerTimeout = null;
-    this.selectedSkillId = null;
+    this.selectedSkillId = 'kandallo';
+    this.activeSkillTab = 'tavern';
+    this.guestBookTab = 'melosok';
+    this.guestBookSpread = 0;
 
-    // Interaktív Tutorial állapot
-    this.tutorialStep = null; // null | 'select_turret' | 'place_turret' | 'start_wave' | 'wait_guest' | 'inspect_guest' | 'wait_wave_end' | 'open_skill_tree'
+    // Interaktív Tutorial állapot (4 lépéses Kocsmáros monológ oktatás)
+    this.tutorialStep = null; // null | 'move_hero' | 'place_sorcsap' | 'place_rendeles' | 'start_wave'
     this.tutorialTargetGuest = null;
 
     this.rebuildBuildCardsUI();
@@ -154,14 +500,12 @@ export class TavernUI {
     this.refreshHUD();
   }
 
-  // Dinamikusan csak a feloldott tornyokat és állomásokat jeleníti meg (letisztult HUD!)
+  // Egységes alsó középső pergamen-kártyás sáv (az összes feloldott ágyú és állomás!)
   rebuildBuildCardsUI() {
     this.el.turretCards.innerHTML = '';
-    this.el.stationCards.innerHTML = '';
     this.buildCardEls.clear();
 
     let lockedCount = 0;
-    let unlockedStations = 0;
 
     for (const id of TOWER_ORDER) {
       const spec = TOWERS[id];
@@ -174,9 +518,13 @@ export class TavernUI {
       btn.className = 'build-card';
       btn.dataset.towerId = id;
       btn.innerHTML = `
-        <div class="card-svg">${getSvgIcon(id)}</div>
+        <div class="card-portrait">
+          <div class="card-parchment">
+            <div class="card-svg">${getSvgIcon(id)}</div>
+          </div>
+        </div>
         <div class="card-name">${spec.shortName}</div>
-        <div class="card-cost">${spec.cost}g</div>
+        <div class="card-cost">${spec.cost}</div>
       `;
 
       btn.addEventListener('click', () => {
@@ -195,20 +543,21 @@ export class TavernUI {
       btn.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
       btn.addEventListener('mouseleave', () => this.hideTooltip());
 
-      if (spec.kind === 'turret') {
-        this.el.turretCards.appendChild(btn);
-      } else {
-        unlockedStations++;
-        this.el.stationCards.appendChild(btn);
-      }
+      this.el.turretCards.appendChild(btn);
       this.buildCardEls.set(id, btn);
     }
 
-    // Ha vannak még feloldható ágyúk/állomások, tegyünk egy letisztult gyorsgombot a Képességfához
+    // Ha vannak még feloldható ágyúk/állomások, tegyünk egy illeszkedő kártyát a Képességfához
     if (lockedCount > 0) {
       const chip = document.createElement('button');
       chip.className = 'unlock-more-chip';
-      chip.innerHTML = `+${lockedCount} új<span>Képességfa</span>`;
+      chip.innerHTML = `
+        <div class="unlock-portrait">
+          <div class="unlock-parchment">+${lockedCount}</div>
+        </div>
+        <div class="unlock-sub">Új ágyúk</div>
+        <div class="unlock-hint">Képességfa</div>
+      `;
       chip.addEventListener('click', () => this.openSkillTree());
       chip.addEventListener('mouseenter', (e) => {
         this.showTooltip(
@@ -222,47 +571,67 @@ export class TavernUI {
       chip.addEventListener('mouseleave', () => this.hideTooltip());
       this.el.turretCards.appendChild(chip);
     }
-
-    // A "Támogató állomások" sáv csak akkor jelenik meg, ha már legalább 1 állomás fel van oldva
-    this.el.stationSection.classList.toggle('hidden', unlockedStations === 0);
-    this.el.stationDivider.classList.toggle('hidden', unlockedStations === 0);
   }
 
   buildAbilitiesUI() {
     this.el.abilityButtons.innerHTML = '';
     for (const id of ['hazAjandeka', 'zaroraKolomp', 'oriashordo']) {
       const spec = ABILITIES[id];
+      const label = spec.shortName || spec.name;
       const btn = document.createElement('button');
       btn.className = 'ability-btn';
       btn.dataset.abilityId = id;
       btn.innerHTML = `
         <span class="ab-hotkey">${spec.hotkey}</span>
-        <div class="ab-icon">${getSvgIcon(id)}</div>
-        <div class="ab-name">${spec.name}</div>
-        <div class="ability-cd-overlay hidden">
-          <svg class="ability-cd-ring" viewBox="0 0 36 36">
-            <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,215,94,0.22)" stroke-width="3"/>
-            <circle class="cd-arc" cx="18" cy="18" r="15" fill="none" stroke="#ffd75e" stroke-width="3" stroke-dasharray="94.25" stroke-dashoffset="0"/>
-          </svg>
-          <span class="cd-secs"></span>
+        <div class="ab-medallion">
+          <div class="ab-icon">${getSvgIcon(id)}</div>
+          <div class="ability-lock-overlay hidden">${getSvgIcon('padlock')}</div>
+          <div class="ability-cd-overlay hidden">
+            <svg class="ability-cd-ring" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,215,94,0.22)" stroke-width="3"/>
+              <circle class="cd-arc" cx="18" cy="18" r="15" fill="none" stroke="#ffd75e" stroke-width="3" stroke-dasharray="94.25" stroke-dashoffset="0"/>
+            </svg>
+            <span class="cd-secs"></span>
+          </div>
         </div>
+        <div class="ab-name">${label}</div>
       `;
 
       btn.addEventListener('click', () => {
+        if (!this.storage.isAbilityUnlocked(id)) {
+          this.selectedSkillId = spec.skillId;
+          this.openSkillTree();
+          return;
+        }
         if (this.game) this.game.triggerAbility(id);
       });
       btn.addEventListener('mouseenter', (e) => {
+        const unlocked = this.storage.isAbilityUnlocked(id);
+        if (!unlocked) {
+          const cost = this.storage.getSkillCost(spec.skillId);
+          this.showTooltip(
+            e.clientX,
+            e.clientY,
+            `${spec.name} — Zárolva`,
+            `${spec.description}<br/><span style="color:#d8a8ff">Kattints a Képességfa megnyitásához (${cost} Hírnév)!</span>`
+          );
+          return;
+        }
+        this.game?.showAbilityPreview(id);
+        const bonuses = this.storage.getBonuses();
+        const cdMult = bonuses.abilityCooldownMult?.[id] ?? bonuses.cooldownMultiplier ?? 1;
         this.showTooltip(
           e.clientX,
           e.clientY,
           `${spec.name} [${spec.hotkey}]`,
-          `${spec.description} (Újratöltés: ${Math.round(
-            spec.cooldown * this.storage.getBonuses().cooldownMultiplier
-          )} mp)`
+          `${spec.description} (Újratöltés: ${Math.round(spec.cooldown * cdMult)} mp)`
         );
       });
       btn.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
-      btn.addEventListener('mouseleave', () => this.hideTooltip());
+      btn.addEventListener('mouseleave', () => {
+        this.hideTooltip();
+        this.game?.hideAbilityPreview();
+      });
 
       this.el.abilityButtons.appendChild(btn);
       this.abilityBtnEls.set(id, btn);
@@ -299,28 +668,178 @@ export class TavernUI {
 
     this.el.btnNextWave.addEventListener('click', () => {
       this.sfx.ensureContext();
+      this.hideTooltip();
       if (this.game) this.game.startNextWave();
+    });
+    this.el.btnNextWave.addEventListener('mouseenter', (e) => {
+      const next = this.game?.nextWaveSpec;
+      if (!next || this.game.waveActive) return;
+      const lines = Object.entries(next.counts)
+        .map(([k, cnt]) => `• ${cnt}× ${GUEST_TYPES[k]?.name || k}`)
+        .join('<br/>');
+      this.showTooltip(
+        e.clientX,
+        e.clientY,
+        next.isBossWave
+          ? `${next.waveNum}. hullám — FŐELLENSÉG!`
+          : `${next.waveNum}. hullám előrejelzés`,
+        lines
+      );
+    });
+    this.el.btnNextWave.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
+    this.el.btnNextWave.addEventListener('mouseleave', () => this.hideTooltip());
+
+    // ESC zárja a Vendéglista / Menü / Képességfa ablakokat is
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'Escape') return;
+      if (!this.el.guestListModal.classList.contains('hidden')) {
+        this.closeGuestList();
+      } else if (!this.el.pauseMenuModal.classList.contains('hidden')) {
+        this.closePauseMenu(true);
+      } else if (!this.el.skillModal.classList.contains('hidden')) {
+        this.closeSkillTree();
+      }
+    });
+
+    // 4-fokozatú sebességválasztó sáv (1x / 2x / 3x / 4x)
+    for (const btn of this.el.speedButtons) {
+      btn.addEventListener('click', () => {
+        const spd = Number(btn.dataset.speed) || 1;
+        if (this.game) this.game.setSpeed(spd);
+      });
+    }
+
+    // Kamerakövetés kapcsoló a Menü ablakban
+    if (this.el.btnCamFollow) {
+      this.el.btnCamFollow.addEventListener('click', () => {
+        if (this.game) this.game.toggleCameraFollow();
+      });
+    }
+
+    // VENDÉGLISTA kinyitott könyv (5 fül + lapozás + lapozáshang + billentyűzet)
+    this.el.btnGuestList.addEventListener('click', () => this.openGuestList());
+    this.el.btnCloseGuestList.addEventListener('click', () => this.closeGuestList());
+    this.el.guestListModal.addEventListener('click', (e) => {
+      if (e.target === this.el.guestListModal) this.closeGuestList();
+    });
+    for (const tabBtn of this.el.guestBookTabs) {
+      tabBtn.addEventListener('click', () => {
+        const tabKey = tabBtn.dataset.guestTab || 'melosok';
+        const allGuests = this.getAllGuests();
+        const idx = allGuests.findIndex((g) => g.category === tabKey);
+        this.guestBookTab = tabKey;
+        this.guestBookSpread = idx >= 0 ? Math.floor(idx / 2) : 0;
+        this.sfx.playPageFlip();
+        this.renderGuestList();
+      });
+    }
+    this.el.btnGuestPrev.addEventListener('click', () => {
+      if (this.guestBookSpread > 0) {
+        this.guestBookSpread -= 1;
+        this.sfx.playPageFlip();
+        this.syncGuestTabToSpread();
+        this.renderGuestList();
+      }
+    });
+    this.el.btnGuestNext.addEventListener('click', () => {
+      const list = this.getAllGuests();
+      const maxSpread = Math.max(0, Math.ceil(list.length / 2) - 1);
+      if (this.guestBookSpread < maxSpread) {
+        this.guestBookSpread += 1;
+        this.sfx.playPageFlip();
+        this.syncGuestTabToSpread();
+        this.renderGuestList();
+      }
+    });
+    window.addEventListener('keydown', (e) => {
+      if (this.el.guestListModal.classList.contains('hidden')) return;
+      if (e.code === 'ArrowLeft' && this.guestBookSpread > 0) {
+        this.guestBookSpread -= 1;
+        this.sfx.playPageFlip();
+        this.syncGuestTabToSpread();
+        this.renderGuestList();
+      } else if (e.code === 'ArrowRight') {
+        const list = this.getAllGuests();
+        const maxSpread = Math.max(0, Math.ceil(list.length / 2) - 1);
+        if (this.guestBookSpread < maxSpread) {
+          this.guestBookSpread += 1;
+          this.sfx.playPageFlip();
+          this.syncGuestTabToSpread();
+          this.renderGuestList();
+        }
+      }
+    });
+
+    // Jobb felső MENÜ gomb és Játékmenü ablak
+    this.el.btnHudMenu.addEventListener('click', () => this.openPauseMenu());
+    this.el.btnResumeGame.addEventListener('click', () => this.closePauseMenu(true));
+    this.el.pauseMenuModal.addEventListener('click', (e) => {
+      if (e.target === this.el.pauseMenuModal) this.closePauseMenu(true);
+    });
+    this.el.btnPauseRestart.addEventListener('click', () => {
+      this.closePauseMenu(false);
+      this.rebuildBuildCardsUI();
+      this.game?.startNewRun();
+    });
+    this.el.btnPauseMainMenu.addEventListener('click', () => {
+      this.closePauseMenu(false);
+      this.setTutorialStep(null);
+      this.game?.returnToMainMenu();
+      this.el.hud.classList.add('hidden');
+      this.el.worldUiLayer.classList.add('hidden');
+      this.el.mainMenu.classList.remove('hidden');
+      this.refreshMainMenuStats();
     });
 
     this.el.btnPause.addEventListener('click', () => {
       if (this.game) this.game.togglePause();
     });
 
-    this.el.btnSpeed.addEventListener('click', () => {
-      if (this.game) this.game.toggleSpeed();
-    });
-
     this.el.btnMute.addEventListener('click', () => {
       const next = !this.sfx.muted;
       this.sfx.setMuted(next);
-      this.el.btnMute.textContent = next ? 'Néma' : 'Hang';
+      this.el.btnMute.textContent = next ? 'Hang: Néma' : 'Hang: Be';
       this.el.btnMute.classList.toggle('active-toggle', next);
     });
 
-    this.el.btnSkillTree.addEventListener('click', () => this.openSkillTree());
+    // Képességfa SZIGORÚAN csak runok között nyitható meg (Főmenü vagy Menet vége!)
+    this.el.btnSkillTree.addEventListener('click', () => {
+      if (this.game && this.game.mode === 'playing') {
+        this.showBanner('A Képességfa csak runok között nyitható meg (Főmenü / Menet vége)!', 'warn');
+        return;
+      }
+      this.openSkillTree();
+    });
     this.el.btnMenuSkills.addEventListener('click', () => this.openSkillTree());
     this.el.btnGoSkills.addEventListener('click', () => this.openSkillTree());
     this.el.btnCloseSkills.addEventListener('click', () => this.closeSkillTree());
+
+    // ÚJ RUN INDÍTÁSA gomb közvetlenül a Képességfa tetején
+    this.el.btnSkillStartRun.addEventListener('click', () => {
+      this.sfx.ensureContext();
+      this.el.skillModal.classList.add('hidden');
+      this.el.mainMenu.classList.add('hidden');
+      this.el.gameoverModal.classList.add('hidden');
+      this.el.hud.classList.remove('hidden');
+      this.el.worldUiLayer.classList.remove('hidden');
+      this.rebuildBuildCardsUI();
+      this.game?.startNewRun();
+    });
+
+    // 3 mappa-fül váltása a Képességfán
+    for (const tabBtn of this.el.stFolderTabs) {
+      tabBtn.addEventListener('click', () => {
+        this.activeSkillTab = tabBtn.dataset.stTab || 'tavern';
+        this.sfx.playPageFlip();
+        const firstInTab = SKILL_TREE_NODES.find((n) =>
+          this.activeSkillTab === 'arsenal'
+            ? n.branch === 'arsenal' || n.branch === 'synergy'
+            : n.branch === this.activeSkillTab
+        );
+        if (firstInTab) this.selectedSkillId = firstInTab.id;
+        this.renderSkillTree();
+      });
+    }
 
     // Kingdom Rush Körmenü gombok
     this.el.btnRadialUpgrade.addEventListener('click', (e) => {
@@ -377,6 +896,31 @@ export class TavernUI {
     this.el.btnRadialSell.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
     this.el.btnRadialSell.addEventListener('mouseleave', () => this.hideTooltip());
 
+    // Célzási prioritás váltógomb a körmenüben
+    this.el.btnRadialPrio.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.hideTooltip();
+      if (this.game) this.game.cycleSelectedTowerPriority();
+    });
+    this.el.btnRadialPrio.addEventListener('mouseenter', (e) => {
+      const t = this.game?.selectedTower;
+      if (!t) return;
+      const prioDesc = {
+        first: 'Legelőrébb — a Söntéspulthoz legközelebbi vendég',
+        weakness: 'Gyengeség — a torony italára gyenge (beolvasott) vendég',
+        strongest: 'Legerősebb — a legnagyobb tűréshatárú vendég',
+        closest: 'Legközelebb — a toronyhoz legközelebb álló vendég',
+      };
+      this.showTooltip(
+        e.clientX,
+        e.clientY,
+        'Célzási prioritás váltása',
+        `Aktuális: <strong>${prioDesc[t.targetPriority] || prioDesc.first}</strong><br/><span style="color:#ffe08a">Kattints a váltáshoz!</span>`
+      );
+    });
+    this.el.btnRadialPrio.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
+    this.el.btnRadialPrio.addEventListener('mouseleave', () => this.hideTooltip());
+
     // Kingdom Rush Bejárati Következő-Hullám Előrejelző Ikon
     this.el.entranceWaveCaller.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -402,60 +946,62 @@ export class TavernUI {
     this.el.entranceWaveCaller.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
     this.el.entranceWaveCaller.addEventListener('mouseleave', () => this.hideTooltip());
 
-    // Tavern Master Bővíthető Szobák Jelzőtáblái (kattintásra közvetlen feloldás vagy Képességfa!)
+    // Bővíthető szobák jelzőtáblái: menet közben jelzi, hogy a termek runok között nyithatók fel!
     for (const btn of [this.el.roomBadgeCellar, this.el.roomBadgeVip]) {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const skillId = btn.dataset.roomSkill;
-        if (this.storage.canBuySkill(skillId)) {
-          this.storage.buySkill(skillId);
-          this.sfx.playUpgrade();
-          this.game?.applyRoomUnlocks(false);
-          this.refreshHUD();
-          this.showBanner(
-            skillId === 'unlockCellar'
-              ? 'Pincehelyiség megnyitva! +6 új építési hely!'
-              : 'VIP Különterem megnyitva! +6 új építési hely!',
-            'gold'
-          );
-        } else {
-          this.selectedSkillId = skillId;
-          this.openSkillTree();
-        }
+        this.showBanner(
+          'A szobák a Képességfa 2. fülén (Kocsma Felújítása) nyithatók meg a menetek között!',
+          'warn'
+        );
       });
     }
 
     this.el.btnTutSkip.addEventListener('click', () => this.finishTutorial());
     this.el.btnTutContinue.addEventListener('click', () => {
-      if (this.tutorialStep === 'inspect_guest') {
-        this.game?.setTutorialPause(false);
-        this.setTutorialStep('wait_wave_end');
-      } else if (this.tutorialStep === 'open_skill_tree') {
+      if (this.tutorialStep === 'move_hero') {
+        this.setTutorialStep('place_sorcsap');
+      } else if (this.tutorialStep === 'place_sorcsap') {
+        this.setTutorialStep('place_rendeles');
+      } else if (this.tutorialStep === 'place_rendeles') {
+        this.setTutorialStep('start_wave');
+      } else {
         this.finishTutorial();
       }
     });
   }
 
-  // --- INTERAKTÍV TUTORIAL VEZÉRLŐ ---
+  // --- INTERAKTÍV 4 LÉPÉSES KOCSMÁROS MONOLÓG OKTATÁS ---
   handleTutorialEvent(event, payload) {
     if (this.storage.isTutorialDone()) return;
 
     if (event === 'run_start') {
       this.tutorialTargetGuest = null;
-      this.setTutorialStep('select_turret');
-    } else if (event === 'build_selected' && this.tutorialStep === 'select_turret') {
-      this.setTutorialStep('place_turret');
-    } else if (event === 'tower_placed' && (this.tutorialStep === 'place_turret' || this.tutorialStep === 'select_turret')) {
-      this.setTutorialStep('start_wave');
-    } else if (event === 'wave_started' && this.tutorialStep === 'start_wave') {
-      this.setTutorialStep('wait_guest');
-    } else if (event === 'guest_in_view' && (this.tutorialStep === 'wait_guest' || this.tutorialStep === 'start_wave')) {
-      this.tutorialTargetGuest = payload;
-      this.game?.setTutorialPause(true);
-      this.setTutorialStep('inspect_guest');
-    } else if (event === 'wave_cleared' && (this.tutorialStep === 'wait_wave_end' || this.tutorialStep === 'inspect_guest')) {
-      this.game?.setTutorialPause(false);
-      this.setTutorialStep('open_skill_tree');
+      this.setTutorialStep('move_hero');
+    } else if (event === 'hero_reached_pad' && this.tutorialStep === 'move_hero') {
+      this.setTutorialStep('place_sorcsap');
+    } else if (event === 'build_selected') {
+      if (this.tutorialStep === 'move_hero' && payload === 'sorcsap') {
+        this.setTutorialStep('place_sorcsap');
+      } else {
+        this.updateTutorialSpotlight();
+      }
+    } else if (event === 'tower_placed') {
+      const placedType = payload?.typeId;
+      if (this.tutorialStep === 'move_hero' || this.tutorialStep === 'place_sorcsap') {
+        if (placedType === 'rendeles') {
+          this.setTutorialStep('start_wave');
+        } else {
+          this.setTutorialStep('place_rendeles');
+        }
+      } else if (this.tutorialStep === 'place_rendeles') {
+        if (placedType === 'rendeles' || (this.game && this.game.towers.some((t) => t.typeId === 'rendeles'))) {
+          this.setTutorialStep('start_wave');
+        }
+      }
+    } else if (event === 'wave_started' && this.tutorialStep) {
+      this.finishTutorial();
+      this.showBanner('Oktatás kész! Védd meg az utolsó hordót!', 'gold');
     }
   }
 
@@ -465,53 +1011,63 @@ export class TavernUI {
       this.el.tutLayer.classList.add('hidden');
       this.el.tutCircle.classList.add('hidden');
       this.game?.setTutorialPause(false);
-      return;
-    }
-
-    // Rejtett várakozó állapotok (amíg a vendég besétál, vagy amíg tart az 1. hullám)
-    if (step === 'wait_guest' || step === 'wait_wave_end') {
-      this.el.tutLayer.classList.add('hidden');
-      this.el.tutCircle.classList.add('hidden');
+      this.game?.setPadBeacon(null);
       return;
     }
 
     this.el.tutLayer.classList.remove('hidden');
     this.el.tutActions.classList.add('hidden');
 
-    if (step === 'select_turret') {
-      this.el.tutStepBadge.textContent = '1 / 5';
-      this.el.tutTitle.textContent = 'Üdv, Csapos! Készülj fel!';
+    const setChecklist = (items) => {
+      this.el.tutChecklist.innerHTML = items.map((txt) => `<li>${txt}</li>`).join('');
+    };
+
+    if (step === 'move_hero') {
+      this.el.tutStepBadge.textContent = '1 / 4';
+      this.el.tutTitle.textContent = 'OKTATÓ MÓD: MOZGÁS (WASD)';
+      setChecklist([
+        'Mozogj a Kocsmárossal a [W][A][S][D] gombokkal!',
+        'Sétálj a kijelölt ragyogó építési helyhez!',
+      ]);
       this.el.tutBody.innerHTML =
-        'Hamarosan szomjas vendégek érkeznek a kocsmába, akiket ki kell szolgálnod.<br/><br/>Kezdésként kattints lent a <strong>Sörágyú</strong> kártyára!';
-      this.el.tutCircleTag.textContent = 'Válaszd ki!';
-    } else if (step === 'place_turret') {
-      this.el.tutStepBadge.textContent = '2 / 5';
-      this.el.tutTitle.textContent = 'Rakj le egy sörágyút!';
+        'Ide figyelj, barátom! Ez itt az én kocsmám, és az utolsó hordó sört védjük! Mozogj velem a <strong>[W][A][S][D]</strong> gombokkal a ragyogó padlólaphoz — az arany <strong>Házigazda Aurám</strong> gyorsítja a közeli tornyokat!';
+      this.el.tutCircleTag.textContent = 'Menj ide!';
+      this.el.tutActions.classList.remove('hidden');
+      this.el.btnTutContinue.textContent = 'Tovább ➔';
+      this.game?.setPadBeacon(this.game.getRecommendedTutorialPad());
+    } else if (step === 'place_sorcsap') {
+      this.el.tutStepBadge.textContent = '2 / 4';
+      this.el.tutTitle.textContent = 'OKTATÓ MÓD: ELSŐ SÖRÁGYÚ';
+      setChecklist([
+        'Válaszd ki lent a Sörágyú (50) kártyát!',
+        'Kattints a ragyogó padlólapra az építéshez!',
+      ]);
       this.el.tutBody.innerHTML =
-        'Remek! Most kattints a <strong>bekarikázott padlólapra</strong> az ösvény mellett, hogy felállítsd az első Sörágyúdat! (Többet is letehetsz később.)';
-      this.el.tutCircleTag.textContent = 'Kattints ide!';
+        'Nagyszerű! Most válaszd ki lent a <strong>Sörágyú</strong> kártyát, és helyezd le a kijelölt padlólapra! A padló csapóajtajából előbújó korsó-ágyú habos sörrel árasztja el a szomjas vendégeket.';
+      this.el.tutCircleTag.textContent = 'Sörágyú!';
+      this.game?.setPadBeacon(this.game.getRecommendedTutorialPad());
+    } else if (step === 'place_rendeles') {
+      this.el.tutStepBadge.textContent = '3 / 4';
+      this.el.tutTitle.textContent = 'OKTATÓ MÓD: RENDELÉSFELVEVŐ PULT';
+      setChecklist([
+        'Válaszd ki lent a Pult (70) kártyát!',
+        'Tedd le az ösvény mellé, hogy felfedje a gyengeségeket!',
+      ]);
+      this.el.tutBody.innerHTML =
+        'Minden vendégnek van egy rejtett <strong>italgyengesége</strong>! Helyezz le egy <strong>Rendelésfelvevő pultot</strong> az ösvény mellé: beolvassa az érkezőket, és felfedi, milyen itallal ütheted át egyből a Tűréshatár pajzsukat!';
+      this.el.tutCircleTag.textContent = 'Pult!';
+      this.game?.setPadBeacon(this.game.getRecommendedTutorialPad());
     } else if (step === 'start_wave') {
-      this.el.tutStepBadge.textContent = '3 / 5';
-      this.el.tutTitle.textContent = 'Jöhetnek a vendégek!';
+      this.el.tutStepBadge.textContent = '4 / 4';
+      this.el.tutTitle.textContent = 'OKTATÓ MÓD: 1. HULLÁM!';
+      setChecklist([
+        'Kattints a Következő hullám gombra (vagy a bejáratnál)!',
+        'Használd a Kocsmáros auráját és a képességeket!',
+      ]);
       this.el.tutBody.innerHTML =
-        'A Sörágyú készen áll! Kattints fent a <strong>Következő hullám</strong> gombra (vagy a bejáratnál lévő jelre) az első vendégek beengedéséhez!';
-      this.el.tutCircleTag.textContent = 'Hullám indítása';
-    } else if (step === 'inspect_guest') {
-      this.el.tutStepBadge.textContent = '4 / 5';
-      this.el.tutTitle.textContent = 'Jönnek a vendégek!';
-      this.el.tutBody.innerHTML =
-        'Ki kell szolgálnod őket, mielőtt józanul a <strong>Söntéspulthoz</strong> érnek!<br/>• <strong>Kék sáv (Tűréshatár):</strong> ezt bontják le először az italok.<br/>• <strong>Arany sáv (Kiszolgáltság):</strong> 100%-nál a vendég boldogan távozik és <strong>Aranyat</strong> ad!';
-      this.el.tutCircleTag.textContent = 'Vendég!';
-      this.el.tutActions.classList.remove('hidden');
-      this.el.btnTutContinue.textContent = 'Értem, folytatás!';
-    } else if (step === 'open_skill_tree') {
-      this.el.tutStepBadge.textContent = '5 / 5';
-      this.el.tutTitle.textContent = 'Új ágyúk a Képességfán!';
-      this.el.tutBody.innerHTML =
-        'Szép munka, megkaptad az első <strong>Hírnév</strong> jutalmad!<br/><br/>Nyisd meg a <strong>Képességfát</strong>, és oldj fel új típusú ágyúkat (Pálinka, Koktél, Rum), támogató állomásokat és új termeket!';
-      this.el.tutCircleTag.textContent = 'Nyisd meg!';
-      this.el.tutActions.classList.remove('hidden');
-      this.el.btnTutContinue.textContent = 'Kész!';
+        'Minden készen áll a nyitásra! Kattints fent a <strong>Következő hullám</strong> gombra (vagy a bejáratnál lévő jelre), és fogadjuk az első szomjas vendégeket!';
+      this.el.tutCircleTag.textContent = '1. Hullám!';
+      this.game?.setPadBeacon(null);
     }
 
     this.updateTutorialSpotlight();
@@ -519,49 +1075,64 @@ export class TavernUI {
 
   updateTutorialSpotlight() {
     if (!this.tutorialStep || !this.game) return;
-    if (this.tutorialStep === 'wait_guest' || this.tutorialStep === 'wait_wave_end') return;
 
     let cx = null;
     let cy = null;
     let size = 104;
 
-    if (this.tutorialStep === 'select_turret') {
-      const card = this.buildCardEls.get('sorcsap');
-      if (card) {
-        const r = card.getBoundingClientRect();
-        cx = r.left + r.width / 2;
-        cy = r.top + r.height / 2;
-        size = 108;
-      }
-    } else if (this.tutorialStep === 'place_turret') {
+    if (this.tutorialStep === 'move_hero') {
       const pad = this.game.getRecommendedTutorialPad();
       if (pad) {
         const p = this.game.projectToScreen(pad.x, 0.2, pad.z);
         cx = p.x;
         cy = p.y;
-        size = 96;
+        size = 98;
+      }
+    } else if (this.tutorialStep === 'place_sorcsap') {
+      if (this.game.selectedBuildType === 'sorcsap') {
+        const pad = this.game.getRecommendedTutorialPad();
+        if (pad) {
+          const p = this.game.projectToScreen(pad.x, 0.2, pad.z);
+          cx = p.x;
+          cy = p.y;
+          size = 98;
+          this.el.tutCircleTag.textContent = 'Építs ide!';
+        }
+      } else {
+        const card = this.buildCardEls.get('sorcsap');
+        if (card) {
+          const r = card.getBoundingClientRect();
+          cx = r.left + r.width / 2;
+          cy = r.top + r.height / 2;
+          size = 108;
+          this.el.tutCircleTag.textContent = 'Sörágyú!';
+        }
+      }
+    } else if (this.tutorialStep === 'place_rendeles') {
+      if (this.game.selectedBuildType === 'rendeles') {
+        const pad = this.game.getRecommendedTutorialPad();
+        if (pad) {
+          const p = this.game.projectToScreen(pad.x, 0.2, pad.z);
+          cx = p.x;
+          cy = p.y;
+          size = 98;
+          this.el.tutCircleTag.textContent = 'Építs ide!';
+        }
+      } else {
+        const card = this.buildCardEls.get('rendeles');
+        if (card) {
+          const r = card.getBoundingClientRect();
+          cx = r.left + r.width / 2;
+          cy = r.top + r.height / 2;
+          size = 108;
+          this.el.tutCircleTag.textContent = 'Pult!';
+        }
       }
     } else if (this.tutorialStep === 'start_wave') {
       const r = this.el.btnNextWave.getBoundingClientRect();
       cx = r.left + r.width / 2;
       cy = r.top + r.height / 2;
       size = Math.max(r.width + 26, 124);
-    } else if (this.tutorialStep === 'inspect_guest') {
-      const g =
-        (this.tutorialTargetGuest && this.tutorialTargetGuest.state === 'walking'
-          ? this.tutorialTargetGuest
-          : this.game.getActiveTutorialGuest());
-      if (g) {
-        const p = this.game.projectToScreen(g.mesh.position.x, 1.1, g.mesh.position.z);
-        cx = p.x;
-        cy = p.y;
-        size = 122;
-      }
-    } else if (this.tutorialStep === 'open_skill_tree') {
-      const r = this.el.btnSkillTree.getBoundingClientRect();
-      cx = r.left + r.width / 2;
-      cy = r.top + r.height / 2;
-      size = Math.max(r.width + 24, 118);
     }
 
     if (cx !== null && cy !== null) {
@@ -589,15 +1160,13 @@ export class TavernUI {
 
   refreshHUD() {
     if (!this.game) return;
-    this.el.hp.textContent = `${this.game.tavernHp} / ${this.game.maxTavernHp}`;
-    this.el.gold.textContent = `${Math.floor(this.game.gold)} g`;
+    this.el.hp.textContent = `${this.game.tavernHp}/${this.game.maxTavernHp}`;
+    this.el.gold.textContent = `${Math.floor(this.game.gold)}`;
     this.el.hirnev.textContent = `${this.storage.getHirnev()}`;
     this.el.wave.textContent = `${this.game.wave}`;
 
     this.el.btnNextWave.disabled = this.game.waveActive;
-    this.el.btnNextWave.textContent = this.game.waveActive
-      ? `Hullám ${this.game.wave} folyamatban...`
-      : `Következő hullám (${this.game.wave + 1})`;
+    this.el.btnNextWave.textContent = `Következő hullám (${this.game.wave + 1})`;
 
     const preview = this.game.waveActive ? this.game.currentWaveSpec : this.game.nextWaveSpec;
     if (preview) {
@@ -606,15 +1175,29 @@ export class TavernUI {
       });
       this.el.wavePreview.textContent =
         (this.game.waveActive ? 'Érkezők: ' : 'Következik: ') + parts.join(', ');
+      this.el.wavePreview.classList.toggle('hidden', !this.game.waveActive);
     }
 
-    this.el.btnPause.textContent = this.game.paused ? 'Folytatás' : 'Szünet';
+    this.el.btnPause.textContent = this.game.paused ? 'Szünet: Be' : 'Szünet: Ki';
     this.el.btnPause.classList.toggle('active-toggle', this.game.paused);
-    this.el.btnSpeed.textContent = `${this.game.speedMultiplier}×`;
-    this.el.btnSpeed.classList.toggle('active-toggle', this.game.speedMultiplier === 2);
+    if (this.el.btnCamFollow) {
+      this.el.btnCamFollow.textContent = this.game.cameraFollow
+        ? 'Kamerakövetés: Be [C]'
+        : 'Kamerakövetés: Ki [C]';
+      this.el.btnCamFollow.classList.toggle('active-toggle', !!this.game.cameraFollow);
+    }
+    const anyPauseModalOpen =
+      !this.el.pauseMenuModal.classList.contains('hidden') ||
+      !this.el.guestListModal.classList.contains('hidden');
+    this.el.pausedPill.classList.toggle('hidden', !this.game.paused || anyPauseModalOpen);
 
-    // Képességfa értesítő pötty, ha van megvehető új ágyú vagy fejlesztés
-    this.el.skillNotifyDot.classList.toggle('hidden', !this.storage.hasAnyAffordableSkill());
+    for (const btn of this.el.speedButtons) {
+      const spd = Number(btn.dataset.speed) || 1;
+      btn.classList.toggle('active', spd === this.game.speedMultiplier);
+    }
+
+    // Képességfa értesítő pötty elrejtve aktív menet közben (csak runok között elérhető!)
+    this.el.skillNotifyDot.classList.add('hidden');
 
     for (const [id, btn] of this.buildCardEls.entries()) {
       const cost = TOWERS[id].cost;
@@ -625,6 +1208,193 @@ export class TavernUI {
       this.showInspector(this.game.selectedTower);
     }
     this.updateAbilities(this.game.abilityCooldowns);
+  }
+
+  getAllGuests() {
+    return Object.values(GUEST_TYPES);
+  }
+
+  syncGuestTabToSpread() {
+    const list = this.getAllGuests();
+    const leftGuest = list[this.guestBookSpread * 2];
+    if (leftGuest && leftGuest.category) {
+      this.guestBookTab = leftGuest.category;
+    }
+  }
+
+  openGuestList() {
+    if (this.game && this.game.mode === 'playing') {
+      this._wasPausedBeforeGuests = this.game.paused;
+      this.game.setPaused(true);
+    }
+    this.sfx.playPageFlip();
+    this.syncGuestTabToSpread();
+    this.renderGuestList();
+    this.el.guestListModal.classList.remove('hidden');
+    this.refreshHUD();
+  }
+
+  closeGuestList() {
+    this.el.guestListModal.classList.add('hidden');
+    if (this.game && this.game.mode === 'playing' && !this._wasPausedBeforeGuests) {
+      this.game.setPaused(false);
+    }
+    this.refreshHUD();
+  }
+
+  buildGuestBookPageHtml(spec, waveSpec) {
+    const weakDrink = DRINK_TYPES[spec.weakness];
+    const weakName = weakDrink?.name || spec.weakness;
+    const inWaveCount = waveSpec?.counts?.[spec.id] || 0;
+    const tolLabel =
+      spec.toleranceLabel ||
+      (spec.tolerance >= 30 ? 'Óriási' : spec.tolerance >= 14 ? 'Magas' : spec.tolerance >= 10 ? 'Közepes' : 'Alacsony');
+    const spdLabel =
+      spec.speedLabel ||
+      (spec.speed >= 2.2 ? 'Gyors' : spec.speed >= 1.75 ? 'Közepes' : 'Lassú');
+    const spdMult = (spec.speed / 1.85).toFixed(1);
+    const rewardText = spec.hirnevBonus
+      ? `${spec.goldReward} Arany • +${spec.hirnevBonus} Hírnév`
+      : `${spec.goldReward} Arany`;
+
+    return `
+      <div class="book-entry-header">
+        <div class="book-entry-title">${spec.name}</div>
+        <div class="book-entry-subtitle">${spec.subtitle || 'Kocsmai vendég'}</div>
+        ${inWaveCount > 0 ? `<div class="book-wave-badge">${inWaveCount}× érkezik ebben a hullámban</div>` : ''}
+      </div>
+
+      <div class="book-entry-mid">
+        <div class="book-portrait-stage">${getGuestPortraitHtml(spec)}</div>
+        <div class="book-stats-card">
+          <div class="book-stat-row">
+            <span class="book-stat-ico">${getSvgIcon('sor')}</span>
+            <div class="book-stat-txt">
+              <span class="book-stat-k">Tűréshatár:</span>
+              <span class="book-stat-v">${tolLabel} (${spec.tolerance} Sör)</span>
+            </div>
+          </div>
+          <div class="book-stat-row">
+            <span class="book-stat-ico">${getSvgIcon('speedRun')}</span>
+            <div class="book-stat-txt">
+              <span class="book-stat-k">Sebesség:</span>
+              <span class="book-stat-v">${spdLabel} (${spdMult}x)</span>
+            </div>
+          </div>
+          <div class="book-stat-row">
+            <span class="book-stat-ico">${getSvgIcon('coinStack')}</span>
+            <div class="book-stat-txt">
+              <span class="book-stat-k">Fizetség:</span>
+              <span class="book-stat-v">${rewardText}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="book-entry-lore">${spec.description}</p>
+
+      <div class="book-weakness-pill">
+        ${getSvgIcon(spec.weakness)}
+        <span>Gyengeség: ${weakName}</span>
+      </div>
+    `;
+  }
+
+  buildGuestEmptyPageHtml(tabKey, waveSpec) {
+    const tabMeta = {
+      melosok: {
+        title: 'Melósok naplója',
+        text: 'A bányák és műhelyek edzett vendégei. A sört bírják, a pálinkától viszont hamar megtörnek.',
+      },
+      nemesek: {
+        title: 'Nemesek vendégkönyve',
+        text: 'Fürge, kifinomult vendégek, akik a díszes koktélokért rajonganak.',
+      },
+      uriemberek: {
+        title: 'Úriemberek társasága',
+        text: 'Mértékletes kocsmai látogatók, akiket a tölgyfahordós rum vesz le a lábukról.',
+      },
+      specialis: {
+        title: 'Speciális vendégek',
+        text: 'Figyelj az Adóbehajtóra! Ha kijózanodva ér a pulthoz, meglopja a kasszát — itasd le útközben!',
+      },
+      bossok: {
+        title: 'Bossok csarnoka',
+        text: 'Minden 5. hullámban megérkezik a Kocsmatöltelék Bajnok! Óriási tűréshatárral bír, de bőséges Hírnevet ad.',
+      },
+    }[tabKey] || { title: 'Vendéglista', text: 'További bejegyzések a következő hullámokban érkeznek.' };
+
+    let waveHtml = '';
+    if (waveSpec) {
+      const waveTitle = this.game?.waveActive
+        ? `Aktuális ${this.game.wave}. hullám:`
+        : `Következő (${(this.game?.wave || 0) + 1}.) hullám:`;
+      const parts = Object.entries(waveSpec.counts).map(
+        ([k, cnt]) => `<strong>${cnt}×</strong> ${GUEST_TYPES[k]?.name || k}`
+      );
+      waveHtml = `<div class="book-wave-note"><strong>${waveTitle}</strong><br/>${parts.join(' • ')}</div>`;
+    }
+
+    return `
+      <div class="book-empty-page">
+        <div class="book-empty-emblem">${getSvgIcon('guestBook')}</div>
+        <div class="book-empty-title">${tabMeta.title}</div>
+        <p class="book-empty-text">${tabMeta.text}</p>
+        ${waveHtml}
+      </div>
+    `;
+  }
+
+  renderGuestList() {
+    const waveSpec = this.game
+      ? this.game.waveActive
+        ? this.game.currentWaveSpec
+        : this.game.nextWaveSpec
+      : null;
+
+    for (const tabBtn of this.el.guestBookTabs) {
+      tabBtn.classList.toggle('active', tabBtn.dataset.guestTab === this.guestBookTab);
+    }
+
+    const list = this.getAllGuests();
+    const totalSpreads = Math.max(1, Math.ceil(list.length / 2));
+    this.guestBookSpread = Math.max(0, Math.min(totalSpreads - 1, this.guestBookSpread));
+
+    const leftIdx = this.guestBookSpread * 2;
+    const rightIdx = leftIdx + 1;
+    const leftGuest = list[leftIdx] || null;
+    const rightGuest = list[rightIdx] || null;
+
+    this.el.guestPageLeft.innerHTML = leftGuest
+      ? this.buildGuestBookPageHtml(leftGuest, waveSpec)
+      : this.buildGuestEmptyPageHtml(this.guestBookTab, waveSpec);
+
+    this.el.guestPageRight.innerHTML = rightGuest
+      ? this.buildGuestBookPageHtml(rightGuest, waveSpec)
+      : this.buildGuestEmptyPageHtml(this.guestBookTab, waveSpec);
+
+    this.el.guestPageNumLeft.textContent = `${leftIdx + 1}. oldal`;
+    this.el.guestPageNumRight.textContent = `${rightIdx + 1}. oldal`;
+
+    this.el.btnGuestPrev.classList.toggle('hidden', this.guestBookSpread <= 0);
+    this.el.btnGuestNext.classList.toggle('hidden', this.guestBookSpread >= totalSpreads - 1);
+  }
+
+  openPauseMenu() {
+    if (this.game && this.game.mode === 'playing') {
+      this._wasPausedBeforeMenu = this.game.paused;
+      this.game.setPaused(true);
+    }
+    this.el.pauseMenuModal.classList.remove('hidden');
+    this.refreshHUD();
+  }
+
+  closePauseMenu(resumeIfWasRunning = true) {
+    this.el.pauseMenuModal.classList.add('hidden');
+    if (resumeIfWasRunning && this.game && this.game.mode === 'playing' && !this._wasPausedBeforeMenu) {
+      this.game.setPaused(false);
+    }
+    this.refreshHUD();
   }
 
   setSelectedBuild(typeId) {
@@ -650,10 +1420,10 @@ export class TavernUI {
     this.el.radialLevel.textContent =
       tower.typeId === 'sorcsap'
         ? tower.level === 1
-          ? '1. szint (Alap)'
+          ? '1. szint (Kis Korsó-kilövő)'
           : tower.level === 2
-          ? '2. szint (Fejlesztett)'
-          : '3. szint (Nehéz MAX)'
+          ? '2. szint (Megerősített Korsó-ágyú)'
+          : '3. szint (Mester Korsó-ágyú MAX)'
         : tower.typeId === 'koktel'
         ? tower.level === 1
           ? '1. szint (Alap Koktélkeverő)'
@@ -676,6 +1446,19 @@ export class TavernUI {
       this.el.btnRadialUpgrade.disabled = this.game.gold < upState.cost;
     }
     this.el.radialSellVal.textContent = `+${sellVal}g`;
+
+    const isTurret = tower.kind === 'turret';
+    this.el.btnRadialPrio.classList.toggle('hidden', !isTurret);
+    if (isTurret) {
+      const shortPrio = {
+        first: 'Legelőrébb',
+        weakness: 'Gyengeség',
+        strongest: 'Legerősebb',
+        closest: 'Legközelebb',
+      };
+      this.el.radialPrioVal.textContent = shortPrio[tower.targetPriority] || 'Legelőrébb';
+    }
+
     this.updateWorldOverlays();
   }
 
@@ -686,6 +1469,21 @@ export class TavernUI {
       return;
     }
     this.el.worldUiLayer.classList.remove('hidden');
+
+    // 0. Kocsmáros (TE) feletti felirat + [W][A][S][D] MOZGÁS jelzés az oktató elején
+    if (this.game.player) {
+      const pl = this.game.player;
+      const topP = this.game.projectToScreen(pl.x, 2.25, pl.z);
+      this.el.heroNameTag.classList.remove('hidden');
+      this.el.heroNameTag.style.transform = `translate3d(${Math.round(topP.x)}px, ${Math.round(topP.y)}px, 0) translate(-50%, -100%)`;
+
+      const showWasd = this.tutorialStep === 'move_hero';
+      this.el.heroWasdHint.classList.toggle('hidden', !showWasd);
+      if (showWasd) {
+        const botP = this.game.projectToScreen(pl.x, 0.05, pl.z + 1.05);
+        this.el.heroWasdHint.style.transform = `translate3d(${Math.round(botP.x)}px, ${Math.round(botP.y)}px, 0) translate(-50%, 6px)`;
+      }
+    }
 
     // 1. Kingdom Rush Körmenü a kiválasztott torony körül
     if (this.game.selectedTower) {
@@ -721,9 +1519,10 @@ export class TavernUI {
     if (!bonuses.unlockCellar) {
       const cp = this.game.projectToScreen(-16.7, 1.15, -0.4);
       const canBuyC = this.storage.canBuySkill('unlockCellar');
+      const costC = this.storage.getSkillCost('unlockCellar');
       this.el.roomBadgeCellar.classList.remove('hidden');
       this.el.roomBadgeCellar.classList.toggle('affordable', canBuyC);
-      this.el.rebCostCellar.textContent = canBuyC ? 'Megnyitható! (40 Hírnév)' : '40 Hírnév';
+      this.el.rebCostCellar.textContent = canBuyC ? `Megnyitható! (${costC} Hírnév)` : `${costC} Hírnév`;
       const wantKeyC = canBuyC ? '1' : '0';
       if (this.el.iconLockCellar.dataset.k !== wantKeyC) {
         this.el.iconLockCellar.dataset.k = wantKeyC;
@@ -739,9 +1538,10 @@ export class TavernUI {
     if (!bonuses.unlockVip) {
       const vp = this.game.projectToScreen(16.7, 1.15, -0.4);
       const canBuyV = this.storage.canBuySkill('unlockVip');
+      const costV = this.storage.getSkillCost('unlockVip');
       this.el.roomBadgeVip.classList.remove('hidden');
       this.el.roomBadgeVip.classList.toggle('affordable', canBuyV);
-      this.el.rebCostVip.textContent = canBuyV ? 'Megnyitható! (55 Hírnév)' : '55 Hírnév';
+      this.el.rebCostVip.textContent = canBuyV ? `Megnyitható! (${costV} Hírnév)` : `${costV} Hírnév`;
       const wantKeyV = canBuyV ? '1' : '0';
       if (this.el.iconLockVip.dataset.k !== wantKeyV) {
         this.el.iconLockVip.dataset.k = wantKeyV;
@@ -756,11 +1556,26 @@ export class TavernUI {
   }
 
   updateAbilities(cooldowns) {
-    const cdMult = this.storage.getBonuses().cooldownMultiplier;
+    const bonuses = this.storage.getBonuses();
     for (const [id, btn] of this.abilityBtnEls.entries()) {
-      const rem = cooldowns[id] || 0;
-      const total = ABILITIES[id].cooldown * cdMult;
+      const unlocked = this.storage.isAbilityUnlocked(id);
+      const lockOverlay = btn.querySelector('.ability-lock-overlay');
+      const hotkeyEl = btn.querySelector('.ab-hotkey');
       const overlay = btn.querySelector('.ability-cd-overlay');
+
+      btn.classList.toggle('locked-ability', !unlocked);
+      if (lockOverlay) lockOverlay.classList.toggle('hidden', unlocked);
+      if (hotkeyEl) hotkeyEl.classList.toggle('hidden', !unlocked);
+
+      if (!unlocked) {
+        btn.disabled = false;
+        overlay.classList.add('hidden');
+        continue;
+      }
+
+      const rem = cooldowns[id] || 0;
+      const cdMult = bonuses.abilityCooldownMult?.[id] ?? bonuses.cooldownMultiplier ?? 1;
+      const total = ABILITIES[id].cooldown * cdMult;
       if (rem > 0.05) {
         btn.disabled = true;
         overlay.classList.remove('hidden');
@@ -888,19 +1703,37 @@ export class TavernUI {
 
   showGameOver(summary) {
     this.setTutorialStep(null);
+    this.el.guestListModal.classList.add('hidden');
+    this.el.pauseMenuModal.classList.add('hidden');
     this.el.hud.classList.add('hidden');
     this.el.worldUiLayer.classList.add('hidden');
     this.el.gameoverModal.classList.remove('hidden');
+
+    if (summary.victory) {
+      this.el.goBadge.textContent = 'GYŐZELEM!';
+      this.el.goBadge.classList.remove('danger-badge');
+      this.el.goTitle.textContent = 'A kocsma megmenekült!';
+      this.el.goSubtitle.textContent =
+        'Minden hullámot sikerrel kiszolgáltál! Költsd el a szerzett Hírnevet a Képességfán, és újítsd fel teljesen a kocsmát!';
+    } else {
+      this.el.goBadge.textContent = 'A KOCSMA BEZÁRT';
+      this.el.goBadge.classList.add('danger-badge');
+      this.el.goTitle.textContent = 'Kifogytak a hordók!';
+      this.el.goSubtitle.textContent =
+        'A vendégek elérték a Söntéspultot, de a szerzett Hírnévből felújíthatod a kocsmát a következő run előtt!';
+    }
+
     this.el.goWave.textContent = `${summary.wave}`;
     this.el.goServed.textContent = `${summary.served}`;
     this.el.goHirnev.textContent = `+${summary.hirnevEarned}`;
     this.refreshMainMenuStats();
   }
 
-  // --- LETISZTULT 3 OSZLOPOS KÉPESSÉGFA ---
+  // --- 3 FÜLES PERGAMEN KÉPESSÉGFA — KIZÁRÓLAG RUNOK KÖZÖTT! ---
   openSkillTree() {
-    if (this.tutorialStep === 'open_skill_tree') {
-      this.finishTutorial();
+    if (this.game && this.game.mode === 'playing') {
+      this.showBanner('A Képességfa csak runok között nyitható meg!', 'warn');
+      return;
     }
     this.el.skillModal.classList.remove('hidden');
     this.renderSkillTree();
@@ -916,79 +1749,260 @@ export class TavernUI {
     }
   }
 
+  buySkillAndRefresh(node) {
+    if (this.storage.buySkill(node.id)) {
+      this.sfx.playUpgrade();
+      this.rebuildBuildCardsUI();
+      if (this.game) {
+        // Az élő 3D kocsma a háttérben azonnal átalakul, ahogy megveszel egy felújítást!
+        this.game.applyRoomUnlocks(false);
+        this.refreshHUD();
+      }
+      this.refreshMainMenuStats();
+      this.renderSkillTree();
+      this.renderSkillDetail(node);
+    }
+  }
+
   renderSkillTree() {
     this.el.skillHirnevVal.textContent = this.storage.getHirnev();
-    this.el.skillColUnlocks.innerHTML = '';
-    this.el.skillColUpgrades.innerHTML = '';
-    this.el.skillColRooms.innerHTML = '';
+    this.el.stCanvasSvg.innerHTML = '';
+    this.el.stCanvasNodes.innerHTML = '';
 
-    const colMap = {
-      unlocks: this.el.skillColUnlocks,
-      upgrades: this.el.skillColUpgrades,
-      rooms: this.el.skillColRooms,
-    };
+    for (const tabBtn of this.el.stFolderTabs) {
+      tabBtn.classList.toggle('active', tabBtn.dataset.stTab === this.activeSkillTab);
+    }
 
     const byId = Object.fromEntries(SKILL_TREE_NODES.map((n) => [n.id, n]));
+    const svgParts = [
+      `<defs>
+        <filter id="stGoldGlow" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="2.6" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>`,
+    ];
 
-    for (const node of SKILL_TREE_NODES) {
+    const addPipe = (d, active, locked = false, width = 8) => {
+      const outer = locked ? '#52555c' : active ? '#6b3e08' : '#785a2e';
+      const inner = locked ? '#9ca2ad' : active ? '#ffe57d' : '#c9a663';
+      const glow = active && !locked ? ' filter="url(#stGoldGlow)"' : '';
+      svgParts.push(
+        `<path d="${d}" fill="none" stroke="${outer}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`,
+        `<path d="${d}" fill="none" stroke="${inner}" stroke-width="${Math.max(3, width - 3.6)}" stroke-linecap="round" stroke-linejoin="round"${glow}/>`
+      );
+    };
+
+    // ===== 1. FÜL: SÖNTÉS ÉS ARZENÁL (5 függőleges oszlop + 6 arany szinergia-híd) =====
+    if (this.activeSkillTab === 'arsenal') {
+      const LANES_X = [10, 30, 50, 70, 90];
+      const TIERS_Y = [13, 38, 63, 87];
+
+      const getArsenalPos = (node) => {
+        if (node.branch === 'arsenal') {
+          return { x: LANES_X[node.lane], y: TIERS_Y[node.tier] };
+        }
+        const x = (LANES_X[node.bridgeBetween[0]] + LANES_X[node.bridgeBetween[1]]) / 2;
+        const t = node.bridgeTier;
+        const lo = Math.max(0, Math.min(2, Math.floor(t)));
+        const frac = t - lo;
+        const y = TIERS_Y[lo] + (TIERS_Y[lo + 1] - TIERS_Y[lo]) * frac;
+        return { x, y };
+      };
+
+      const tabNodes = SKILL_TREE_NODES.filter((n) => n.branch === 'arsenal' || n.branch === 'synergy');
+      for (const node of tabNodes) {
+        const p = getArsenalPos(node);
+        const x2 = p.x * 8;
+        const y2 = p.y * 4.2;
+        if (node.branch === 'arsenal') {
+          for (const reqId of node.requires) {
+            const parent = byId[reqId];
+            if (!parent) continue;
+            const pp = getArsenalPos(parent);
+            const x1 = pp.x * 8;
+            const y1 = pp.y * 4.2;
+            const active = this.storage.getSkillRank(reqId) > 0;
+            addPipe(`M ${x1} ${y1} L ${x2} ${y2}`, active, !active, 8);
+          }
+        } else {
+          const bothMet = node.requires.every((r) => this.storage.getSkillRank(r) > 0);
+          for (const reqId of node.requires) {
+            const parent = byId[reqId];
+            if (!parent) continue;
+            const pp = getArsenalPos(parent);
+            const x1 = pp.x * 8;
+            const y1 = pp.y * 4.2;
+            const active = bothMet || this.storage.getSkillRank(node.id) > 0;
+            addPipe(`M ${x1} ${y1} L ${x1} ${y2} L ${x2} ${y2}`, active, !bothMet, 6.8);
+          }
+        }
+      }
+      this.el.stCanvasSvg.innerHTML = svgParts.join('');
+
+      for (const node of tabNodes) {
+        const rank = this.storage.getSkillRank(node.id);
+        const cost = this.storage.getSkillCost(node.id);
+        const isMax = rank >= node.maxRank;
+        const canBuy = this.storage.canBuySkill(node.id);
+        const missingReq = node.requires.find((req) => this.storage.getSkillRank(req) <= 0);
+        const pos = getArsenalPos(node);
+
+        const btn = document.createElement('button');
+        btn.className = node.branch === 'synergy' ? 'st-syn-bridge' : 'st-sq-node';
+        if (isMax) btn.classList.add('maxed');
+        else if (canBuy) btn.classList.add('can-buy');
+        if (missingReq) btn.classList.add('locked-req');
+        btn.style.left = `${pos.x}%`;
+        btn.style.top = `${pos.y}%`;
+        btn.dataset.skillId = node.id;
+
+        if (node.branch === 'synergy') {
+          btn.innerHTML = `<div>${node.name}</div><div style="font-size:8.5px;opacity:0.86">${isMax ? '✓ Aktív' : `${cost} H`}</div>`;
+        } else {
+          btn.innerHTML = `
+            <div class="st-sq-inner">${getSvgIcon(node.icon)}</div>
+            <span class="st-node-price-tag">${isMax ? '✓' : `${cost} H`}</span>
+          `;
+        }
+
+        btn.addEventListener('click', () => {
+          this.selectedSkillId = node.id;
+          if (this.storage.canBuySkill(node.id)) this.buySkillAndRefresh(node);
+          else this.renderSkillDetail(node);
+        });
+        btn.addEventListener('mouseenter', () => {
+          this.selectedSkillId = node.id;
+          this.renderSkillDetail(node);
+        });
+        this.el.stCanvasNodes.appendChild(btn);
+      }
+    }
+
+    // ===== 2. FÜL: KOCSMA FELÚJÍTÁSA (balról jobbra ágazó 3D felújítási lánc, pontosan a tervrajz szerint!) =====
+    if (this.activeSkillTab === 'tavern') {
+      const tabNodes = SKILL_TREE_NODES.filter((n) => n.branch === 'tavern');
+      const connectOrtho = (fromId, toId) => {
+        const a = byId[fromId];
+        const b = byId[toId];
+        if (!a || !b) return;
+        const x1 = a.pos.x * 8;
+        const y1 = a.pos.y * 4.2;
+        const x2 = b.pos.x * 8;
+        const y2 = b.pos.y * 4.2;
+        const midX = (x1 + x2) / 2;
+        const fromUnlocked = this.storage.getSkillRank(fromId) > 0;
+        const toUnlocked = this.storage.getSkillRank(toId) > 0;
+        const active = fromUnlocked || toUnlocked;
+        const locked = !this.storage.getSkillRank(b.requires[0] || fromId);
+        const d =
+          Math.abs(y1 - y2) < 2
+            ? `M ${x1} ${y1} L ${x2} ${y2}`
+            : `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
+        addPipe(d, active, locked && !toUnlocked, 9);
+      };
+
+      // Padlódeszkák -> Csillárok, Asztalok, Söntéspult
+      connectOrtho('padloDeszkak', 'csillarok');
+      connectOrtho('padloDeszkak', 'asztalok');
+      connectOrtho('padloDeszkak', 'sontespult');
+      // Csillárok, Asztalok, Söntéspult -> Kandalló
+      connectOrtho('csillarok', 'kandallo');
+      connectOrtho('asztalok', 'kandallo');
+      connectOrtho('sontespult', 'kandallo');
+      // Kandalló -> VIP Különterem & Pincehelyiség
+      connectOrtho('kandallo', 'unlockVip');
+      connectOrtho('kandallo', 'unlockCellar');
+
+      this.el.stCanvasSvg.innerHTML = svgParts.join('');
+      this.renderCircularFlowNodes(tabNodes);
+    }
+
+    // ===== 3. FÜL: KOCSMÁROS ÉS HÁZIREND (Kocsmáros fejlesztések + 3 aktív képesség erősítése) =====
+    if (this.activeSkillTab === 'bartender') {
+      const tabNodes = SKILL_TREE_NODES.filter((n) => n.branch === 'bartender');
+      const connectRow = (fromId, toId) => {
+        const a = byId[fromId];
+        const b = byId[toId];
+        if (!a || !b) return;
+        const x1 = a.pos.x * 8;
+        const y1 = a.pos.y * 4.2;
+        const x2 = b.pos.x * 8;
+        const y2 = b.pos.y * 4.2;
+        const active = this.storage.getSkillRank(fromId) > 0;
+        addPipe(`M ${x1} ${y1} L ${x2} ${y2}`, active, !active, 9);
+      };
+      connectRow('furgeLeptek', 'hazigazdaAura');
+      connectRow('hazigazdaAura', 'batoritoKialtas');
+      this.el.stCanvasSvg.innerHTML = svgParts.join('');
+
+      const tag1 = document.createElement('div');
+      tag1.className = 'st-tab-section-tag';
+      tag1.style.top = '10px';
+      tag1.textContent = 'Kocsmáros képességei';
+      const tag2 = document.createElement('div');
+      tag2.className = 'st-tab-section-tag';
+      tag2.style.top = '52%';
+      tag2.textContent = 'Aktív képesség-fejlesztések';
+      this.el.stCanvasNodes.appendChild(tag1);
+      this.el.stCanvasNodes.appendChild(tag2);
+
+      this.renderCircularFlowNodes(tabNodes);
+    }
+
+    const activeNode = byId[this.selectedSkillId] || SKILL_TREE_NODES[0];
+    if (activeNode) this.renderSkillDetail(activeNode);
+  }
+
+  renderCircularFlowNodes(nodes) {
+    for (const node of nodes) {
       const rank = this.storage.getSkillRank(node.id);
       const cost = this.storage.getSkillCost(node.id);
       const isMax = rank >= node.maxRank;
       const canBuy = this.storage.canBuySkill(node.id);
       const missingReq = node.requires.find((req) => this.storage.getSkillRank(req) <= 0);
 
-      const card = document.createElement('button');
-      card.className = 'skill-card';
-      if (isMax) card.classList.add('maxed');
-      else if (canBuy) card.classList.add('can-buy');
-      else if (rank > 0) card.classList.add('unlocked');
-      if (missingReq) card.classList.add('locked-req');
-      card.dataset.skillId = node.id;
+      const wrap = document.createElement('div');
+      wrap.className = 'st-flow-node-wrap';
+      wrap.style.left = `${node.pos.x}%`;
+      wrap.style.top = `${node.pos.y}%`;
 
-      const rankLabel =
-        node.maxRank === 1
-          ? isMax
-            ? 'Feloldva'
-            : missingReq
-            ? 'Előfeltétel szükséges'
-            : 'Feloldható'
-          : `Szint: ${rank} / ${node.maxRank}`;
+      const btn = document.createElement('button');
+      btn.className = 'st-circ-node';
+      if (isMax) btn.classList.add('maxed');
+      else if (canBuy) btn.classList.add('can-buy');
+      if (missingReq) btn.classList.add('locked-req');
+      btn.dataset.skillId = node.id;
 
-      card.innerHTML = `
-        <div class="skill-card-icon">${getSvgIcon(node.icon)}</div>
-        <div class="skill-card-info">
-          <div class="skill-card-name">${node.name}</div>
-          <div class="skill-card-meta">${rankLabel}</div>
-        </div>
-        <div class="skill-card-price ${isMax ? 'done' : canBuy ? '' : 'cant'}">
-          ${isMax ? '✓' : `${cost} H`}
-        </div>
+      const badgeText = isMax
+        ? '✓ MAX'
+        : missingReq
+        ? '🔒'
+        : node.maxRank > 1
+        ? `${rank}/${node.maxRank} • ${cost}H`
+        : `${cost} H`;
+
+      btn.innerHTML = `
+        <div class="st-circ-inner">${getSvgIcon(node.icon)}</div>
+        <span class="st-node-price-tag">${badgeText}</span>
       `;
+      const lbl = document.createElement('div');
+      lbl.className = 'st-circ-label';
+      lbl.textContent = node.shortName || node.name;
 
-      card.addEventListener('click', () => {
+      btn.addEventListener('click', () => {
         this.selectedSkillId = node.id;
-        if (this.storage.canBuySkill(node.id)) {
-          this.storage.buySkill(node.id);
-          this.sfx.playUpgrade();
-          this.rebuildBuildCardsUI();
-          if (this.game) {
-            this.game.applyRoomUnlocks(false);
-            this.refreshHUD();
-          }
-          this.refreshMainMenuStats();
-        }
-        this.renderSkillTree();
+        if (this.storage.canBuySkill(node.id)) this.buySkillAndRefresh(node);
+        else this.renderSkillDetail(node);
+      });
+      btn.addEventListener('mouseenter', () => {
+        this.selectedSkillId = node.id;
         this.renderSkillDetail(node);
       });
 
-      card.addEventListener('mouseenter', () => this.renderSkillDetail(node));
-
-      const targetCol = colMap[node.category] || this.el.skillColUpgrades;
-      targetCol.appendChild(card);
-    }
-
-    if (this.selectedSkillId && byId[this.selectedSkillId]) {
-      this.renderSkillDetail(byId[this.selectedSkillId]);
+      wrap.appendChild(btn);
+      wrap.appendChild(lbl);
+      this.el.stCanvasNodes.appendChild(wrap);
     }
   }
 
@@ -997,41 +2011,42 @@ export class TavernUI {
     const isMax = rank >= node.maxRank;
     const cost = this.storage.getSkillCost(node.id);
     const canBuy = this.storage.canBuySkill(node.id);
-    const missingReq = node.requires.find((req) => this.storage.getSkillRank(req) <= 0);
-    const reqName = missingReq
-      ? SKILL_TREE_NODES.find((n) => n.id === missingReq)?.name
-      : null;
+    const missingReqs = node.requires
+      .filter((req) => this.storage.getSkillRank(req) <= 0)
+      .map((req) => SKILL_TREE_NODES.find((n) => n.id === req)?.name || req);
+
+    const subtitlePart = node.subtitle ? ` (${node.subtitle})` : '';
+    const rankPart = node.maxRank > 1 ? ` [${rank}/${node.maxRank}]` : '';
+    const costPart = isMax ? ' — FELOLDVA ✓' : ` — Költség: ${cost} Hírnév`;
 
     this.el.skillDetailBar.innerHTML = `
-      <div>
-        <strong style="color:#ffd368">${node.name}</strong>
-        <span style="color:#c9b592"> (${rank}/${node.maxRank})</span> —
-        <span>${rank > 0 ? node.effectText(rank) : node.nextEffectText(0)}</span>
-        ${!isMax && rank > 0 ? `<div style="font-size:11.5px;color:#a5f3fc">${node.nextEffectText(rank)}</div>` : ''}
-        ${reqName ? `<div style="font-size:11.5px;color:#ff9c9c">Előfeltétel: ${reqName}</div>` : ''}
+      <div class="st-detail-inner">
+        <div>
+          <div class="st-detail-title">${node.name}${subtitlePart}${rankPart}${costPart}</div>
+          <div class="st-detail-desc">${node.effectText(rank)}</div>
+          ${
+            missingReqs.length > 0
+              ? `<div class="st-detail-req">Szükséges előfeltétel: ${missingReqs.join(' + ')}</div>`
+              : ''
+          }
+        </div>
+        <button id="btn-buy-selected-skill" class="iron-btn hirnev-btn small-btn" ${
+          !canBuy ? 'disabled' : ''
+        }>
+          ${
+            isMax
+              ? 'Feloldva ✓'
+              : node.maxRank === 1
+              ? `Feloldás (${cost} H)`
+              : `Fejlesztés (${cost} H)`
+          }
+        </button>
       </div>
-      <button id="btn-buy-selected-skill" class="iron-btn hirnev-btn small-btn" ${
-        !canBuy ? 'disabled' : ''
-      }>
-        ${isMax ? 'Feloldva ✓' : node.maxRank === 1 ? `Feloldás (${cost} Hírnév)` : `Fejlesztés (${cost} Hírnév)`}
-      </button>
     `;
 
     const buyBtn = document.getElementById('btn-buy-selected-skill');
     if (buyBtn && canBuy) {
-      buyBtn.addEventListener('click', () => {
-        if (this.storage.buySkill(node.id)) {
-          this.sfx.playUpgrade();
-          this.rebuildBuildCardsUI();
-          if (this.game) {
-            this.game.applyRoomUnlocks(false);
-            this.refreshHUD();
-          }
-          this.refreshMainMenuStats();
-          this.renderSkillTree();
-          this.renderSkillDetail(node);
-        }
-      });
+      buyBtn.addEventListener('click', () => this.buySkillAndRefresh(node));
     }
   }
 

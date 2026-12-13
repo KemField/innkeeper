@@ -372,4 +372,61 @@ export class SoundFX {
       osc.stop(st + (isBoss ? 0.48 : 0.28));
     });
   }
+
+  // Koktél shaker zörgés (jégszemek rázása)
+  playCocktailShaker() {
+    if (!this.throttle('shaker', 95)) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const bufLen = Math.floor(ctx.sampleRate * 0.14);
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      const p = i / bufLen;
+      const shake = Math.abs(Math.sin(p * Math.PI * 3));
+      data[i] = (Math.random() * 2 - 1) * shake * (1 - p * 0.6);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(3400, t);
+    bp.Q.setValueAtTime(1.8, t);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.09, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    noise.connect(bp);
+    bp.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(t);
+  }
+
+  // Pergamen lapozás hang a Vendéglistához
+  playPageFlip() {
+    if (!this.throttle('page_flip', 60)) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const bufLen = Math.floor(ctx.sampleRate * 0.16);
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      const env = Math.sin((i / bufLen) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1400, t);
+    bp.frequency.exponentialRampToValueAtTime(2600, t + 0.14);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.11, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    noise.connect(bp);
+    bp.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(t);
+  }
 }

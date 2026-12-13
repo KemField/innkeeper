@@ -143,29 +143,58 @@ export class ParticleSystem {
     }
   }
 
-  // Sörhabos torkolattűz a Sörágyú csövéből (arany villanás + fehér habfelhő)
-  burstFoamMuzzle(x, y, z, angleY, isTwin = false) {
+  // Sörhabos torkolattűz a Sörágyú csövéből (arany sörfröccs + fehér habfelhő; 3. szinten 3 csőből + gőz!)
+  burstFoamMuzzle(x, y, z, angleY, levelOrTwin = 1) {
+    const level = typeof levelOrTwin === 'boolean' ? (levelOrTwin ? 3 : 1) : levelOrTwin;
     const sinA = Math.sin(angleY);
     const cosA = Math.cos(angleY);
-    const offsets = isTwin ? [-0.26, 0.26] : [0];
-    for (const off of offsets) {
-      const mx = x + sinA * 0.72 + cosA * off;
-      const mz = z + cosA * 0.72 - sinA * off;
-      for (let i = 0; i < 6; i++) {
+    const muzzles =
+      level >= 3
+        ? [
+            { side: -0.18, dy: 0.11, fwd: 0.72, count: 4 },
+            { side: 0.18, dy: 0.11, fwd: 0.72, count: 4 },
+            { side: 0, dy: -0.14, fwd: 0.72, count: 4 },
+          ]
+        : [{ side: 0, dy: 0, fwd: level === 2 ? 0.56 : 0.44, count: level === 2 ? 9 : 6 }];
+
+    for (const m of muzzles) {
+      const mx = x + sinA * m.fwd + cosA * m.side;
+      const mz = z + cosA * m.fwd - sinA * m.side;
+      for (let i = 0; i < m.count; i++) {
         const spread = (Math.random() - 0.5) * 0.65;
-        const spd = 2.2 + Math.random() * 2.4;
+        const spd = 2.2 + Math.random() * 2.5;
         const isAmber = i < 2;
         this.spawnOne(
           mx,
-          y + (Math.random() - 0.5) * 0.12,
+          y + m.dy + (Math.random() - 0.5) * 0.1,
           mz,
           Math.sin(angleY + spread) * spd,
-          0.7 + Math.random() * 1.1,
+          1.05 + Math.random() * 1.15,
           Math.cos(angleY + spread) * spd,
           isAmber ? 0xffcf4d : 0xfff8e6,
-          isAmber ? 1.15 : 0.95 + Math.random() * 0.35,
-          0.26 + Math.random() * 0.14,
-          -2.5
+          isAmber ? 1.12 : 0.92 + Math.random() * 0.35,
+          0.26 + Math.random() * 0.15,
+          -2.8
+        );
+      }
+    }
+
+    // 3. szint: apró gőzpamacs a hátsó szelepből lövéskor
+    if (level >= 3) {
+      const sx = x - sinA * 0.25;
+      const sz = z - cosA * 0.25;
+      for (let i = 0; i < 2; i++) {
+        this.spawnOne(
+          sx + (Math.random() - 0.5) * 0.12,
+          y + 0.42,
+          sz + (Math.random() - 0.5) * 0.12,
+          (Math.random() - 0.5) * 0.45,
+          1.4 + Math.random() * 0.8,
+          (Math.random() - 0.5) * 0.45,
+          0xf8fafc,
+          0.85 + Math.random() * 0.25,
+          0.38 + Math.random() * 0.15,
+          0.5
         );
       }
     }
