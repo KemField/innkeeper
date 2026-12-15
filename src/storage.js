@@ -5,6 +5,8 @@ const STORAGE_KEY = 'innkeeper_roguelite_v4';
 
 const DEFAULT_SAVE = {
   hirnev: STARTING_HIRNEV,
+  xp: 0, // Tapasztalat — runok között megmaradó meta-valuta, CSAK új kocsma nyitásakor költhető el!
+  canSpendXp: false, // Csak új kocsma nyitásakor true!
   reputationLifeMigrated: true,
   tutorialDone: false,
   // Csak azok a vendégek kerülnek be a Vendéglistába, akikkel már találkoztál a kocsmában!
@@ -53,14 +55,19 @@ const DEFAULT_SAVE = {
     barsonySzek: 0,
     unlockCellar: 0,
 
-    // 3. FÜL: Kocsmáros és Házirend
+    // 3. FÜL / KÉZIKÖNYV: Kocsmáros Tapasztalat (12 független stat & képesség — megmarad runok között!)
     furgeLeptek: 0,
     hazigazdaAura: 0,
     batoritoKialtas: 0,
     torzsvendeg: 0,
+    aranyerzek: 0,
+    hirnevMagnet: 0,
+    vasIdegzet: 0,
+    italIsmeret: 0,
     hazAjandekaPlus: 0,
     zaroraKolompPlus: 0,
     oriashordoPlus: 0,
+    kocsmaUrMesterseg: 0,
   },
   bestWave: 0,
   bestDay: 0,
@@ -174,6 +181,30 @@ export class MetaStorage {
     this.save();
   }
 
+  getXp() {
+    return this.data.xp || 0;
+  }
+
+  addXp(amount) {
+    this.data.xp = Math.max(0, Math.round((this.data.xp || 0) + amount));
+    this.save();
+  }
+
+  canSpendXpNow() {
+    return !!this.data.canSpendXp;
+  }
+
+  setCanSpendXp(val) {
+    this.data.canSpendXp = !!val;
+    this.save();
+  }
+
+  getSkillCurrency(id) {
+    const node = SKILL_TREE_NODES.find((n) => n.id === id);
+    if (!node) return 'hirnev';
+    return node.currency === 'xp' || node.branch === 'bartender' ? 'xp' : 'hirnev';
+  }
+
   getSkillRank(id) {
     return this.data.skills[id] || 0;
   }
@@ -256,14 +287,29 @@ export class MetaStorage {
     for (const reqId of node.requires) {
       if (this.getSkillRank(reqId) <= 0) return false;
     }
-    return this.data.hirnev >= this.getSkillCost(id);
+    const cost = this.getSkillCost(id);
+    if (this.getSkillCurrency(id) === 'xp') {
+      // Tapasztalatot KIZÁRÓLAG új kocsma nyitásakor lehet elkölteni!
+      if (!this.data.canSpendXp) return false;
+      return (this.data.xp || 0) >= cost;
+    }
+    return this.data.hirnev >= cost;
   }
 
   buySkill(id) {
     if (!this.canBuySkill(id)) return false;
     const cost = this.getSkillCost(id);
-    this.data.hirnev -= cost;
-    this.data.skills[id] = (this.data.skills[id] || 0) + 1;
+    if (this.getSkillCurrency(id) === 'xp') {
+      this.data.xp = Math.max(0, (this.data.xp || 0) - cost);
+      this.data.skills[id] = (this.data.skills[id] || 0) + 1;
+      // Ha új kocsma nyitása előtt fejleszti a Híres Vendéglátó statot, frissüljön az új kocsma kezdő Hírneve!
+      if (id === 'hirnevMagnet' && this.data.canSpendXp) {
+        this.data.hirnev = this.getBonuses().startingHirnev;
+      }
+    } else {
+      this.data.hirnev -= cost;
+      this.data.skills[id] = (this.data.skills[id] || 0) + 1;
+    }
     this.save();
     return true;
   }
@@ -347,7 +393,11 @@ export class MetaStorage {
     this.save();
   }
 
-  // Önkéntes „Új kocsma nyitása” (prestige / kocsma lecserélés az 1. Naptól)
+  // Új kocsma nyitása (önkéntes VAGY csőd után):
+  // - TELJESEN LENULLÁZÓDIK: naptár (1. NAP), MINDEN Parafatabla skill (1. fül Arzenál/Szinergiák + 2. fül Felújítások!),
+  //   összes előző Hírnév (0-ra törölve -> új kocsma alap nyitó Hírneve), Arany, tornyok és Bronz/Ezüst buffok!
+  // - MEGMARAD: Tapasztalat (XP), Kocsmáros Kézikönyv statok & képességek, Vendéglista, örökös Arany Jackpotok!
+  // - Bekapcsolja a canSpendXp = true állapotot, hogy a játékos most elkölthesse a Tapasztalatát az 1. Nap előtt!
   openNewTavern() {
     this.data.currentDay = 1;
     this.data.tavernGold = null;
@@ -356,35 +406,21 @@ export class MetaStorage {
     this.data.slotBuffs = {};
     this.data.tavernsOpened = (this.data.tavernsOpened || 1) + 1;
 
-    // Fizikai kocsma-felújítások lenullázása (vissza a lepukkant kezdőállapotba!)
-    const tavernResetIds = [
-      'padloDeszkak',
-      'mosdo',
-      'csillarok',
-      'tukor',
-      'asztalok',
-      'sontespult',
-      'hazirend',
-      'kandallo',
-      'unlockVip',
-      'barsonySzek',
-      'unlockCellar',
-    ];
-    for (const id of tavernResetIds) {
-      this.data.skills[id] = 0;
+    // MINDEN Parafatabla skill (1. fül Arzenál + Szinergiák ÉS 2. fül Kocsma Felújítása) nullázása!
+    for (const node of SKILL_TREE_NODES) {
+      if (node.branch !== 'bartender') {
+        this.data.skills[node.id] = 0;
+      }
     }
-    // Kezdő Hírnév biztonsági tartalék biztosítása új kocsmánál (25 + Örökös Jóhírnév bónusz!)
-    const startH = this.getBonuses().startingHirnev;
-    if (this.data.hirnev < startH) {
-      this.data.hirnev = startH;
-    }
-    // MEGMARAD: Hírnév (min. kezdő), Kocsmáros & Képességek (Kézikönyv), Arzenál/Szinergiák (1. fül), Arany Jackpot áldások!
+
+    // Minden előző Hírnév nullázása -> csak az új kocsma alap nyitó Hírneve (+ Tapasztalat/Jackpot bónusz)!
+    this.data.hirnev = this.getBonuses().startingHirnev;
+    this.data.canSpendXp = true;
     this.save();
   }
 
-  // Csőd (0 vagy negatív Hírnév): KÖTELEZŐ újrakezdés az 1. Naptól, friss kezdő Hírnévvel!
+  // Csőd (0 vagy negatív Hírnév): KÖTELEZŐ teljes reset az 1. Naptól + Tapasztalat elköltésének megnyitása!
   resetBankruptTavern() {
-    this.data.hirnev = 0;
     this.openNewTavern();
   }
 
@@ -404,6 +440,11 @@ export class MetaStorage {
     const auraRank = s.hazigazdaAura || 0;
     const rallyRank = s.batoritoKialtas || 0;
     const regularRank = s.torzsvendeg || 0;
+    const goldSenseRank = s.aranyerzek || 0;
+    const hirnevMagnetRank = s.hirnevMagnet || 0;
+    const ironNerveRank = s.vasIdegzet || 0;
+    const drinkMasteryRank = s.italIsmeret || 0;
+    const bossAuthorityRank = s.kocsmaUrMesterseg || 0;
 
     // Törzsvendég idősávok (18:00 = 0.0, 20:00 = 0.2, 22:00 = 0.4, 00:00 = 0.6, 02:00 = 0.8, 03:00 = 0.9, 04:00 = 1.0)
     const regWindows = [
@@ -446,15 +487,19 @@ export class MetaStorage {
     const jpPotency = jp.jackpot_potency || 0;
     const jpPatience = jp.jackpot_patience || 0;
 
-    const slotPotencyMult = 1 + bronzePotency * 0.15 + jpPotency * 0.10;
+    const slotPotencyMult = (1 + bronzePotency * 0.15 + jpPotency * 0.10) * (1 + drinkMasteryRank * 0.08);
     const slotReloadMult = 1 + bronzeReload * 0.12;
     const jackpotGoldMult = 1 + jpGold * 0.15;
     const slotCritChance = Math.min(1, silverCrit * 0.20);
     const slotCritMult = 1.75 + Math.max(0, silverCrit * 0.20 - 1) * 0.5;
     const slotHoldBonus = silverHold * 2.5;
     const slotAuraMult = 1 + silverAura * 0.30;
-    const startingHirnev = STARTING_HIRNEV + jpPatience * 10;
-    const hirnevLossMult = Math.max(0.4, (1 - barRank * 0.2) * Math.pow(0.9, jpPatience));
+    const startingHirnev = STARTING_HIRNEV + hirnevMagnetRank * 4 + jpPatience * 10;
+    const hirnevGainMult = 1 + hirnevMagnetRank * 0.08;
+    const hirnevLossMult = Math.max(
+      0.35,
+      (1 - barRank * 0.2 - ironNerveRank * 0.08) * Math.pow(0.9, jpPatience)
+    );
 
     return {
       // Kocsma felújítások (2. fül) + 4 rejtett berendezés
@@ -468,13 +513,14 @@ export class MetaStorage {
       hasMirror,
       hasVelvetChairs,
       fireplaceSlowMult: hasFireplace ? 0.85 : 1.0, // Kandalló: 15% lassítás minden benti vendégre!
-      startingHirnev, // Kezdő Hírnév új kocsmánál (25 + Örökös Jóhírnév +10/stack)
-      hirnevLossMult, // Söntéspult I–II (-20% / -40%) és Örökös Jóhírnév (-10%/stack) csökkenti a kiszökő vendégek Hírnév-veszteségét!
+      startingHirnev, // Új kocsma kezdő Hírneve (10 + Híres Vendéglátó +4/szint + Örökös Jóhírnév +10/stack)
+      hirnevGainMult, // Híres Vendéglátó (+8%/szint napi Hírnév-bevétel!)
+      hirnevLossMult, // Söntéspult (-20%/-40%) + Vas-idegzet (-8%/szint) + Örökös Jóhírnév (-10%/stack)
       renovationCount,
 
-      startingGold: Math.round((125 + tableRank * 18) * jackpotGoldMult),
+      startingGold: Math.round((125 + tableRank * 18) * (1 + goldSenseRank * 0.10) * jackpotGoldMult),
       dailyGoldStipend: Math.round(jpGold * 22), // Örökös Aranyeső extra napi Arany minden új napon!
-      goldRewardMult: (1 + tableRank * 0.12 + bronzeGold * 0.10) * jackpotGoldMult,
+      goldRewardMult: (1 + tableRank * 0.12 + goldSenseRank * 0.07 + bronzeGold * 0.10) * jackpotGoldMult,
       globalRangeMult,
 
       // 1. fül: Italtorony és állomás bónuszok (+ Szerencseautomata & Jackpot szorzók)
@@ -517,24 +563,26 @@ export class MetaStorage {
       synFenyuzoDicsekves: (s.syn_fenyuzo_dicsekves || 0) > 0,
       synTengeralattjaro: (s.syn_tengeralattjaro || 0) > 0,
 
-      // 3. fül: Kocsmáros és Házirend
-      playerSpeedMult: 1 + speedRank * 0.15,
-      auraRadius: (4.2 + auraRank * 0.85) * slotAuraMult,
-      auraReloadBoost: 1.15 + auraRank * 0.10, // +15% alap, +25% / +35% / +45%
-      rallyStationMult: 1 + rallyRank * 0.5, // Bátorító kiáltás: +50% / +100% állomás gyorsítás!
+      // 3. fül / Kézikönyv: Kocsmáros Tapasztalat statok & aktív képességek (12 független!)
+      playerSpeedMult: 1 + speedRank * 0.12,
+      auraRadius: (4.2 + auraRank * 0.65) * slotAuraMult,
+      auraReloadBoost: 1.15 + auraRank * 0.08, // +15% alap, +23% / +31% / +39% / +47% / +55%
+      rallyStationMult: 1 + rallyRank * 0.35, // Bátorító kiáltás: +35% / +70% / +105% / +140% állomás gyorsítás!
       regularRank,
       regularCfg: regCfg,
-      cooldownMultiplier: 1.0, // általános alap (egyedi képesség-szorzók alább)
+      bossAuthorityRank, // Főnök Tekintélye (11. nap+ Acélgyomor megtörése!)
+      authorityBonusMult: bossAuthorityRank >= 2 ? 1 + (bossAuthorityRank - 1) * 0.15 : 1.0,
+      cooldownMultiplier: 1.0,
       abilityCooldownMult: {
-        hazAjandeka: Math.max(0.55, 1 - hazPlus * 0.18),
-        zaroraKolomp: Math.max(0.65, 1 - bellPlus * 0.12),
-        oriashordo: Math.max(0.65, 1 - barrelPlus * 0.12),
+        hazAjandeka: Math.max(0.5, 1 - hazPlus * 0.14),
+        zaroraKolomp: Math.max(0.6, 1 - bellPlus * 0.10),
+        oriashordo: Math.max(0.6, 1 - barrelPlus * 0.10),
       },
-      hazVolleyMult: 1 + hazPlus * 0.45,
+      hazVolleyMult: 1 + hazPlus * 0.35,
       hazVolleyCrit: hazPlus > 0,
-      bellKnockbackMult: 1 + bellPlus * 0.35,
-      bellExtraStun: bellPlus * 1.5, // +1.5s / +3.0s extra bénítás (2s+ stun!)
-      barrelWidthMult: 1 + barrelPlus * 0.35,
+      bellKnockbackMult: 1 + bellPlus * 0.28,
+      bellExtraStun: bellPlus * 1.1,
+      barrelWidthMult: 1 + barrelPlus * 0.28,
       barrelFoamTrail: barrelPlus > 0,
       barrelFoamDuration: 4.5 + barrelPlus * 2.5,
 

@@ -346,6 +346,23 @@ export function getSvgIcon(name) {
       <rect x="11" y="35" width="4" height="9" rx="1" fill="#592e12" stroke="#261105" stroke-width="1.8"/>
       <rect x="33" y="35" width="4" height="9" rx="1" fill="#592e12" stroke="#261105" stroke-width="1.8"/>
     </svg>`,
+
+    // TAPASZTALAT (XP) — lila-arany bölcsesség-kristály & tekercs ikon
+    xpIcon: `<svg viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="20" fill="#462278" stroke="#d9b3ff" stroke-width="2.4"/>
+      <polygon points="24,7 36,21 24,41 12,21" fill="#a864ff" stroke="#2e1057" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="24,7 30,21 24,26 18,21" fill="#e5ccff"/>
+      <polygon points="24,26 30,21 24,41" fill="#7c38d9"/>
+      <circle cx="35" cy="12" r="2.6" fill="#ffe580"/>
+    </svg>`,
+
+    // FŐNÖK TEKINTÉLYE (11. nap+ Acélgyomor ellenszere!)
+    bossAuthority: `<svg viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="20" fill="#4f1c7a" stroke="#ffd452" stroke-width="2.6"/>
+      <path d="M10 30l4-15 6 7 4-10 4 10 6-7 4 15H10z" fill="#ffd447" stroke="#5c3105" stroke-width="2.2" stroke-linejoin="round"/>
+      <rect x="11" y="31" width="26" height="5" rx="2" fill="#e5a324" stroke="#5c3105" stroke-width="2"/>
+      <circle cx="24" cy="24" r="3" fill="#c77dff" stroke="#3b0e63" stroke-width="1.4"/>
+    </svg>`,
   };
 
   return icons[name] || icons.gold;
@@ -612,6 +629,7 @@ export class TavernUI {
       upstairsWorldLayer: document.getElementById('upstairs-world-layer'),
       upstairsHud: document.getElementById('upstairs-hud'),
       upHirnev: document.getElementById('up-hirnev'),
+      upXp: document.getElementById('up-xp'),
       upBuffsStrip: document.getElementById('up-buffs-strip'),
       upDayLabel: document.getElementById('up-day-label'),
       btnUpNewTavern: document.getElementById('btn-up-new-tavern'),
@@ -659,6 +677,7 @@ export class TavernUI {
       tooltip: document.getElementById('tooltip'),
       mainMenu: document.getElementById('main-menu'),
       menuDay: document.getElementById('menu-day'),
+      menuXp: document.getElementById('menu-xp'),
       menuHirnev: document.getElementById('menu-hirnev'),
       menuBestDay: document.getElementById('menu-best-day'),
       menuServed: document.getElementById('menu-served'),
@@ -699,9 +718,11 @@ export class TavernUI {
       slotResultBox: document.getElementById('slot-result-box'),
       btnSlotSpin: document.getElementById('btn-slot-spin'),
       btnCloseSlot: document.getElementById('btn-close-slot'),
-      // „Hogyan vezessünk jó kocsmát?” illusztrált Kézikönyv modál (3. ág)
+      // „Hogyan vezessünk jó kocsmát?” illusztrált Kézikönyv modál (Tapasztalat XP!)
       handbookModal: document.getElementById('handbook-modal'),
       handbookHirnevVal: document.getElementById('handbook-hirnev-val'),
+      handbookXpBanner: document.getElementById('handbook-xp-banner'),
+      btnHandbookStartTavern: document.getElementById('btn-handbook-start-tavern'),
       hbSvgLeft: document.getElementById('hb-svg-left'),
       hbNodesLeft: document.getElementById('hb-nodes-left'),
       hbSvgRight: document.getElementById('hb-svg-right'),
@@ -726,9 +747,10 @@ export class TavernUI {
     document.getElementById('icon-gold').innerHTML = getSvgIcon('gold');
     document.getElementById('icon-hirnev').innerHTML = getSvgIcon('hirnev');
     document.getElementById('icon-up-hirnev').innerHTML = getSvgIcon('hirnev');
+    document.getElementById('icon-up-xp').innerHTML = getSvgIcon('xpIcon');
     document.getElementById('icon-guest-book').innerHTML = getSvgIcon('guestBook');
     document.getElementById('icon-skill-hirnev').innerHTML = getSvgIcon('hirnev');
-    document.getElementById('icon-handbook-hirnev').innerHTML = getSvgIcon('hirnev');
+    document.getElementById('icon-handbook-hirnev').innerHTML = getSvgIcon('xpIcon');
     document.getElementById('icon-slot-gold').innerHTML = getSvgIcon('gold');
     document.getElementById('icon-radial-up').innerHTML = getSvgIcon('upgradeArrow');
     document.getElementById('icon-radial-sell').innerHTML = getSvgIcon('sellCoin');
@@ -1010,8 +1032,9 @@ export class TavernUI {
         this.el.sleepBadge.textContent = perfect
           ? `${day}. NAP HIBÁTLANUL TELJESÍTVE!`
           : `${day}. NAP TELJESÍTVE!`;
-        this.el.sleepTitle.textContent = '04:00 — Záróra! Édesapád büszke lenne rád!';
-        this.el.sleepSubtitle.textContent = `A kocsmád tovább halad a(z) ${nextDay}. napra! Sétálj a Parafatablához vagy Kézikönyvhöz [E], majd aludj az Ágyban!`;
+        const xpTxt = info.xpEarned ? ` (+${info.xpEarned} Tapasztalat!)` : '';
+        this.el.sleepTitle.textContent = `04:00 — Záróra!${xpTxt}`;
+        this.el.sleepSubtitle.textContent = `A kocsmád tovább halad a(z) ${nextDay}. napra! Sétálj a Parafatablához [E], vagy nyiss új kocsmát a Tapasztalat elköltéséhez!`;
       } else {
         this.el.sleepHirnevLabel.textContent = 'Szerzett Hírnév';
         this.el.sleepHirnev.textContent = `+${hirnevEarned}`;
@@ -1053,6 +1076,7 @@ export class TavernUI {
   refreshUpstairsUI() {
     const day = this.storage.getCurrentDay();
     this.el.upHirnev.textContent = `${this.storage.getHirnev()}`;
+    if (this.el.upXp) this.el.upXp.textContent = `${this.storage.getXp()}`;
     this.el.upDayLabel.textContent = `${day}. NAP ELŐTT`;
     this.el.upBedTitle.textContent = `Alvás → ${day}. nap (18:00)`;
     this.el.upBoardDot.classList.toggle('hidden', !this.storage.hasAnyAffordableCorkboardSkill());
@@ -1108,20 +1132,36 @@ export class TavernUI {
   }
 
   confirmNewTavern() {
-    this.sfx.playMorningChime();
+    this.sfx.playPageFlip();
     this.el.newTavernModal.classList.add('hidden');
     this.el.skillModal.classList.add('hidden');
+    this.hideSleepOverlay();
+    // Teljes reset + Tapasztalat (XP) költésének megnyitása az 1. Nap előtt!
+    this.storage.openNewTavern();
+    this.rebuildBuildCardsUI();
+    this.refreshMainMenuStats();
+    this.refreshUpstairsUI();
+    this.openHandbook();
+    this.showBanner('Minden Parafatabla skill és Hírnév nullázva — most költsd el a Tapasztalatodat!', 'gold');
+  }
+
+  // Új kocsma elindítása a Kézikönyvből, miután elköltötte a Tapasztalatot!
+  launchPreparedNewTavern() {
+    this.sfx.playMorningChime();
     this.el.handbookModal.classList.add('hidden');
+    this.el.bankruptcyModal.classList.add('hidden');
+    this.el.skillModal.classList.add('hidden');
+    this.el.mainMenu.classList.add('hidden');
     this.el.upstairsHud.classList.add('hidden');
     this.el.upstairsWorldLayer.classList.add('hidden');
     this.el.hud.classList.remove('hidden');
     this.el.worldUiLayer.classList.remove('hidden');
     this.hideSleepOverlay();
-    this.game?.openNewTavernAndStart();
+    this.game?.startNewRun();
     this.rebuildBuildCardsUI();
     this.refreshMainMenuStats();
     this.refreshHUD();
-    this.showBanner('Új kocsma nyílt az 1. Naptól — minden örökös tudásod és Jackpotod megmaradt!', 'gold');
+    this.showBanner('Új kocsma nyílt az 1. Naptól — jó munkát, Kocsmáros!', 'gold');
   }
 
   // --- CSŐD (0 VAGY ALATTA HÍRNÉV) — KÖTELEZŐ ÚJRAKEZDÉS MODÁL ---
@@ -1132,7 +1172,8 @@ export class TavernUI {
       served = 0,
       lastGuestName = 'Józan vendég',
       lastLoss = 0,
-      newStartingHirnev = 25,
+      xpEarned = 0,
+      totalXp = 0,
     } = info;
     this.hideTooltip();
     this.hideSleepOverlay();
@@ -1145,26 +1186,24 @@ export class TavernUI {
     this.el.guestListModal.classList.add('hidden');
 
     this.el.bankruptBadge.textContent = `${day}. NAP (${clockStr}) — HÍRNÉV ELFOGYOTT!`;
-    this.el.bankruptDesc.textContent = `A(z) ${lastGuestName} (-${lastLoss} Hírnév) betette a kaput! A kocsmád hírneve 0-ra zuhant, ezért bezárt — az örökös tudásoddal és friss ${newStartingHirnev} Hírnévvel az 1. Naptól kell újrakezdened!`;
+    const xpNote = xpEarned > 0 ? ` (+${xpEarned} vigasz Tapasztalat!)` : '';
+    this.el.bankruptDesc.textContent = `A(z) ${lastGuestName} (-${lastLoss} Hírnév) betette a kaput! Minden Parafatabla skill és Hírnév nullázódott — most költsd el a(z) ${totalXp} Tapasztalatodat a Kézikönyvben${xpNote}, és nyiss új kocsmát az 1. Naptól!`;
     this.el.bankruptDay.textContent = `${day}. nap`;
     this.el.bankruptServed.textContent = `${served}`;
-    this.el.bankruptNewHirnev.textContent = `${newStartingHirnev}`;
+    this.el.bankruptNewHirnev.textContent = `${totalXp} XP`;
 
     this.el.bankruptcyModal.classList.remove('hidden');
     this.refreshMainMenuStats();
   }
 
   restartFromBankruptcy() {
-    this.sfx.playMorningChime();
+    this.sfx.playPageFlip();
     this.el.bankruptcyModal.classList.add('hidden');
     this.el.mainMenu.classList.add('hidden');
-    this.el.hud.classList.remove('hidden');
-    this.el.worldUiLayer.classList.remove('hidden');
-    this.game?.restartAfterBankruptcy();
     this.rebuildBuildCardsUI();
     this.refreshMainMenuStats();
-    this.refreshHUD();
-    this.showBanner('Új kocsma nyílt az 1. Naptól — vigyázz a Hírnevedre!', 'gold');
+    // Megnyitja a Kézikönyvet Tapasztalat-költő módban az 1. Nap indulása előtt!
+    this.openHandbook();
   }
 
   returnToMenuFromBankruptcy() {
@@ -1331,6 +1370,7 @@ export class TavernUI {
     });
     this.el.btnBankruptRestart.addEventListener('click', () => this.restartFromBankruptcy());
     this.el.btnBankruptMenu.addEventListener('click', () => this.returnToMenuFromBankruptcy());
+    this.el.btnHandbookStartTavern.addEventListener('click', () => this.launchPreparedNewTavern());
 
     // VIP Szerencseautomata modál események + 04:00 záróra utáni felmenetel gomb
     this.el.btnSlotSpin.addEventListener('click', () => this.spinSlotMachine());
@@ -1784,6 +1824,7 @@ export class TavernUI {
   refreshMainMenuStats() {
     const day = this.storage.getCurrentDay();
     if (this.el.menuDay) this.el.menuDay.textContent = `${day}. nap`;
+    if (this.el.menuXp) this.el.menuXp.textContent = `${this.storage.getXp()} XP`;
     this.el.menuHirnev.textContent = this.storage.getHirnev();
     if (this.el.menuBestDay) {
       this.el.menuBestDay.textContent = this.storage.data.bestDay || this.storage.data.bestWave || 0;
@@ -2344,6 +2385,7 @@ export class TavernUI {
           : '';
         el.innerHTML = `
           <div class="plateup-bubble hidden" title="Felfedett italgyengeség"></div>
+          <span class="guest-special-pill iron-will-pill ${item.ironWill ? '' : 'hidden'}">ACÉLGYOMOR (-85%)</span>
           ${specialPill}
           <div class="guest-top-row">
             <div class="weakness-badge" title="Ismeretlen italgyengeség (Rendelésfelvevő pult fedi fel)">?</div>
@@ -2358,6 +2400,7 @@ export class TavernUI {
         entry = {
           el,
           bubble: el.querySelector('.plateup-bubble'),
+          ironPill: el.querySelector('.iron-will-pill'),
           tolTrack: el.querySelector('.bar-track-tol'),
           tolFill: el.querySelector('.bar-fill-tol'),
           intoxFill: el.querySelector('.bar-fill-intox'),
@@ -2366,8 +2409,14 @@ export class TavernUI {
           lastIntox: -1,
           revealed: false,
           broken: false,
+          lastIron: !!item.ironWill,
         };
         this.guestBarEls.set(item.id, entry);
+      }
+
+      if (entry.ironPill && !!item.ironWill !== entry.lastIron) {
+        entry.lastIron = !!item.ironWill;
+        entry.ironPill.classList.toggle('hidden', !item.ironWill);
       }
 
       const gx = item.x | 0;
@@ -2512,6 +2561,11 @@ export class TavernUI {
     this.el.handbookModal.classList.add('hidden');
     this.rebuildBuildCardsUI();
     this.refreshMainMenuStats();
+    // Ha csőd vagy új kocsma nyitása közben zárja be a Kézikönyvet, indítsuk el az 1. Napot!
+    if (this.game && (this.game.mode === 'bankrupt' || this.storage.canSpendXpNow())) {
+      this.launchPreparedNewTavern();
+      return;
+    }
     if (this.game) {
       if (this.game.mode === 'upstairs') {
         this.game.setUpstairsModalOpen(false);
@@ -2522,101 +2576,72 @@ export class TavernUI {
   }
 
   renderHandbook() {
-    this.el.handbookHirnevVal.textContent = this.storage.getHirnev();
+    const curXp = this.storage.getXp();
+    const canSpend = this.storage.canSpendXpNow();
+    this.el.handbookHirnevVal.textContent = `${curXp} XP`;
+
+    if (this.el.handbookXpBanner) {
+      this.el.handbookXpBanner.classList.toggle('unlocked', canSpend);
+      this.el.handbookXpBanner.classList.toggle('locked', !canSpend);
+      this.el.handbookXpBanner.textContent = canSpend
+        ? '★ ÚJ KOCSMA ELŐKÉSZÍTÉSE — Költsd el szabadon a Tapasztalatodat az 1. Nap előtt!'
+        : '🔒 Tapasztalatot csak ÚJ KOCSMA NYITÁSAKOR költhetsz el!';
+    }
+    if (this.el.btnHandbookStartTavern) {
+      this.el.btnHandbookStartTavern.classList.toggle('hidden', !canSpend);
+    }
+
     const byId = Object.fromEntries(SKILL_TREE_NODES.map((n) => [n.id, n]));
+    const leftNodes = SKILL_TREE_NODES.filter((n) => n.branch === 'bartender' && n.handbookPage === 'left');
+    const rightNodes = SKILL_TREE_NODES.filter((n) => n.branch === 'bartender' && n.handbookPage === 'right');
 
-    const passiveIds = ['furgeLeptek', 'hazigazdaAura', 'batoritoKialtas', 'torzsvendeg'];
-    const activeIds = ['hazAjandekaPlus', 'zaroraKolompPlus', 'oriashordoPlus'];
-
-    const leftCoords = [
-      { x: 24, y: 24 },
-      { x: 76, y: 24 },
-      { x: 76, y: 74 },
-      { x: 24, y: 74 },
-    ];
-    const rightCoords = [
-      { x: 18, y: 48 },
-      { x: 50, y: 48 },
-      { x: 82, y: 48 },
-    ];
-
-    const renderPageChain = (ids, svgEl, nodesEl, coords) => {
-      svgEl.innerHTML = '';
-      nodesEl.innerHTML = '';
-      const svgParts = [
-        `<defs><filter id="hbGoldGlow" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`,
-      ];
-      for (let i = 0; i < ids.length - 1; i++) {
-        const active = this.storage.getSkillRank(ids[i]) > 0;
-        const x1 = coords[i].x * 3.6;
-        const y1 = coords[i].y * 2.2;
-        const x2 = coords[i + 1].x * 3.6;
-        const y2 = coords[i + 1].y * 2.2;
-        const outer = active ? '#6b3e08' : '#7b6851';
-        const inner = active ? '#ffe57d' : '#c7b59a';
-        const glow = active ? ' filter="url(#hbGoldGlow)"' : '';
-        svgParts.push(
-          `<path d="M ${x1} ${y1} L ${x2} ${y2}" fill="none" stroke="${outer}" stroke-width="8" stroke-linecap="round"/>`,
-          `<path d="M ${x1} ${y1} L ${x2} ${y2}" fill="none" stroke="${inner}" stroke-width="4" stroke-linecap="round"${glow}/>`
-        );
-      }
-      svgEl.innerHTML = svgParts.join('');
-
-      ids.forEach((id, idx) => {
-        const node = byId[id];
-        if (!node) return;
+    const renderPageGrid = (nodes, container) => {
+      container.innerHTML = '';
+      for (const node of nodes) {
         const rank = this.storage.getSkillRank(node.id);
         const cost = this.storage.getSkillCost(node.id);
         const isMax = rank >= node.maxRank;
         const canBuy = this.storage.canBuySkill(node.id);
-        const missingReq = node.requires.find((req) => this.storage.getSkillRank(req) <= 0);
-
-        const wrap = document.createElement('div');
-        wrap.className = 'st-flow-node-wrap handbook-node-wrap';
-        wrap.style.left = `${coords[idx].x}%`;
-        wrap.style.top = `${coords[idx].y}%`;
 
         const btn = document.createElement('button');
-        btn.className = 'st-circ-node';
-        if (node.unlocksAbility && rank === 0) btn.classList.add('st-unlock-node');
+        btn.className = 'hb-stat-card';
+        if (node.isKeystone) btn.classList.add('keystone');
         if (isMax) btn.classList.add('maxed');
         else if (canBuy) btn.classList.add('can-buy');
-        if (missingReq) btn.classList.add('locked-req');
+        else if (!canSpend) btn.classList.add('xp-locked');
 
-        const badgeText = isMax
-          ? '✓ MAX'
-          : missingReq
-          ? '🔒'
-          : node.unlocksAbility && rank === 0
-          ? `🔓 ${cost}H`
-          : `${rank}/${node.maxRank} • ${cost}H`;
+        const statusTxt = isMax
+          ? `✓ MAX (${rank}/${node.maxRank})`
+          : !canSpend
+          ? `${rank}/${node.maxRank} • 🔒 ${cost} XP`
+          : `${rank}/${node.maxRank} • ${cost} XP`;
 
         btn.innerHTML = `
-          <div class="st-circ-inner">${getSvgIcon(node.icon)}</div>
-          <span class="st-node-price-tag">${badgeText}</span>
+          <span class="hb-stat-ico">${getSvgIcon(node.icon)}</span>
+          <span class="hb-stat-meta">
+            <span class="hb-stat-name">${node.shortName || node.name}</span>
+            <span class="hb-stat-rank">${statusTxt}</span>
+          </span>
         `;
-        const lbl = document.createElement('div');
-        lbl.className = 'st-circ-label';
-        lbl.textContent = node.shortName || node.name;
 
         btn.addEventListener('click', () => {
           this.selectedHandbookSkillId = node.id;
-          if (this.storage.canBuySkill(node.id)) this.buySkillAndRefresh(node);
-          else this.renderHandbookDetail(node);
+          if (this.storage.canBuySkill(node.id)) {
+            this.buySkillAndRefresh(node);
+          } else {
+            this.renderHandbookDetail(node);
+          }
         });
         btn.addEventListener('mouseenter', () => {
           this.selectedHandbookSkillId = node.id;
           this.renderHandbookDetail(node);
         });
-
-        wrap.appendChild(btn);
-        wrap.appendChild(lbl);
-        nodesEl.appendChild(wrap);
-      });
+        container.appendChild(btn);
+      }
     };
 
-    renderPageChain(passiveIds, this.el.hbSvgLeft, this.el.hbNodesLeft, leftCoords);
-    renderPageChain(activeIds, this.el.hbSvgRight, this.el.hbNodesRight, rightCoords);
+    renderPageGrid(leftNodes, this.el.hbNodesLeft);
+    renderPageGrid(rightNodes, this.el.hbNodesRight);
 
     const activeNode = byId[this.selectedHandbookSkillId] || byId.furgeLeptek;
     if (activeNode) this.renderHandbookDetail(activeNode);
@@ -2626,32 +2651,32 @@ export class TavernUI {
     const rank = this.storage.getSkillRank(node.id);
     const isMax = rank >= node.maxRank;
     const cost = this.storage.getSkillCost(node.id);
+    const canSpend = this.storage.canSpendXpNow();
     const canBuy = this.storage.canBuySkill(node.id);
-    const missingReqs = node.requires
-      .filter((req) => this.storage.getSkillRank(req) <= 0)
-      .map((req) => SKILL_TREE_NODES.find((n) => n.id === req)?.name || req);
 
     const rankPart = node.maxRank > 1 ? ` [${rank}/${node.maxRank}]` : '';
-    const costPart = isMax ? ' — MAXIMÁLIS ✓' : ` — Költség: ${cost} Hírnév`;
+    const costPart = isMax ? ' — MAXIMÁLIS ✓' : ` — Költség: ${cost} Tapasztalat (XP)`;
+    const lockNote =
+      !isMax && !canSpend
+        ? '<div class="st-detail-req">🔒 Csak „Új kocsma nyitása” (vagy csőd utáni újrakezdés) során költhetsz Tapasztalatot!</div>'
+        : '';
 
     this.el.handbookDetailBar.innerHTML = `
       <div class="st-detail-inner">
         <div>
           <div class="st-detail-title">${node.name}${rankPart}${costPart}</div>
           <div class="st-detail-desc">${node.effectText(rank)}</div>
-          ${
-            missingReqs.length > 0
-              ? `<div class="st-detail-req">Szükséges előfeltétel: ${missingReqs.join(' + ')}</div>`
-              : ''
-          }
+          ${lockNote}
         </div>
         <button id="btn-buy-handbook-skill" class="iron-btn hirnev-btn small-btn" ${!canBuy ? 'disabled' : ''}>
           ${
             isMax
-              ? 'Feloldva ✓'
+              ? 'Maximális ✓'
+              : !canSpend
+              ? 'Csak új kocsmánál 🔒'
               : node.unlocksAbility && rank === 0
-              ? `Feloldás (${cost} H)`
-              : `Fejlesztés (${cost} H)`
+              ? `Feloldás (${cost} XP)`
+              : `Fejlesztés (${cost} XP)`
           }
         </button>
       </div>

@@ -6,7 +6,8 @@ export const SHIFT_CONFIG = {
   durationSeconds: 110, // ~110 másodperc 1x sebességen
 };
 
-export const STARTING_HIRNEV = 20; // Kezdő Hírnév (egyben a kocsma életben maradásának alapja — 0-nál csőd!)
+export const STARTING_HIRNEV = 10; // Új kocsma alap nyitó Hírneve (0 Hírnév marad meg régi runból — 0-nál csőd!)
+export const DAY10_BREAKPOINT_DAY = 11; // 11. naptól törés: Acélgyomrú vendégek (-85% sebzés a „Főnök Tekintélye” nélkül!)
 
 // VIP Szerencseautomata (3 tárcsás nyerőgép — emelkedő pörgetési költség & halmozódó buffok!)
 export const SLOT_MACHINE_CONFIG = {
@@ -1142,128 +1143,225 @@ export const SKILL_TREE_NODES = [
         : 'Eltávolítja a deszkákat és a lakatot: megnyitja a nyugati Pincehelyiséget (+6 építőhely, hosszabb út).',
   },
 
-  // ================= 3. FÜL: KOCSMÁROS ÉS HÁZIREND =================
+  // ================= 3. FÜL / KÉZIKÖNYV: KOCSMÁROS TAPASZTALAT (XP) — 12 EGYMÁSTÓL FÜGGETLEN STAT & KÉPESSÉG! =================
+  // Csak ÚJ KOCSMA NYITÁSAKOR költhető el Tapasztalatból! Megmarad minden run között!
   {
     id: 'furgeLeptek',
     branch: 'bartender',
+    handbookPage: 'left',
+    currency: 'xp',
     name: 'Fürge léptek',
     shortName: 'Fürge léptek',
     icon: 'wingedBoot',
-    pos: { x: 20, y: 28 },
-    maxRank: 3,
-    baseCost: 12,
-    costStep: 12,
+    maxRank: 5,
+    baseCost: 2,
+    costStep: 2,
     requires: [],
     effectText: (r) =>
-      r >= 3
-        ? '+45% Kocsmáros WASD mozgási sebesség!'
-        : `+${(r + 1) * 15}% Kocsmáros WASD mozgási sebesség a teremben.`,
+      r >= 5
+        ? 'MAX: +60% Kocsmáros WASD mozgási sebesség örökre!'
+        : `+${(r + 1) * 12}% Kocsmáros WASD mozgási sebesség a teremben.`,
   },
   {
     id: 'hazigazdaAura',
     branch: 'bartender',
+    handbookPage: 'left',
+    currency: 'xp',
     name: 'Házigazda Aura',
     shortName: 'Házigazda Aura',
     icon: 'innkeeperAura',
-    pos: { x: 50, y: 28 },
-    maxRank: 3,
-    baseCost: 16,
-    costStep: 16,
-    requires: ['furgeLeptek'],
+    maxRank: 5,
+    baseCost: 3,
+    costStep: 2,
+    requires: [],
     effectText: (r) => {
-      const nextR = Math.min(3, r + 1);
-      return `Az arany Házigazda Aura (${(4.2 + nextR * 0.85).toFixed(1)} m) +${15 + nextR * 10}% újratöltési gyorsítást ad a közeli tornyoknak!`;
+      const nextR = Math.min(5, r + 1);
+      return `Az arany Házigazda Aura (${(4.2 + nextR * 0.65).toFixed(1)} m) +${15 + nextR * 8}% újratöltési gyorsítást ad a közeli tornyoknak!`;
     },
   },
   {
     id: 'batoritoKialtas',
     branch: 'bartender',
+    handbookPage: 'left',
+    currency: 'xp',
     name: 'Bátorító kiáltás',
     shortName: 'Bátorító kiáltás',
     icon: 'rallyShout',
-    pos: { x: 80, y: 28 },
-    maxRank: 2,
-    baseCost: 22,
-    costStep: 20,
-    requires: ['hazigazdaAura'],
+    maxRank: 4,
+    baseCost: 3,
+    costStep: 2,
+    requires: [],
     effectText: (r) => {
-      const nextR = Math.min(2, r + 1);
-      return `Ha a Kocsmáros Darts, Biliárd vagy Pult mellett áll, +${nextR * 50}% gyorsabban pörögnek az állomások időzítői!`;
+      const nextR = Math.min(4, r + 1);
+      return `Darts, Biliárd vagy Pult mellett állva +${nextR * 35}% gyorsabban pörögnek az állomások időzítői!`;
     },
   },
   {
     id: 'torzsvendeg',
     branch: 'bartender',
+    handbookPage: 'left',
+    currency: 'xp',
     name: 'Törzsvendég',
     shortName: 'Törzsvendég',
     icon: 'torzsvendeg',
-    pos: { x: 80, y: 55 },
     maxRank: 3,
-    baseCost: 26,
-    costStep: 18,
-    requires: ['batoritoKialtas'],
+    baseCost: 5,
+    costStep: 4,
+    requires: [],
     effectText: (r) => {
       const windows = ['00:00–02:00 (2 óra)', '22:00–03:00 (5 óra)', '20:00–04:00 (8 óra)'];
       if (r >= 3) {
-        return `MAX: A Törzsvendég ${windows[2]} között járkál a kocsmában, dumál és zaklatja a vendégeket (-55% lassítás + megállítás)!`;
+        return `MAX: A Törzsvendég ${windows[2]} között járkál a kocsmában, dumál és feltartja a vendégeket (-55% lassítás)!`;
       }
       const nextIdx = Math.min(2, r);
       const slowPct = [45, 50, 55][nextIdx];
-      return `${r === 0 ? 'Feloldja a Törzsvendéget' : `Tovább marad a Törzsvendég`}: ${windows[nextIdx]} között ott van a kocsmában, odamegy a vendégekhez, dumál velük és lelassítja (-${slowPct}%) meg feltartja őket!`;
+      return `${r === 0 ? 'Feloldja a Törzsvendéget' : 'Tovább marad a Törzsvendég'}: ${windows[nextIdx]} között feltartja és lassítja (-${slowPct}%) a vendégeket!`;
+    },
+  },
+  {
+    id: 'aranyerzek',
+    branch: 'bartender',
+    handbookPage: 'left',
+    currency: 'xp',
+    name: 'Kufár Vénája',
+    shortName: 'Kufár Vénája',
+    icon: 'gold',
+    maxRank: 5,
+    baseCost: 3,
+    costStep: 2,
+    requires: [],
+    effectText: (r) => {
+      const nextR = Math.min(5, r + 1);
+      return `+${nextR * 10}% kezdő Arany és +${nextR * 7}% vendég Arany-borravaló minden új kocsmában!`;
+    },
+  },
+  {
+    id: 'hirnevMagnet',
+    branch: 'bartender',
+    handbookPage: 'left',
+    currency: 'xp',
+    name: 'Híres Vendéglátó',
+    shortName: 'Híres Vendéglátó',
+    icon: 'hirnev',
+    maxRank: 5,
+    baseCost: 3,
+    costStep: 2,
+    requires: [],
+    effectText: (r) => {
+      const nextR = Math.min(5, r + 1);
+      return `+${nextR * 4} kezdő Hírnév új kocsmanyitáskor és +${nextR * 8}% napi Hírnév-bevétel!`;
+    },
+  },
+  {
+    id: 'vasIdegzet',
+    branch: 'bartender',
+    handbookPage: 'left',
+    currency: 'xp',
+    name: 'Vas-idegzet',
+    shortName: 'Vas-idegzet',
+    icon: 'houseRules',
+    maxRank: 4,
+    baseCost: 4,
+    costStep: 3,
+    requires: [],
+    effectText: (r) => {
+      const nextR = Math.min(4, r + 1);
+      return `-${nextR * 8}% Hírnév-veszteség, amikor egy józan vendég eléri a Söntéspultot!`;
+    },
+  },
+  {
+    id: 'italIsmeret',
+    branch: 'bartender',
+    handbookPage: 'left',
+    currency: 'xp',
+    name: 'Mester Csapoló',
+    shortName: 'Mester Csapoló',
+    icon: 'sorcsap',
+    maxRank: 5,
+    baseCost: 4,
+    costStep: 3,
+    requires: [],
+    effectText: (r) => {
+      const nextR = Math.min(5, r + 1);
+      return `+${nextR * 8}% alap italhatás és pajzsbontás MINDEN italtoronynak örökre!`;
     },
   },
   {
     id: 'hazAjandekaPlus',
     branch: 'bartender',
+    handbookPage: 'right',
+    currency: 'xp',
     name: 'A ház ajándéka',
     shortName: 'A ház ajándéka',
     icon: 'hazAjandeka',
     unlocksAbility: 'hazAjandeka',
-    pos: { x: 20, y: 74 },
-    maxRank: 3,
-    baseCost: 12,
-    costStep: 14,
+    maxRank: 4,
+    baseCost: 4,
+    costStep: 3,
     requires: [],
     effectText: (r) => {
       if (r === 0) return '1. szint: Feloldja „A ház ajándéka” [1] aktív képességet (ingyenes összehangolt sortűz minden toronyból)!';
-      const bonusLvl = Math.min(2, r);
-      return `${r >= 3 ? 'MAX: ' : 'Következő szint: '}-${bonusLvl * 18}% újratöltési idő és kritikus sortűz (+${bonusLvl * 45}% sebzés minden lövésre)!`;
+      const bonusLvl = Math.min(3, r);
+      return `${r >= 4 ? 'MAX: ' : 'Következő szint: '}-${bonusLvl * 14}% újratöltési idő és kritikus sortűz (+${bonusLvl * 35}% sebzés)!`;
     },
   },
   {
     id: 'zaroraKolompPlus',
     branch: 'bartender',
+    handbookPage: 'right',
+    currency: 'xp',
     name: 'Záróra-kolomp',
     shortName: 'Záróra-kolomp',
     icon: 'zaroraKolomp',
     unlocksAbility: 'zaroraKolomp',
-    pos: { x: 50, y: 74 },
-    maxRank: 3,
-    baseCost: 18,
-    costStep: 16,
-    requires: ['hazAjandekaPlus'],
+    maxRank: 4,
+    baseCost: 5,
+    costStep: 3,
+    requires: [],
     effectText: (r) => {
       if (r === 0) return '1. szint: Feloldja a „Záróra-kolomp” [2] aktív képességet (hátralöki és megtántorítja a Söntéspulthoz közeli vendégeket)!';
-      const bonusLvl = Math.min(2, r);
-      return `${r >= 3 ? 'MAX: ' : 'Következő szint: '}+${bonusLvl * 35}% erősebb hátralökés és +${bonusLvl * 1.5} mp extra bénítás!`;
+      const bonusLvl = Math.min(3, r);
+      return `${r >= 4 ? 'MAX: ' : 'Következő szint: '}+${bonusLvl * 28}% erősebb hátralökés és +${(bonusLvl * 1.1).toFixed(1)} mp extra bénítás!`;
     },
   },
   {
     id: 'oriashordoPlus',
     branch: 'bartender',
+    handbookPage: 'right',
+    currency: 'xp',
     name: 'Óriáshordó',
     shortName: 'Óriáshordó',
     icon: 'oriashordo',
     unlocksAbility: 'oriashordo',
-    pos: { x: 80, y: 74 },
-    maxRank: 3,
-    baseCost: 24,
-    costStep: 18,
-    requires: ['zaroraKolompPlus'],
+    maxRank: 4,
+    baseCost: 6,
+    costStep: 4,
+    requires: [],
     effectText: (r) => {
       if (r === 0) return '1. szint: Feloldja az „Óriáshordó” [3] aktív képességet (óriás hordót gurít végig a pulttól az ösvényen)!';
-      const bonusLvl = Math.min(2, r);
-      return `${r >= 3 ? 'MAX: ' : 'Következő szint: '}Szélesebb Óriáshordó (+${bonusLvl * 35}% hatótáv) és lassító sörhab-ösvény!`;
+      const bonusLvl = Math.min(3, r);
+      return `${r >= 4 ? 'MAX: ' : 'Következő szint: '}Szélesebb Óriáshordó (+${bonusLvl * 28}% hatótáv) és lassító sörhab-ösvény!`;
+    },
+  },
+  {
+    id: 'kocsmaUrMesterseg',
+    branch: 'bartender',
+    handbookPage: 'right',
+    currency: 'xp',
+    isKeystone: true,
+    name: 'Főnök Tekintélye',
+    shortName: 'Főnök Tekintélye',
+    icon: 'bossAuthority',
+    maxRank: 3,
+    baseCost: 10,
+    costStep: 8,
+    requires: [],
+    effectText: (r) => {
+      if (r === 0) {
+        return 'MESTER KÉPESSÉG (11. NAP+ ELLENSZERE!): A Házigazda Aurád (valamint a Záróra-kolomp és Óriáshordó) azonnal MEGTÖRI a 11. naptól érkező Acélgyomrú vendégek -85%-os védelmét!';
+      }
+      const bonusPct = Math.min(2, r) * 15;
+      return `${r >= 3 ? 'MAX: ' : 'Következő szint: '}Megtöri az Acélgyomrú vendégek páncélját, és +${bonusPct}% extra italhatást kapnak minden toronytól!`;
     },
   },
 ];
@@ -1362,8 +1460,10 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
   } = tavernOpts || {};
   const durationSeconds = SHIFT_CONFIG.durationSeconds;
   const isBossDay = dayNum % 5 === 0;
-  const scaleTol = dayNum === 1 ? 0.85 : dayNum === 2 ? 1.05 : 1.15 + (dayNum - 3) * 0.18;
-  const scaleIntox = dayNum === 1 ? 0.90 : dayNum === 2 ? 1.08 : 1.15 + (dayNum - 3) * 0.16;
+  const isBreakpointDay = dayNum >= DAY10_BREAKPOINT_DAY;
+  const breakMult = isBreakpointDay ? 1.45 : 1.0;
+  const scaleTol = (dayNum === 1 ? 0.85 : dayNum === 2 ? 1.05 : 1.15 + (dayNum - 3) * 0.18) * breakMult;
+  const scaleIntox = (dayNum === 1 ? 0.90 : dayNum === 2 ? 1.08 : 1.15 + (dayNum - 3) * 0.16) * breakMult;
   const crowdMult = 1 + tableRank * 0.16;
 
   // Teljes esti vendégszám skálázása napok szerint (keményebb esti roham!)
@@ -1449,11 +1549,15 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
       const time = Math.max(1.8, Math.min(durationSeconds - 3.5, tStart + frac * span + jitter));
       const progress = time / durationSeconds;
       const type = pickGuestType(progress);
+      // 11. naptól törés: Acélgyomrú vendégek érkeznek (11. nap 75%, 12. nap 90%, 13+ nap 100%)!
+      const ironChance = !isBreakpointDay ? 0 : dayNum === 11 ? 0.75 : dayNum === 12 ? 0.9 : 1.0;
+      const ironWill = isBreakpointDay && nextRand() < ironChance;
       spawns.push({
         type,
         delay: time,
         tolMult: scaleTol * (progress > 0.35 && progress < 0.8 ? 1.05 : 0.95),
         intoxMult: scaleIntox,
+        ironWill,
       });
     }
   };
@@ -1505,9 +1609,10 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
       spawns.push({
         type: 'boss',
         delay: midnightTime + b * 9.5,
-        tolMult: 1 + (dayNum - 5) * 0.14,
-        intoxMult: 1 + (dayNum - 5) * 0.14,
+        tolMult: (1 + (dayNum - 5) * 0.14) * breakMult,
+        intoxMult: (1 + (dayNum - 5) * 0.14) * breakMult,
         isBossSpawn: true,
+        ironWill: isBreakpointDay,
       });
     }
   }
@@ -1520,12 +1625,16 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
   }
 
   const incomeMult = 1 + tableRank * 0.12;
+  // Minimális napi Tapasztalat (XP) — ez marad meg runok között és csak új kocsma nyitásakor költhető el!
+  const xpReward = Math.max(2, Math.round(1.5 + dayNum * 0.65));
   return {
     dayNum,
     isBossDay,
+    isBreakpointDay,
     durationSeconds,
     spawns,
     counts,
+    xpReward,
     hirnevBase: Math.round((11 + dayNum * 3) * incomeMult),
     hirnevPerfectBonus: Math.round((6 + Math.floor(dayNum * 1.5)) * incomeMult),
   };

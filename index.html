@@ -95,11 +95,20 @@
   <div id="upstairs-hud" class="hidden">
     <header class="upstairs-top-bar">
       <div class="upstairs-left-col">
-        <div class="rivet-badge stat-hirnev">
-          <span class="badge-overflow-icon" id="icon-up-hirnev"></span>
-          <div class="rivet-badge-inner">
-            <span class="stat-label">HÍRNÉV:</span>
-            <strong id="up-hirnev">0</strong>
+        <div class="stat-group">
+          <div class="rivet-badge stat-hirnev">
+            <span class="badge-overflow-icon" id="icon-up-hirnev"></span>
+            <div class="rivet-badge-inner">
+              <span class="stat-label">HÍRNÉV:</span>
+              <strong id="up-hirnev">10</strong>
+            </div>
+          </div>
+          <div class="rivet-badge stat-xp" title="Tapasztalat (XP) — Runok között megmarad! Csak új kocsma nyitásakor költhető el a Kézikönyvben.">
+            <span class="badge-overflow-icon" id="icon-up-xp"></span>
+            <div class="rivet-badge-inner">
+              <span class="stat-label">TAPASZTALAT:</span>
+              <strong id="up-xp">0</strong>
+            </div>
           </div>
         </div>
         <div id="up-buffs-strip" class="active-buffs-strip"></div>
@@ -114,9 +123,9 @@
       </div>
 
       <div class="top-right-actions upstairs-right-actions">
-        <button id="btn-up-new-tavern" class="new-tavern-hud-btn" title="Kocsma lecserélése • Újrakezdés az 1. Naptól az örökös bónuszok megtartásával">
+        <button id="btn-up-new-tavern" class="new-tavern-hud-btn" title="Kocsma lecserélése • Teljes reset az 1. Naptól és Tapasztalat elköltése a Kézikönyvben">
           <strong>Új kocsma nyitása</strong>
-          <small>Kocsma lecserélése • 1. Naptól</small>
+          <small>Tapasztalat elköltése • 1. Naptól</small>
         </button>
         <button id="btn-up-mainmenu" class="menu-plaque-btn" title="Vissza a főmenübe">FŐMENÜ</button>
       </div>
@@ -298,14 +307,18 @@
           <strong id="menu-day">1. nap</strong>
         </div>
         <div class="menu-stat">
+          <span>Tapasztalat (XP)</span>
+          <strong id="menu-xp">0</strong>
+        </div>
+        <div class="menu-stat">
           <span>Hírnév</span>
-          <strong id="menu-hirnev">0</strong>
+          <strong id="menu-hirnev">10</strong>
         </div>
         <div class="menu-stat">
           <span>Legjobb nap</span>
           <strong id="menu-best-day">0</strong>
         </div>
-        <div class="menu-stat">
+        <div class="menu-stat hidden">
           <span>Kiszolgálva</span>
           <strong id="menu-served">0</strong>
         </div>
@@ -388,13 +401,19 @@
       </button>
 
       <div class="handbook-top-hirnev">
-        <div class="rivet-badge stat-hirnev st-hirnev-badge">
+        <div class="rivet-badge stat-xp st-hirnev-badge">
           <span class="badge-overflow-icon" id="icon-handbook-hirnev"></span>
           <div class="rivet-badge-inner">
-            <span class="stat-label">HÍRNÉV:</span>
+            <span class="stat-label">TAPASZTALAT:</span>
             <strong id="handbook-hirnev-val">0</strong>
           </div>
         </div>
+        <div id="handbook-xp-banner" class="handbook-xp-banner locked">
+          🔒 Tapasztalatot csak Új kocsma nyitásakor költhetsz el!
+        </div>
+        <button id="btn-handbook-start-tavern" class="iron-btn primary-btn hidden">
+          Új kocsma indítása (1. NAP — 18:00) ▶
+        </button>
       </div>
 
       <div class="guest-book-cover handbook-cover">
@@ -406,37 +425,37 @@
         <div class="guest-book-spread handbook-spread">
           <div class="book-spine-crease"></div>
 
-          <!-- Bal oldal: I. Fejezet — Kocsmáros Mestersége -->
+          <!-- Bal oldal: I. Fejezet — 8 egymástól független Kocsmáros Stat (Tapasztalatból!) -->
           <div class="book-page book-page-left handbook-page">
             <div class="page-ornament po-tl"></div>
             <div class="page-ornament po-tr"></div>
             <div class="page-ornament po-bl"></div>
             <div class="page-ornament po-br"></div>
             <div class="handbook-chapter-head">
-              <span class="hb-chapter-num">I. FEJEZET</span>
-              <h3>A Kocsmáros Mestersége</h3>
-              <p>Édesapád régi feljegyzései a fürge kiszolgálásról és a Házigazda Auráról.</p>
+              <span class="hb-chapter-num">I. FEJEZET • TAPASZTALAT (XP)</span>
+              <h3>Kocsmáros Statisztikák</h3>
+              <p>8 egymástól független, örökös Kocsmáros stat — csak új kocsma nyitásakor fejleszthetők!</p>
             </div>
-            <div class="handbook-tree-wrap">
-              <svg id="hb-svg-left" class="st-connectors-svg" viewBox="0 0 360 220" preserveAspectRatio="none"></svg>
-              <div id="hb-nodes-left" class="handbook-nodes-layer"></div>
+            <div class="handbook-grid-wrap">
+              <svg id="hb-svg-left" class="hidden" viewBox="0 0 360 220"></svg>
+              <div id="hb-nodes-left" class="handbook-stats-grid"></div>
             </div>
           </div>
 
-          <!-- Jobb oldal: II. Fejezet — Aktív Házirend Képességek -->
+          <!-- Jobb oldal: II. Fejezet — 4 egymástól független Aktív & Mester Képesség (Tapasztalatból!) -->
           <div class="book-page book-page-right handbook-page">
             <div class="page-ornament po-tl"></div>
             <div class="page-ornament po-tr"></div>
             <div class="page-ornament po-bl"></div>
             <div class="page-ornament po-br"></div>
             <div class="handbook-chapter-head">
-              <span class="hb-chapter-num">II. FEJEZET</span>
-              <h3>Aktív Házirend Képességek</h3>
-              <p>Oldd fel sorban a [1], [2], [3] kocsmáros képességeket, majd erősítsd tovább őket!</p>
+              <span class="hb-chapter-num">II. FEJEZET • AKTÍV &amp; MESTER</span>
+              <h3>Házirend &amp; Tekintély</h3>
+              <p>Egymástól függetlenül feloldható képességek — a 11. nap utáni töréshez kulcsfontosságú!</p>
             </div>
-            <div class="handbook-tree-wrap">
-              <svg id="hb-svg-right" class="st-connectors-svg" viewBox="0 0 360 220" preserveAspectRatio="none"></svg>
-              <div id="hb-nodes-right" class="handbook-nodes-layer"></div>
+            <div class="handbook-grid-wrap">
+              <svg id="hb-svg-right" class="hidden" viewBox="0 0 360 220"></svg>
+              <div id="hb-nodes-right" class="handbook-abilities-grid"></div>
             </div>
           </div>
         </div>
@@ -531,28 +550,27 @@
 
       <div class="prestige-compare-grid">
         <div class="prestige-col prestige-reset-col">
-          <h4>Lenullázódik (jelenlegi kocsma)</h4>
+          <h4>Teljesen lenullázódik (0-ra törlődik!)</h4>
           <ul>
             <li>Naptár visszaáll <strong>1. NAP</strong>-ra</li>
-            <li>Minden lerakott torony és támogató állomás</li>
-            <li>Jelenlegi <strong>Arany</strong> készlet és automata pörgetési ár</li>
-            <li>Fizikai kocsma-felújítások (Parafatabla 2. fül — visszatér a lepukkant állapot)</li>
-            <li>Rendes <strong>Bronz</strong> és <strong>Ezüst</strong> Szerencseautomata buffok</li>
+            <li><strong>MINDEN Parafatabla fejlesztés</strong> (1. fül Arzenál &amp; Szinergiák + 2. fül Felújítások!)</li>
+            <li>Minden összegyűjtött <strong>Hírnév</strong> (törlődik, friss alap Hírnévvel indulsz)</li>
+            <li>Lerakott tornyok, állomások, <strong>Arany</strong> és Bronz/Ezüst buffok</li>
           </ul>
         </div>
         <div class="prestige-col prestige-keep-col">
-          <h4>Megmarad (Kocsmáros öröksége)</h4>
+          <h4>Megmarad &amp; MOST ELKÖLTHETŐ!</h4>
           <ul>
-            <li>Összes <strong>Kocsmáros &amp; Aktív Képesség</strong> („Hogyan vezessünk jó kocsmát?” kézikönyv)</li>
-            <li>Összes megtanult <strong>torony, állomás és szinergia</strong> (Parafatabla 1. fül)</li>
-            <li>Megmaradt <strong>Hírnév</strong> készleted</li>
+            <li>Összegyűjtött <strong>Tapasztalat (XP)</strong> — most szabadon elköltheted a Kézikönyvben!</li>
+            <li>Minden <strong>Kocsmáros Stat &amp; Aktív Képesség</strong> (Kézikönyv)</li>
+            <li>Felfedezett <strong>Vendéglista</strong> és ismert gyengeségek</li>
             <li>Minden <strong>Arany Jackpot</strong> örökös áldás a VIP Szerencseautomatából!</li>
           </ul>
         </div>
       </div>
 
       <div class="menu-actions">
-        <button id="btn-confirm-new-tavern" class="iron-btn primary-btn large-btn">Igen, új kocsma nyitása (1. NAP)</button>
+        <button id="btn-confirm-new-tavern" class="iron-btn primary-btn large-btn">Igen — Tapasztalat elköltése &amp; Új kocsma!</button>
         <button id="btn-cancel-new-tavern" class="iron-btn large-btn">Mégsem</button>
       </div>
     </div>
@@ -664,34 +682,32 @@
           <strong id="bankrupt-served">0</strong>
         </div>
         <div class="menu-stat">
-          <span>Új kezdő Hírnév</span>
-          <strong id="bankrupt-new-hirnev">20</strong>
+          <span>Tapasztalatod (XP)</span>
+          <strong id="bankrupt-new-hirnev">0</strong>
         </div>
       </div>
 
       <div class="prestige-compare">
         <div class="prestige-col prestige-reset-col">
-          <h4>Elveszett (bezárt kocsma)</h4>
+          <h4>Elveszett (0-ra törölve!)</h4>
           <ul>
             <li>Naptár visszaáll <strong>1. NAP</strong>-ra</li>
-            <li>Lerakott tornyok, állomások és jelenlegi <strong>Arany</strong></li>
-            <li>Fizikai <strong>kocsma-felújítások</strong> és berendezések (2. fül)</li>
-            <li>Rendes Bronz és Ezüst Szerencseautomata buffok</li>
+            <li><strong>MINDEN Parafatabla skill</strong> (1. fül Arzenál + 2. fül Felújítások!)</li>
+            <li>Minden előző <strong>Hírnév</strong>, Arany, torony és Bronz/Ezüst buff</li>
           </ul>
         </div>
         <div class="prestige-col prestige-keep-col">
-          <h4>Megmarad (Kocsmáros tudása)</h4>
+          <h4>Megmarad (Kocsmáros Tapasztalata)</h4>
           <ul>
-            <li>Összes <strong>Kocsmáros &amp; Aktív Képesség</strong> (Kézikönyv)</li>
-            <li>Feloldott <strong>tornyok, állomások és szinergiák</strong> (1. fül)</li>
-            <li>Felfedezett <strong>Vendéglista</strong> és ismert gyengeségek</li>
-            <li>Minden örökös <strong>Arany Jackpot</strong> áldás!</li>
+            <li>Összes <strong>Tapasztalat (XP)</strong> — most elköltheted az új kocsma előtt!</li>
+            <li>Minden <strong>Kocsmáros Stat &amp; Képesség</strong> (Kézikönyv)</li>
+            <li>Felfedezett <strong>Vendéglista</strong> és örökös <strong>Arany Jackpot</strong> áldások</li>
           </ul>
         </div>
       </div>
 
       <div class="menu-actions">
-        <button id="btn-bankrupt-restart" class="iron-btn primary-btn large-btn">Újrakezdés az 1. Naptól (Új kocsma)</button>
+        <button id="btn-bankrupt-restart" class="iron-btn primary-btn large-btn">Tapasztalat elköltése &amp; Új kocsma (1. NAP)</button>
         <button id="btn-bankrupt-menu" class="iron-btn large-btn">Vissza a főmenübe</button>
       </div>
     </div>

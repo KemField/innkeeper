@@ -75,17 +75,18 @@ A játék két szervesen összekapcsolt fázisra oszlik: **Esti műszak (`1. NAP
    - **Vendégáramlási görbe:** `18:00`–`21:00` között mérsékelt bemelegítés, `21:00`–`02:00` között csúcsforgalom, `02:00`–`04:00` között lecsengő záróra előtti vendégek. Minden **5. napon** (`5. NAP`, `10. NAP`, `15. NAP`) éjfél körül (`00:00`) megérkezik a főellenség (**Kocsmatöltelék Bajnok**).
    - Nap közben a játékos **Aranyból** épít és fejleszt tornyokat/állomásokat; a Parafatabla és a Kézikönyv kizárólag az Emeleti hálószobában érhető el.
 2. **Nap vége — Sikeres záróra (`04:00`) vs. Elveszett Hírnév (`Hírnév <= 0` — Kötelező újrakezdés):**
-   - **Sikeres záróra (`04:00`):** `04:00`-kor leáll az új vendégek érkezése. Ha a **VIP Különterem** nyitva van, az utolsó vendég távozása után egy *záróra utáni* pillanatban még pörgethetsz a **VIP Szerencseautomatán (`[E]`)**, majd a felső gombbal felmehetsz az emeletre; egyébként automatikusan felkerülsz a hálószobába. Teljes napi **Hírnév** bónuszt kapsz (hibátlan este esetén *Tökéletes bónusszal*), a kocsmád lerakott tornyai és megmaradt Aranya megmaradnak, és a naptár tovább lép **`Nap + 1`**-re.
-   - **Elfogyott a Hírnév (`0` vagy alatta) — Csőd és kötelező újrakezdés:** a játékos **`20` kezdő Hírnévvel** (+ örökös Jackpot bónusszal) és szűkös **`125` kezdő Arannyal** indul, és nincs külön életerő sáv — maga a **Hírnév** a kocsma életben maradásának alapja! Ha józan vendégek érnek a Söntéspulthoz, a karakterüknek megfelelő **Hírnevet** veszítesz. Amint a Hírneved **`0`-ra vagy az alá csökken**, bezár a kocsma és **kötelező újrakezdeni az `1. NAP`-tól** (lenullázódik a jelenlegi kocsma, tornyai, Aranya és fizikai felújításai, miközben friss kezdő Hírnévvel indulsz újra, és megmarad minden örökös Kocsmáros képesség, Arzenál-tudás, Vendéglista és Arany Jackpot!).
-3. **3D Emeleti hálószoba (`EMELETI HÁLÓSZOBA`) — `[E]` interakciók & Önkéntes „Új kocsma nyitása”:**
+   - **Sikeres záróra (`04:00`):** `04:00`-kor leáll az új vendégek érkezése. Ha a **VIP Különterem** nyitva van, az utolsó vendég távozása után egy *záróra utáni* pillanatban még pörgethetsz a **VIP Szerencseautomatán (`[E]`)**, majd a felső gombbal felmehetsz az emeletre; egyébként automatikusan felkerülsz a hálószobába. Kapsz napi **Hírnév** bónuszt (a jelenlegi kocsma fejlesztéséhez) és egy minimális **Tapasztalatot (`XP`)** is (`2 XP`-től növekvő, hibátlan napnál `+1 XP`) — ez a meta-valuta marad meg runok között!
+   - **Elfogyott a Hírnév (`0` vagy alatta) — Csőd és TELJES kocsma-reset:** minden új kocsma szerény **`10` nyitó Hírnévvel** (+ *Híres Vendéglátó* / Jackpot bónusszal) és **`125` kezdő Arannyal** indul. Ha a Hírneved **`0`-ra vagy az alá csökken**, bezár a kocsma és **MINDEN Parafatabla skill (1. és 2. fül!), minden előző Hírnév, torony és Arany 0-ra nullázódik!** Csak a **Tapasztalat (`XP`)**, a Kocsmáros Kézikönyv statjai, a Vendéglista és az örökös Arany Jackpotok maradnak meg — és ekkor megnyílik a Kézikönyv, hogy elköltsd a Tapasztalatodat az új kocsma indítása előtt!
+   - **11. NAP+ Törés (`Acélgyomor` fal):** a **10. nap után (11. naptól)** a vendégek túlnyomó többsége (13. naptól 100%-a) **`ACÉLGYOMOR`** páncéllal és `+25%` sebességgel érkezik (`-85%` sebzés minden toronytól, immunis a gyengeség-átütésre!). Nélküle szinte lehetetlen továbbjutni — egyedül a Kocsmáros Tapasztalatból feloldható **`Főnök Tekintélye`** mester képessége töri meg őket!
+3. **3D Emeleti hálószoba (`EMELETI HÁLÓSZOBA`) — `[E]` interakciók & „Új kocsma nyitása” (Tapasztalat elköltése):**
    - A játékos `WASD` (vagy nyilak) segítségével sétál a Kocsmárossal a kocsma fölötti padlástéri szobában (fapadló, ferde tetőgerendák / szarufák, szőnyeg, zöld mezőre néző ablak, éjjeli gyertya, Parafatabla, íróasztal és ágy).
    - A 3 interaktív tárgy bármelyikéhez közel sétálva megjelenik fölötte egy lebegő **`[E]`** jelzés — **kizárólag az `[E]` billentyű megnyomása** indítja az interakciót:
-     1. **Parafatabla (`[E]`):** megnyitja a parafatabla tervezőfelületet a piros és arany fonalakkal összekötött **Söntés és Arzenál** (1. fül) és **Kocsma Felújítása** (2. fül) tervrajzokkal.
-     2. **„Hogyan vezessünk jó kocsmát?” kézikönyv az íróasztalon (`[E]`):** megnyitja az illusztrált bőrkötésű kézikönyvet a **Kocsmáros Mestersége** (bal oldal) és az **Aktív Házirend Képességek** (jobb oldal) fejlesztéséhez.
-     3. **Ágy (`[E]`):** lejátszik egy rövid alvás-átmenetet és procedurális reggeli harangjátékot (`playMorningChime`), majd elindítja a **következő napot** lent a kocsmában `18:00`-kor az összes megvásárolt 3D felújítással, elmentett toronnyal és megmaradt Arannyal.
-   - **Önkéntes „Új kocsma nyitása” (Kocsma lecserélése • Újrakezdés az 1. Naptól):** minden este elérhető az Emeleti hálószoba felső HUD sávján és a Parafatabla fejlécében is. Megerősítő ablak mutatja a pontos felosztást:
-     - **Lenullázódik (jelenlegi kocsma):** naptár visszaáll **`1. NAP`**-ra, lerakott tornyok/állomások, jelenlegi **Arany** és pörgetési költség, fizikai kocsma-felújítások (Parafatabla 2. fül — visszatér a lepukkant állapot), rendes **Bronz** és **Ezüst** Szerencseautomata buffok.
-     - **Megmarad (Kocsmáros örökös tudása):** minden **Kocsmáros & Aktív Képesség** (*„Hogyan vezessünk jó kocsmát?”* kézikönyv), minden megtanult **torony, állomás és szinergia** (Parafatabla 1. fül), megmaradt **Hírnév**, és minden **Arany Jackpot** örökös áldás a VIP Szerencseautomatából!
+     1. **Parafatabla (`[E]`):** Hírnévből megvásárolható, az aktuális kocsmára érvényes **Söntés és Arzenál** (1. fül) és **Kocsma Felújítása** (2. fül) tervrajzok.
+     2. **„Hogyan vezessünk jó kocsmát?” kézikönyv (`[E]`):** **12 egymástól független** Kocsmáros stat & aktív/mester képesség **Tapasztalatból (`XP`)**! **Fontos:** a Tapasztalatot **KIZÁRÓLAG új kocsma nyitásakor** (önkéntes „Új kocsma nyitása” vagy csőd után) lehet elkölteni; futó run közben csak megtekinthető!
+     3. **Ágy (`[E]`):** lejátszik egy rövid alvás-átmenetet és reggeli harangjátékot, majd elindítja a következő napot `18:00`-kor.
+   - **Önkéntes „Új kocsma nyitása” (Teljes reset + Tapasztalat elköltése):**
+     - **0-ra nullázódik:** naptár (`1. NAP`), **MINDEN Parafatabla skill** (1. fül Arzenál/Szinergiák ÉS 2. fül Felújítások!), minden előző **Hírnév**, Arany, tornyok és Bronz/Ezüst buffok.
+     - **Megmarad & elkölthető:** összegyűjtött **Tapasztalat (`XP`)** (azonnal megnyílik a Kézikönyv a költéshez!), minden **Kocsmáros stat & képesség**, **Vendéglista** és örökös **Arany Jackpotok**!
 
 ---
 
@@ -240,10 +241,20 @@ Minden fejlesztés szigorú előfeltétel-lánchoz kötött, két külön 3D tá
     - **`Söntéspult megerősítése I–II`** (`18 / 40 H` — `-20% / -40%` Hírnév-veszteség kiszökő vendégektől) → **`Házirend tábla és Dorong`** (`24 H`, rejtett: ha a 3–4. napig nincs meg, elszaporodnak az *Agresszív iszákosok*; megépítve visszaszorulnak és `-20%` tűréshatárral jönnek!)
   - Találkozási pont: **`Kandalló megépítése`** (`40 H`) → elágazik: **`VIP Különterem`** (`50 H`), **`Bársonyos Székek`** (`34 H`, rejtett: becsalogatja a *Főúri Báró* vendégeket!) és **`Pincehelyiség`** (`45 H`).
 
-### B) „Hogyan vezessünk jó kocsmát?” kézikönyv (`[E]` az íróasztalon)
-Illusztrált, kétoldalas bőrkötésű könyv a Kocsmáros és a házirend fejlesztéseihez:
-- **I. Fejezet (Bal oldal — Kocsmáros Mestersége):** `Fürge léptek` (I–III: `12 / 24 / 36 H`) → `Házigazda Aura` (I–III: `16 / 32 / 48 H`) → `Bátorító kiáltás` (I–II: `22 / 42 H`) → **`Törzsvendég`** (I–III: `26 / 44 / 62 H` — szövetséges dumagép `00:00–02:00` → `22:00–03:00` → `20:00–04:00`).
-- **II. Fejezet (Jobb oldal — Aktív Házirend Képességek):** `A ház ajándéka` (I–III: `12 / 26 / 40 H`) → `Záróra-kolomp` (I–III: `18 / 34 / 50 H`) → `Óriáshordó` (I–III: `24 / 42 / 60 H`).
+### B) „Hogyan vezessünk jó kocsmát?” kézikönyv (`[E]` az íróasztalon) — Tapasztalat (`XP`)
+**12 egymástól teljesen független**, runok között örökre megmaradó Kocsmáros stat & képesség — **KIZÁRÓLAG új kocsma nyitásakor költhető rájuk Tapasztalat!**
+- **I. Fejezet (Bal oldal — 8 független Kocsmáros Statisztika):**
+  - `Fürge léptek` (0/5, `2+2r XP`): `+12%`/szint WASD mozgási sebesség.
+  - `Házigazda Aura` (0/5, `3+2r XP`): `+0,65 m` aura sugár + `+8%` aura újratöltés.
+  - `Bátorító kiáltás` (0/4, `3+2r XP`): `+35%`/szint állomás-gyorsítás a Kocsmáros mellett.
+  - `Törzsvendég` (0/3, `5+4r XP`): barátságos dumagép `00:00–02:00` → `22:00–03:00` → `20:00–04:00`.
+  - `Kufár Vénája` (0/5, `3+2r XP`): `+10%`/szint kezdő Arany és `+7%`/szint vendég Arany-borravaló.
+  - `Híres Vendéglátó` (0/5, `3+2r XP`): `+4`/szint kezdő Hírnév és `+8%`/szint napi Hírnév-bevétel.
+  - `Vas-idegzet` (0/4, `4+3r XP`): `-8%`/szint Hírnév-veszteség kiszökő vendégektől.
+  - `Mester Csapoló` (0/5, `4+3r XP`): `+8%`/szint alap italhatás minden italtoronynak örökre.
+- **II. Fejezet (Jobb oldal — 4 független Aktív & Mester Képesség):**
+  - `A ház ajándéka` (0/4, `4+3r XP`), `Záróra-kolomp` (0/4, `5+3r XP`), `Óriáshordó` (0/4, `6+4r XP`).
+  - **`Főnök Tekintélye`** (0/3, `10 / 18 / 26 XP` — **Mester Képesség!**): a Házigazda Aurád (valamint a Záróra-kolomp és Óriáshordó) azonnal **megtöri a 11. naptól érkező `Acélgyomor` (-85% sebzés) védelmet**, és `2–3.` szinten `+15% / +30%` extra sebzést ad rájuk!
 
 ---
 
@@ -274,7 +285,7 @@ Amint a játékos feloldja a **VIP Különterem** felújítást a Parafatablán,
 - **Jobb alsó sarok:** `KOCSMÁROS KÉPESSÉGEK` — 3 kerek arany medál (feloldásig lakattal, utána köríves CD-jelzővel).
 
 ### Emeleti hálószoba HUD (Napok között)
-- **Felső sáv:** `HÍRNÉV` jelvény, `EMELETI HÁLÓSZOBA • X. NAP ELŐTT` tábla, `FŐMENÜ` gomb.
+- **Felső sáv:** `HÍRNÉV` és `TAPASZTALAT` jelvény, `EMELETI HÁLÓSZOBA • X. NAP ELŐTT` tábla, `Új kocsma nyitása` és `FŐMENÜ` gomb.
 - **3D lebegő jelzők:** a **Parafatabla**, a **Kézikönyv** és az **Ágy** fölött megjelenő **`[E]`** interakciós jelzések, amikor a Kocsmáros közel sétál.
 
 ### Billentyűkiosztás

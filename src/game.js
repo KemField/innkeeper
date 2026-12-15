@@ -585,6 +585,7 @@ export class TavernGame {
 
     const bonuses = this.storage.getBonuses();
     this.mode = 'playing';
+    this.storage.setCanSpendXp(false); // Műszak indulásakor a Tapasztalat költése bezárul a következő új kocsmáig!
     this.paused = false;
     this.cameraFollow = false;
     this.tutorialPaused = false;
@@ -643,10 +644,12 @@ export class TavernGame {
           ? ` (+${bonuses.dailyGoldStipend} Örökös Aranyeső!)`
           : '';
       this.cb.onBanner(
-        this.shiftSpec.isBossDay
+        this.shiftSpec.isBreakpointDay
+          ? `${this.currentDay}. NAP — TÖRÉS! Acélgyomrú vendégek (-85% sebzés a „Főnök Tekintélye” nélkül)!`
+          : this.shiftSpec.isBossDay
           ? `${this.currentDay}. NAP — 18:00 Nyitás! (Éjfélkor érkezik a Bajnok!)${stipendNote}`
           : `${this.currentDay}. NAP — 18:00 Nyitás! Szolgáld ki a vendégeket 04:00-ig!${stipendNote}`,
-        this.shiftSpec.isBossDay ? 'boss' : 'gold'
+        this.shiftSpec.isBreakpointDay || this.shiftSpec.isBossDay ? 'boss' : 'gold'
       );
     }
   }
@@ -1220,6 +1223,9 @@ export class TavernGame {
         .slice(0, Math.round(spec.maxAffected * kbMult));
 
       for (const g of candidates) {
+        if (bonuses.bossAuthorityRank > 0 && g.ironWill && !g.ironWillBroken) {
+          this.shatterIronWill(g);
+        }
         const kb = (g.isBoss ? spec.knockbackDistance * 0.45 : spec.knockbackDistance) * kbMult;
         g.pathDist = Math.max(0.5, g.pathDist - kb);
         const stunDur = (g.isBoss ? 1.1 : spec.staggerDuration) + (g.isBoss ? extraStun * 0.5 : extraStun);
@@ -1297,6 +1303,24 @@ export class TavernGame {
       scaresRadius = scaresRadius * 0.48;
     }
 
+    const isIronWill = !!spawnEntry.ironWill;
+    let ironWillRing = null;
+    if (isIronWill) {
+      ironWillRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.68, 0.94, 18),
+        new THREE.MeshBasicMaterial({
+          color: 0xa66eff,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.82,
+          depthWrite: false,
+        })
+      );
+      ironWillRing.rotation.x = -Math.PI / 2;
+      ironWillRing.position.y = 0.09;
+      mesh.add(ironWillRing);
+    }
+
     const guest = {
       id: this.nextGuestId++,
       type: spawnEntry.type,
@@ -1304,6 +1328,10 @@ export class TavernGame {
       weakness: spec.weakness,
       weaknessRevealed: false,
       revealedByCounter: false,
+      ironWill: isIronWill,
+      ironWillBroken: false,
+      ironWillRing,
+      ironWillQuipCd: 0,
       scanBonus: 1,
       tolerance: maxTol,
       maxTolerance: maxTol,
@@ -1537,15 +1565,28 @@ export class TavernGame {
         this.cb.onFloatingText(guest.mesh.position.x, 2.4, guest.mesh.position.z, `„${bq}”`, 'callout');
       }
     }
-    const mult = (guest.scanBonus || 1) * heldMult * critMult * drinkResist;
-    const effTolDmg = tolDmg * drinkResist;
+    // 11. NAP+ ACÉLGYOMOR TÖRÉS: a „Főnök Tekintélye” nélkül -85% sebzés és nincs gyengeség-átütés!
+    const ironWillActive = !!(guest.ironWill && !guest.ironWillBroken);
+    let ironMult = 1;
+    if (ironWillActive) {
+      ironMult = 0.15;
+      if (guest.ironWillQuipCd <= 0) {
+        guest.ironWillQuipCd = 4.2;
+        this.cb.onFloatingText(guest.mesh.position.x, 2.55, guest.mesh.position.z, 'ACÉLGYOMOR (-85%)!', 'danger');
+      }
+    } else if (guest.ironWill && guest.ironWillBroken) {
+      ironMult = bonuses.authorityBonusMult || 1;
+    }
+
+    const mult = (guest.scanBonus || 1) * heldMult * critMult * drinkResist * ironMult;
+    const effTolDmg = tolDmg * drinkResist * ironMult;
 
     if (isSlotCrit) {
       this.particles.burstDrinkSplash(guest.mesh.position, 0xffe478, 5);
       this.cb.onFloatingText(guest.mesh.position.x, 2.45, guest.mesh.position.z, 'KRITIKUS BÓDULAT!', 'gold');
     }
 
-    if (isWeakness) {
+    if (isWeakness && !ironWillActive) {
       // GYENGESÉG: arany szikrával azonnal átlépi a Tűréshatár pajzsot!
       const gain = intoxDmg * 1.15 * mult;
       guest.intoxication = Math.min(guest.maxIntoxication, guest.intoxication + gain);
@@ -1587,6 +1628,25 @@ export class TavernGame {
       guest.mesh.position.z,
       'Pajzs megtört!',
       'shatter'
+    );
+  }
+
+  // Főnök Tekintélye (Tapasztalat mester képesség): megtöri a 11. naptól érkező Acélgyomor védelmet!
+  shatterIronWill(guest) {
+    if (!guest || !guest.ironWill || guest.ironWillBroken) return;
+    guest.ironWillBroken = true;
+    if (guest.ironWillRing) {
+      guest.ironWillRing.visible = false;
+    }
+    this.sfx.playShieldBreak();
+    this.particles.spawnRing(guest.mesh.position.clone(), 0xffd740, 2.6, 0.55);
+    this.particles.burstShieldShatter(guest.mesh.position);
+    this.cb.onFloatingText(
+      guest.mesh.position.x,
+      2.65,
+      guest.mesh.position.z,
+      'TEKINTÉLY MEGTÖRTE!',
+      'gold'
     );
   }
 
@@ -1716,7 +1776,13 @@ export class TavernGame {
     this.slotModalOpen = false;
     this.clearActiveShiftEntities();
 
-    // Azonnali kocsma-nullázás és friss kezdő Hírnév beállítása (F5-tel sem kerülhető meg!)
+    // Vigasz-tapasztalat, ha már túljutottál az első rohamon (min. 1 XP, hogy sose akadj el!)
+    const consolationXp = failedDay >= 2 || served >= 10 ? 1 : 0;
+    if (consolationXp > 0) {
+      this.storage.addXp(consolationXp);
+    }
+
+    // Azonnali TELJES kocsma + Parafatabla + Hírnév nullázás + Tapasztalat-költés feloldása!
     this.storage.resetBankruptTavern();
 
     this.cb.onBanner('Elveszett a kocsma hírneve — Csőd!', 'boss');
@@ -1727,31 +1793,37 @@ export class TavernGame {
       served,
       lastGuestName: lastGuest?.name || 'Józan vendég',
       lastLoss: lastLoss || 0,
+      xpEarned: consolationXp,
+      totalXp: this.storage.getXp(),
       newStartingHirnev: this.storage.getHirnev(),
     });
   }
 
-  // Nap sikeres lezárása (04:00 záróra): teljes Hírnév bónusz + megmarad a kocsma és Arany -> Nap + 1
+  // Nap sikeres lezárása (04:00 záróra): napi Hírnév + minimális Tapasztalat (XP) -> Nap + 1
   endDay(survived = true) {
     if (this.mode !== 'playing') return;
     this.shiftActive = false;
     this.shiftAfterHours = false;
     this.slotModalOpen = false;
 
+    const bonuses = this.storage.getBonuses();
     const spec = this.shiftSpec;
     const perfect = survived && this.dayLeaks === 0;
     const clockStr = survived ? '04:00' : this.getFormattedClock();
 
     let closingBonus = 0;
+    let xpEarned = 0;
     if (survived) {
-      closingBonus = spec.hirnevBase + (perfect ? spec.hirnevPerfectBonus : 0);
+      closingBonus = Math.round((spec.hirnevBase + (perfect ? spec.hirnevPerfectBonus : 0)) * (bonuses.hirnevGainMult || 1));
       this.storage.addHirnev(closingBonus);
       this.runHirnevEarned += closingBonus;
+      xpEarned = (spec.xpReward || 2) + (perfect ? 1 : 0);
+      this.storage.addXp(xpEarned);
       this.sfx.playUpgrade();
       this.cb.onBanner(
         perfect
-          ? `${this.currentDay}. NAP hibátlanul lezárva (04:00)! +${closingBonus} Hírnév`
-          : `${this.currentDay}. NAP teljesítve (04:00)! +${closingBonus} Hírnév`,
+          ? `${this.currentDay}. NAP hibátlanul lezárva (04:00)! +${closingBonus} Hírnév • +${xpEarned} Tapasztalat`
+          : `${this.currentDay}. NAP teljesítve (04:00)! +${closingBonus} Hírnév • +${xpEarned} Tapasztalat`,
         'gold'
       );
     }
@@ -1771,6 +1843,7 @@ export class TavernGame {
       nextDay,
       served: this.servedCount,
       hirnevEarned: this.runHirnevEarned,
+      xpEarned,
       perfect,
       clockStr,
     });
@@ -2394,12 +2467,16 @@ export class TavernGame {
       }
 
       // Ütközés a vendégekkel
+      const barrelBonuses = this.storage.getBonuses();
       const hitRad = 1.65 * (b.widthMult || 1);
       for (const g of this.guests) {
         if (g.state !== 'walking' || b.hitIds.has(g.id)) continue;
         const d = Math.hypot(g.mesh.position.x - sample.x, g.mesh.position.z - sample.z);
         if (d < hitRad) {
           b.hitIds.add(g.id);
+          if (barrelBonuses.bossAuthorityRank > 0 && g.ironWill && !g.ironWillBroken) {
+            this.shatterIronWill(g);
+          }
           const pMult = b.powerMult || 1;
           g.slowTimer = Math.max(g.slowTimer, spec.slowDuration * pMult);
           g.slowFactor = spec.slowFactor;
@@ -2651,8 +2728,26 @@ export class TavernGame {
       if (g.beerResistQuipCd > 0) {
         g.beerResistQuipCd = Math.max(0, g.beerResistQuipCd - dt);
       }
+      if (g.ironWillQuipCd > 0) {
+        g.ironWillQuipCd = Math.max(0, g.ironWillQuipCd - dt);
+      }
       if (g.mirrorAdmireTimer > 0) {
         g.mirrorAdmireTimer = Math.max(0, g.mirrorAdmireTimer - dt);
+      }
+
+      // 11. nap+ Acélgyomor gyűrű animáció + Főnök Tekintélye (Házigazda Aura) megtörés!
+      if (g.ironWill && !g.ironWillBroken) {
+        if (g.ironWillRing) {
+          const ip = 0.92 + Math.sin(this.elapsed * 6.5 + g.id) * 0.12;
+          g.ironWillRing.scale.setScalar(ip);
+        }
+        const authBonuses = this.storage.getBonuses();
+        if (authBonuses.bossAuthorityRank > 0 && this.player) {
+          const dp = Math.hypot(g.mesh.position.x - this.player.x, g.mesh.position.z - this.player.z);
+          if (dp <= authBonuses.auraRadius + 0.8) {
+            this.shatterIronWill(g);
+          }
+        }
       }
       if (g.staggerTimer > 0) {
         g.staggerTimer -= dt;
@@ -2761,7 +2856,8 @@ export class TavernGame {
       }
       const drunkRatio = g.intoxication / g.maxIntoxication;
       const slowCombined = Math.min(g.slowFactor, foamSlow, g.regularSlowFactor);
-      const hasteCombined = g.scaredHasteTimer > 0 ? g.scaredHasteMult : 1.0;
+      const hasteCombined =
+        (g.scaredHasteTimer > 0 ? g.scaredHasteMult : 1.0) * (g.ironWill && !g.ironWillBroken ? 1.25 : 1.0);
       const moveSpeed =
         g.baseSpeed * slowCombined * hasteCombined * bonuses.fireplaceSlowMult * (1 - drunkRatio * 0.18);
       g.pathDist += moveSpeed * dt;
@@ -2856,6 +2952,7 @@ export class TavernGame {
         isTaxCollector: g.isTaxCollector,
         tauntsTurrets: g.tauntsTurrets,
         isStinker: g.scaresAheadRadius > 0,
+        ironWill: !!(g.ironWill && !g.ironWillBroken),
       });
       g.shieldJustBroke = false;
     }
