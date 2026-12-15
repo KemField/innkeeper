@@ -110,6 +110,7 @@ A játék két szervesen összekapcsolt fázisra oszlik: **Esti műszak (`1. NAP
 | **Asztalok & Bútorzat** | Üres főterem, 1 felborult poros láda, **pókhálók** a sarkokban | **Asztalok és padok I–III**: tölgyfa asztalok, székek, korsók, gyertyák, szőnyeg (3 felújítás után eltűnnek a pókhálók) | Több esti vendég (`+16%`/szint) + **`+15% / +30% / +45%` Arany és Hírnév** bevétel |
 | **Söntéspult** | Összetákolt, ferde, foltozott deszkapult 1 kopott hordóval | **Söntéspult I–II**: erős tölgyfa pult rézcsapokkal → vasalt tölgyfa pult 5 óriás hordó piramissal | Maximális **Kocsmáros Türelem**: **`10 → 15 → 20`** |
 | **Melléktermek** | Bedeszkázott, lakattal zárt vasrácsos kőboltívek, sötét lepel | **VIP Különterem** (kelet) és **Pincehelyiség** (nyugat) ajtajai kinyílnak, az ösvény kibővül | `+6` építőhely szobánként (összesen akár **23 pad**) + hosszabb útvonal |
+| **4 Rejtett Kocsma-berendezés** | Hiányzik (mosdó és házirend nélkül bajkeverők lepik el a kocsmát) | **Mosdó & Dézsa**, **Házirend & Dorong**, **Aranykeretes Tükör**, **Bársonyos Székek** (mindegyik 3D tárgyként megjelenik!) | **Rejtett kocsma-ökoszisztéma:** a leírás nem spoilerezi el, de a hiányuk bajkeverőket vonz, a luxus tárgyak pedig új, jövedelmező vendégeket hívnak be! |
 
 ---
 
@@ -191,7 +192,9 @@ Bármely lerakott toronyra kattintva megjelenik a hatótáv-gyűrű és a 3 gomb
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Melós** | Melósok | Pálinka | `15` (Magas) | `100` | `1,55` (Lassú) | `20g` | `-1` Türelem + dühös beszólás. Sörrel nehezen törik, Pálinkára gyenge. |
 | **Hölgy** | Nemesek | Koktél | `8` (Alacsony) | `85` | `2,35` (Gyors) | `22g` | `-1` Türelem + dühös beszólás. Gyors léptű, Koktélra gyenge. |
+| **Hiú Dandy** | Nemesek | Koktél | `13` (Közepes) | `115` | `2,15` (Fürge) | `52g` + **`+2 Hírnév`** | **Rejtett (Aranykeretes Tükör vonzza be!):** megáll `2,4 mp`-re a tükör előtt igazgatni magát, de józanul a pulthoz érve **`-4 Hírnevet`** is ront rossz pletykával! |
 | **Úriember** | Úriemberek | Rum | `12` (Közepes) | `110` | `1,85` (Közepes) | `26g` | `-1` Türelem + dühös beszólás. Kiegyensúlyozott, Rumra gyenge. |
+| **Főúri Báró** | Úriemberek | Rum | `26` (Nagyon magas) | `185` | `1,32` (Lomha) | `68g` + **`+4 Hírnév`** | **Rejtett (Bársonyos Székek vonzzák be!):** Sörre `50%` ellenállása van (*„Lőre!”*), józanul a pulthoz érve **`-3 Türelmet`** visz el! |
 | **Adóbehajtó** | Speciális | Rum | `11` (Közepes) | `105` | `2,05` (Fürge) | `42g` | `0` Türelem, de józanul a pulthoz érve **`45` Aranyat lop** a kasszából! |
 | **Agresszív iszákos** | Speciális | Rum | `22` (Nagyon magas) | `155` | `1,40` (Lassú) | `38g` | `-2` Türelem. **PROVOKÁL:** amíg hatótávban van, **minden italtorony kizárólag őt támadja**, felülírva a célzási prioritást és az Okos Tüzelést! (2. naptól) |
 | **Büdös alkesz** | Speciális | Koktél | `10` (Közepes) | `95` | `1,95` (Fürge) | `34g` | `-1` Türelem. **BŰZ-KERGETÉS:** zöld bűzfelhője miatt az előtte `5,2 m`-en belül haladó vendégek pánikban **`+55%`-kal felgyorsulnak** és hamarabb otthagyják a Dartsot/Biliárdot! (2. naptól) |
@@ -233,12 +236,13 @@ Minden fejlesztés szigorú előfeltétel-lánchoz kötött, két külön 3D tá
 | **Fényűző Dicsekvés** | Koktél + Pult | `kok_t2` + `sta_t1` | `24 H` | A koktéllal eltalált vendégek dicsekedve felfedik a `3,6 m`-en belüli vendégek gyengeségét. |
 | **Tengeralattjáró** | Sörágyú + Rumos-ágyú | `sor_t3` + `rum_t2` | `30 H` | Rumtól elázott vendégen a sörtalálat azonnal szilánkokra töri a teljes maradék Tűréshatár pajzsát. |
 
-- **2. fül — `2. KOCSMA FELÚJÍTÁSA`:** Balról jobbra haladó fizikai 3D felújítási tervrajz-fa:
+- **2. fül — `2. KOCSMA FELÚJÍTÁSA`:** Balról jobbra haladó fizikai 3D felújítási tervrajz-fa + **4 rejtett kocsma-ökoszisztéma berendezés** (a Parafatablán sejtelmes leírással, spoiler nélkül):
   - **`Padlódeszkák megjavítása I–III`** (`14 / 28 / 42 H`) → elágazik:
-    - **`Csillárok felszerelése I–II`** (`20 / 42 H`)
+    - **`Mosdó és Kézmosó dézsa`** (`22 H`, rejtett: ha a 4–5. napig nincs meg, elárasztanak a *Büdös alkeszek*; megépítve visszaszorulnak és feleződik a bűzük!)
+    - **`Csillárok felszerelése I–II`** (`20 / 42 H`) → **`Aranykeretes Tükör`** (`30 H`, rejtett: becsalogatja a *Hiú Dandy* vendégeket!)
     - **`Asztalok és padok I–III`** (`16 / 32 / 48 H`)
-    - **`Söntéspult megerősítése I–II`** (`18 / 40 H` — max **Türelem** `10 → 15 → 20`)
-  - Találkozási pont: **`Kandalló megépítése`** (`40 H`) → elágazik: **`VIP Különterem`** (`50 H`) és **`Pincehelyiség`** (`45 H`).
+    - **`Söntéspult megerősítése I–II`** (`18 / 40 H` — max **Türelem** `10 → 15 → 20`) → **`Házirend tábla és Dorong`** (`24 H`, rejtett: ha a 3–4. napig nincs meg, elszaporodnak az *Agresszív iszákosok*; megépítve visszaszorulnak és `-20%` tűréshatárral jönnek!)
+  - Találkozási pont: **`Kandalló megépítése`** (`40 H`) → elágazik: **`VIP Különterem`** (`50 H`), **`Bársonyos Székek`** (`34 H`, rejtett: becsalogatja a *Főúri Báró* vendégeket!) és **`Pincehelyiség`** (`45 H`).
 
 ### B) „Hogyan vezessünk jó kocsmát?” kézikönyv (`[E]` az íróasztalon)
 Illusztrált, kétoldalas bőrkötésű könyv a Kocsmáros és a házirend fejlesztéseihez:

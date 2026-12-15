@@ -41,11 +41,15 @@ const DEFAULT_SAVE = {
 
     // 2. FÜL: Kocsma Felújítása (0 = lepukkant kezdőállapot!)
     padloDeszkak: 0,
+    mosdo: 0,
     csillarok: 0,
+    tukor: 0,
     asztalok: 0,
     sontespult: 0,
+    hazirend: 0,
     kandallo: 0,
     unlockVip: 0,
+    barsonySzek: 0,
     unlockCellar: 0,
 
     // 3. FÜL: Kocsmáros és Házirend
@@ -348,11 +352,15 @@ export class MetaStorage {
     // Fizikai kocsma-felújítások lenullázása (vissza a lepukkant kezdőállapotba!)
     const tavernResetIds = [
       'padloDeszkak',
+      'mosdo',
       'csillarok',
+      'tukor',
       'asztalok',
       'sontespult',
+      'hazirend',
       'kandallo',
       'unlockVip',
+      'barsonySzek',
       'unlockCellar',
     ];
     for (const id of tavernResetIds) {
@@ -369,6 +377,10 @@ export class MetaStorage {
     const tableRank = s.asztalok || 0;
     const barRank = s.sontespult || 0;
     const hasFireplace = (s.kandallo || 0) > 0;
+    const hasRestroom = (s.mosdo || 0) > 0;
+    const hasHouseRules = (s.hazirend || 0) > 0;
+    const hasMirror = (s.tukor || 0) > 0;
+    const hasVelvetChairs = (s.barsonySzek || 0) > 0;
 
     const speedRank = s.furgeLeptek || 0;
     const auraRank = s.hazigazdaAura || 0;
@@ -391,7 +403,17 @@ export class MetaStorage {
 
     const globalRangeMult = 1 + chandRank * 0.15; // Csillárok I–II: +15% / +30% hatótáv minden toronynak!
     const renovationCount =
-      floorRank + chandRank + tableRank + barRank + (hasFireplace ? 1 : 0) + (s.unlockVip ? 1 : 0) + (s.unlockCellar ? 1 : 0);
+      floorRank +
+      chandRank +
+      tableRank +
+      barRank +
+      (hasFireplace ? 1 : 0) +
+      (hasRestroom ? 1 : 0) +
+      (hasHouseRules ? 1 : 0) +
+      (hasMirror ? 1 : 0) +
+      (hasVelvetChairs ? 1 : 0) +
+      (s.unlockVip ? 1 : 0) +
+      (s.unlockCellar ? 1 : 0);
 
     // VIP Szerencseautomata halmozódó buffok (Bronz / Ezüst — jelenlegi kocsma) + Örökös Arany Jackpotok!
     const sb = this.data.slotBuffs || {};
@@ -416,12 +438,16 @@ export class MetaStorage {
     const maxPatienceVal = 10 + barRank * 5 + jpPatience * 2;
 
     return {
-      // Kocsma felújítások (2. fül)
+      // Kocsma felújítások (2. fül) + 4 rejtett berendezés
       floorRank,
       chandRank,
       tableRank,
       barRank,
       hasFireplace,
+      hasRestroom,
+      hasHouseRules,
+      hasMirror,
+      hasVelvetChairs,
       fireplaceSlowMult: hasFireplace ? 0.85 : 1.0, // Kandalló: 15% lassítás minden benti vendégre!
       maxTavernHp: maxPatienceVal, // Söntéspult: 10 → 15 → 20 (+ Örökös Higgadtság +2/stack) Türelem!
       maxPatience: maxPatienceVal,

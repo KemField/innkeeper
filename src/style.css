@@ -1674,6 +1674,23 @@ body {
   color: #4d2e14;
 }
 
+.book-trigger-note {
+  font-size: 11px;
+  line-height: 1.35;
+  padding: 5px 9px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  background: rgba(130, 96, 56, 0.16);
+  border-left: 3px solid #9e6b2b;
+  color: #4d2e14;
+}
+
+.book-trigger-note.is-known {
+  background: rgba(217, 164, 61, 0.22);
+  border-left-color: #c98614;
+  color: #361d09;
+}
+
 /* Üres jobb oldal (páratlan vendégszám vagy hullám összefoglaló) */
 .book-empty-page {
   flex: 1;

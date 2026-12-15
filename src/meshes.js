@@ -1822,6 +1822,11 @@ export function buildTavernEnvironment(scene) {
     dustyPropsGroup: null,
     chandelierGroups: [],
     tableGroups: [],
+    restroomGroup: null,
+    houseRulesGroup: null,
+    mirrorGroup: null,
+    velvetChairsGroup: null,
+    mirrorPos: { x: -3.2, z: -8.55 },
     cellarDoors: [],
     vipDoors: [],
     cellarVeil: null,
@@ -2040,6 +2045,184 @@ export function buildTavernEnvironment(scene) {
   tblT3.add(createBarrelProp(-1.4, 8.0, 0.85));
   scene.add(tblT3);
   env.tableGroups = [tblT1, tblT2, tblT3];
+
+  // --- REJTETT KOCSMA-ÖKOSZISZTÉMA 4 ÚJ 3D BERENDEZÉS (Parafatabla 2. fül) ---
+  // 1) MOSDÓ ÉS KÉZMOSÓ DÉZSA (északi fal jobb oldalán: x=5.4, z=-7.85)
+  const restroomGroup = new THREE.Group();
+  const wcCabin = new THREE.Group();
+  wcCabin.position.set(5.4, 0, -7.85);
+  const wcWoodMat = lowMat(0x7a4a24);
+  const wcDarkMat = lowMat(0x4a2912);
+  const wcBody = new THREE.Mesh(getBoxGeo(1.75, 2.55, 1.35), wcWoodMat);
+  wcBody.position.y = 1.28;
+  wcCabin.add(wcBody);
+  const wcRoof = new THREE.Mesh(getBoxGeo(1.95, 0.22, 1.55), wcDarkMat);
+  wcRoof.position.y = 2.62;
+  wcCabin.add(wcRoof);
+  const wcDoor = new THREE.Mesh(getBoxGeo(1.12, 2.15, 0.1), lowMat(0x945b2d));
+  wcDoor.position.set(0, 1.1, 0.68);
+  wcCabin.add(wcDoor);
+  const wcMoon = new THREE.Mesh(
+    getCylGeo(0.16, 0.16, 0.04, 10),
+    lowMat(0xffe07d, { emissive: 0x6b4b0c, emissiveIntensity: 0.45 })
+  );
+  wcMoon.rotation.x = Math.PI / 2;
+  wcMoon.position.set(0, 1.78, 0.74);
+  wcCabin.add(wcMoon);
+  const wcKnob = new THREE.Mesh(getSphereGeo(0.06, 6, 5), lowMat(0xe5b842));
+  wcKnob.position.set(0.38, 1.05, 0.76);
+  wcCabin.add(wcKnob);
+  // Kézmosó dézsa vízzel, rézcsappal és lenvászon törölközővel mellette
+  const basinTub = new THREE.Mesh(getCylGeo(0.46, 0.38, 0.74, 10), lowMat(0x8a562a));
+  basinTub.position.set(1.38, 0.37, 0.12);
+  wcCabin.add(basinTub);
+  const basinHoop = new THREE.Mesh(getCylGeo(0.45, 0.43, 0.08, 10), lowMat(0x4b525e));
+  basinHoop.position.set(1.38, 0.56, 0.12);
+  wcCabin.add(basinHoop);
+  const basinWater = new THREE.Mesh(
+    getCylGeo(0.39, 0.39, 0.05, 10),
+    lowMat(0x52c4eb, { emissive: 0x15526b, emissiveIntensity: 0.4 })
+  );
+  basinWater.position.set(1.38, 0.73, 0.12);
+  wcCabin.add(basinWater);
+  const faucet = new THREE.Mesh(getBoxGeo(0.08, 0.24, 0.26), lowMat(0xd9a43d));
+  faucet.position.set(1.38, 0.96, -0.22);
+  wcCabin.add(faucet);
+  const towel = new THREE.Mesh(getBoxGeo(0.34, 0.52, 0.06), lowMat(0xf4ecd8));
+  towel.position.set(1.86, 1.12, -0.35);
+  wcCabin.add(towel);
+  restroomGroup.add(wcCabin);
+  restroomGroup.visible = false;
+  scene.add(restroomGroup);
+  env.restroomGroup = restroomGroup;
+
+  // 2) ARANYKERETES FALITÜKÖR (északi falon a kandallótól balra: x=-3.2, y=2.0, z=-8.55)
+  const mirrorGroup = new THREE.Group();
+  mirrorGroup.position.set(-3.2, 2.02, -8.56);
+  const goldFrameMat = lowMat(0xebb834, { emissive: 0x5c3c06, emissiveIntensity: 0.28 });
+  const mOuter = new THREE.Mesh(getBoxGeo(1.76, 2.26, 0.16), goldFrameMat);
+  mirrorGroup.add(mOuter);
+  const mCrown = new THREE.Mesh(getCylGeo(0.82, 0.88, 0.18, 10), goldFrameMat);
+  mCrown.rotation.x = Math.PI / 2;
+  mCrown.scale.set(1, 1, 0.55);
+  mCrown.position.y = 1.12;
+  mirrorGroup.add(mCrown);
+  const mGlass = new THREE.Mesh(
+    getBoxGeo(1.38, 1.88, 0.08),
+    new THREE.MeshPhongMaterial({
+      color: 0xc8ebff,
+      emissive: 0x2a526e,
+      emissiveIntensity: 0.35,
+      specular: 0xffffff,
+      shininess: 95,
+    })
+  );
+  mGlass.position.z = 0.08;
+  mirrorGroup.add(mGlass);
+  const mShine = new THREE.Mesh(
+    getBoxGeo(0.18, 1.55, 0.04),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42 })
+  );
+  mShine.position.set(-0.28, 0.05, 0.13);
+  mShine.rotation.z = -0.28;
+  mirrorGroup.add(mShine);
+  // Két kis falikar gyertyával + faragott konzolasztalka a tükör alatt
+  for (const sx of [-1.14, 1.14]) {
+    const sconce = new THREE.Mesh(getBoxGeo(0.14, 0.28, 0.26), goldFrameMat);
+    sconce.position.set(sx, 0.05, 0.14);
+    mirrorGroup.add(sconce);
+    const candle = new THREE.Mesh(getCylGeo(0.05, 0.06, 0.24, 6), lowMat(0xfff4d6));
+    candle.position.set(sx, 0.28, 0.22);
+    mirrorGroup.add(candle);
+    const flame = new THREE.Mesh(
+      getSphereGeo(0.07, 6, 5),
+      new THREE.MeshBasicMaterial({ color: 0xffd75e })
+    );
+    flame.position.set(sx, 0.45, 0.22);
+    mirrorGroup.add(flame);
+  }
+  const mShelf = new THREE.Mesh(getBoxGeo(1.92, 0.16, 0.46), lowMat(0x63391a));
+  mShelf.position.set(0, -1.25, 0.2);
+  mirrorGroup.add(mShelf);
+  mirrorGroup.visible = false;
+  scene.add(mirrorGroup);
+  env.mirrorGroup = mirrorGroup;
+
+  // 3) HÁZIREND TÁBLA ÉS VASPÁNTOS TÖLGYFA DORONG (Söntéspult mellett: x=7.15, z=7.15)
+  const houseRulesGroup = new THREE.Group();
+  houseRulesGroup.position.set(7.15, 0, 7.15);
+  houseRulesGroup.rotation.y = -0.35;
+  const standPostL = new THREE.Mesh(getBoxGeo(0.14, 2.05, 0.14), lowMat(0x4a2a12));
+  standPostL.position.set(-0.62, 1.02, 0);
+  const standPostR = new THREE.Mesh(getBoxGeo(0.14, 2.05, 0.14), lowMat(0x4a2a12));
+  standPostR.position.set(0.62, 1.02, 0);
+  const boardFrame = new THREE.Mesh(getBoxGeo(1.48, 1.18, 0.14), lowMat(0x6b3e1b));
+  boardFrame.position.set(0, 1.5, 0);
+  const parchment = new THREE.Mesh(getBoxGeo(1.22, 0.92, 0.06), lowMat(0xf2e2be));
+  parchment.position.set(0, 1.5, 0.07);
+  const waxSeal = new THREE.Mesh(getCylGeo(0.11, 0.11, 0.05, 8), lowMat(0xb82222));
+  waxSeal.rotation.x = Math.PI / 2;
+  waxSeal.position.set(0.36, 1.22, 0.11);
+  // Vaspántos kidobó-dorong nekitámasztva a táblának
+  const clubGroup = new THREE.Group();
+  clubGroup.position.set(0.95, 0.65, 0.18);
+  clubGroup.rotation.z = 0.24;
+  const clubBody = new THREE.Mesh(getCylGeo(0.14, 0.07, 1.38, 8), lowMat(0x7c4820));
+  const clubBand1 = new THREE.Mesh(getCylGeo(0.15, 0.13, 0.12, 8), lowMat(0x454b56));
+  clubBand1.position.y = 0.34;
+  const clubBand2 = new THREE.Mesh(getCylGeo(0.13, 0.11, 0.1, 8), lowMat(0x454b56));
+  clubBand2.position.y = 0.06;
+  clubGroup.add(clubBody, clubBand1, clubBand2);
+  houseRulesGroup.add(standPostL, standPostR, boardFrame, parchment, waxSeal, clubGroup);
+  houseRulesGroup.visible = false;
+  scene.add(houseRulesGroup);
+  env.houseRulesGroup = houseRulesGroup;
+
+  // 4) BÁRSONYOSSZÉKEK (karmazsinvörös aranygombos díszszékek és futószőnyeg a főteremben!)
+  const velvetChairsGroup = new THREE.Group();
+  const velvetMat = lowMat(0x9e192a);
+  const velvetGoldMat = lowMat(0xe5b842);
+  const chairWoodMat = lowMat(0x522e14);
+  const makeVelvetChair = (cx, cz, rotY) => {
+    const ch = new THREE.Group();
+    ch.position.set(cx, 0, cz);
+    ch.rotation.y = rotY;
+    for (const [lx, lz] of [[-0.26, -0.24], [0.26, -0.24], [-0.26, 0.24], [0.26, 0.24]]) {
+      const leg = new THREE.Mesh(getBoxGeo(0.08, 0.56, 0.08), chairWoodMat);
+      leg.position.set(lx, 0.28, lz);
+      ch.add(leg);
+    }
+    const seat = new THREE.Mesh(getBoxGeo(0.64, 0.14, 0.58), velvetMat);
+    seat.position.y = 0.58;
+    const backFrame = new THREE.Mesh(getBoxGeo(0.64, 0.88, 0.1), chairWoodMat);
+    backFrame.position.set(0, 1.04, -0.25);
+    const backPad = new THREE.Mesh(getBoxGeo(0.5, 0.72, 0.08), velvetMat);
+    backPad.position.set(0, 1.04, -0.21);
+    const finialL = new THREE.Mesh(getSphereGeo(0.065, 6, 5), velvetGoldMat);
+    finialL.position.set(-0.28, 1.52, -0.25);
+    const finialR = new THREE.Mesh(getSphereGeo(0.065, 6, 5), velvetGoldMat);
+    finialR.position.set(0.28, 1.52, -0.25);
+    const goldStud = new THREE.Mesh(getSphereGeo(0.06, 6, 5), velvetGoldMat);
+    goldStud.position.set(0, 1.15, -0.15);
+    ch.add(seat, backFrame, backPad, finialL, finialR, goldStud);
+    return ch;
+  };
+  // Díszes bársonyszékek a főtermi asztalok és a központi pihenősarok köré
+  velvetChairsGroup.add(makeVelvetChair(0.9, 0.35, Math.PI / 2));
+  velvetChairsGroup.add(makeVelvetChair(3.3, 0.35, -Math.PI / 2));
+  velvetChairsGroup.add(makeVelvetChair(2.1, -0.85, 0));
+  velvetChairsGroup.add(makeVelvetChair(-8.1, 7.1, -Math.PI / 2));
+  velvetChairsGroup.add(makeVelvetChair(8.2, -6.9, Math.PI / 2));
+  velvetChairsGroup.add(makeVelvetChair(8.0, 4.4, Math.PI / 2));
+  // Karmazsinvörös arany-szegélyes díszszőnyeg a kandalló előtt
+  const royalRug = new THREE.Mesh(getBoxGeo(4.4, 0.045, 2.2), velvetMat);
+  royalRug.position.set(0, 0.025, -6.3);
+  const royalTrim = new THREE.Mesh(getBoxGeo(4.65, 0.032, 2.42), velvetGoldMat);
+  royalTrim.position.set(0, 0.018, -6.3);
+  velvetChairsGroup.add(royalRug, royalTrim);
+  velvetChairsGroup.visible = false;
+  scene.add(velvetChairsGroup);
+  env.velvetChairsGroup = velvetChairsGroup;
 
   // --- 2. PINCEHELYISÉG (kőalapzat + kőpadló + fa csapóajtó + boroshordó piramis) ---
   const cellarPlinth = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.9, 17.2), plinthMat);
@@ -3855,6 +4038,12 @@ export function createGuestMesh(guestType) {
   } else if (guestType === 'budos') {
     torsoColor = 0x586346;
     pantsColor = 0x3b3d2f;
+  } else if (guestType === 'dandy') {
+    torsoColor = 0x7c2ea8;
+    pantsColor = 0xebe0cc;
+  } else if (guestType === 'baro') {
+    torsoColor = 0x6e1424;
+    pantsColor = 0x241d29;
   } else if (guestType === 'boss') {
     torsoColor = 0x7c2020;
     pantsColor = 0x38281c;
@@ -4047,6 +4236,59 @@ export function createGuestMesh(guestType) {
     bottle.position.set(0, -0.26, 0.18);
     bottle.rotation.x = 0.45;
     rightArm.add(bottle);
+  } else if (guestType === 'dandy') {
+    // Hiú Dandy: fehér rizsporos paróka + tollas kalap + csipkés nyakkendő + arany kézitükör!
+    const wig = new THREE.Mesh(getBoxGeo(0.56, 0.28, 0.48), lowMat(0xf5f0e4));
+    wig.position.set(0, 0.06, -0.06);
+    head.add(wig);
+    const hatGroup = new THREE.Group();
+    const brim = new THREE.Mesh(getCylGeo(0.46, 0.46, 0.06, 9), lowMat(0x4e1b70));
+    brim.position.y = 0.24;
+    const crown = new THREE.Mesh(getCylGeo(0.24, 0.28, 0.24, 8), lowMat(0x6a2496));
+    crown.position.y = 0.36;
+    const plume = new THREE.Mesh(getConeGeo(0.11, 0.56, 6), lowMat(0x52e3e8, { emissive: 0x145e66, emissiveIntensity: 0.3 }));
+    plume.position.set(0.24, 0.48, -0.06);
+    plume.rotation.z = -0.62;
+    hatGroup.add(brim, crown, plume);
+    hatMesh = hatGroup;
+    const cravat = new THREE.Mesh(getBoxGeo(0.24, 0.34, 0.12), lowMat(0xfff7eb));
+    cravat.position.set(0, 1.02, 0.22);
+    bodyPivot.add(cravat);
+    const handMirror = new THREE.Group();
+    const hmFrame = new THREE.Mesh(getCylGeo(0.14, 0.14, 0.04, 8), lowMat(0xf0c240));
+    hmFrame.rotation.x = Math.PI / 2;
+    const hmGlass = new THREE.Mesh(getCylGeo(0.1, 0.1, 0.05, 8), lowMat(0xd6f4ff, { emissive: 0x3b7899, emissiveIntensity: 0.4 }));
+    hmGlass.rotation.x = Math.PI / 2;
+    const hmHandle = new THREE.Mesh(getCylGeo(0.028, 0.028, 0.18, 6), lowMat(0xf0c240));
+    hmHandle.position.y = -0.18;
+    handMirror.add(hmFrame, hmGlass, hmHandle);
+    handMirror.position.set(0, -0.22, 0.22);
+    rightArm.add(handMirror);
+  } else if (guestType === 'baro') {
+    // Főúri Báró: fehér hermelin szőrmegallér, aranylánc, aranygombos sétapálca, nemesi süveg + monokli!
+    const furCollar = new THREE.Mesh(getBoxGeo(0.76, 0.22, 0.54), lowMat(0xf2ece0));
+    furCollar.position.set(0, 1.2, 0);
+    bodyPivot.add(furCollar);
+    const goldChain = new THREE.Mesh(getTorusGeo(0.22, 0.04, 6, 12), lowMat(0xffcf3d, { emissive: 0x6b4504, emissiveIntensity: 0.3 }));
+    goldChain.position.set(0, 1.05, 0.22);
+    bodyPivot.add(goldChain);
+    const hatGroup = new THREE.Group();
+    const hatBase = new THREE.Mesh(getCylGeo(0.32, 0.34, 0.32, 8), lowMat(0x5c111e));
+    hatBase.position.y = 0.32;
+    const hatTrim = new THREE.Mesh(getCylGeo(0.35, 0.35, 0.09, 8), lowMat(0xf2ece0));
+    hatTrim.position.y = 0.2;
+    const hatGem = new THREE.Mesh(getSphereGeo(0.09, 6, 4), lowMat(0xffd24c, { emissive: 0x8f5b08, emissiveIntensity: 0.4 }));
+    hatGem.position.set(0, 0.32, 0.32);
+    hatGroup.add(hatBase, hatTrim, hatGem);
+    hatMesh = hatGroup;
+    const monocle = new THREE.Mesh(getTorusGeo(0.08, 0.018, 5, 10), lowMat(0xffd24c));
+    monocle.position.set(0.11, 0.03, 0.25);
+    head.add(monocle);
+    const cane = new THREE.Mesh(getCylGeo(0.032, 0.025, 1.05, 6), lowMat(0x2e1a10));
+    cane.position.set(0, -0.45, 0.16);
+    const caneHead = new THREE.Mesh(getSphereGeo(0.08, 7, 6), lowMat(0xffcf3d));
+    caneHead.position.set(0, 0.08, 0.16);
+    rightArm.add(cane, caneHead);
   } else if (guestType === 'boss') {
     const crown = new THREE.Mesh(getCylGeo(0.3, 0.24, 0.26, 6), lowMat(0xffc933));
     crown.position.y = 0.28;

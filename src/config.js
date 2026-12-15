@@ -198,6 +198,30 @@ export const SCARED_FLEE_QUIPS = [
   'Húzzunk innen gyorsan!',
 ];
 
+// Rejtett kocsma-ökoszisztéma beszólások (ebből jön rá a játékos a háttér-összefüggésekre!)
+export const NO_RESTROOM_QUIPS = [
+  'Heh, itt még mosdó sincs — pont nekem való!',
+  'Koszos csehó, itt nem szólnak rám!',
+  'Mosdó nélkül ez a legjobb búvóhely!',
+];
+
+export const NO_RULES_QUIPS = [
+  'Itt nincs házirend, azt csinálok amit akarok!',
+  'Se dorong, se rend? Ide az italt!',
+  'Ki állít meg itt engem?!',
+];
+
+export const DANDY_MIRROR_QUIPS = [
+  'Ó, micsoda tükör! Megigazítom a fürtjeimet!',
+  'Fenséges aranykeret… igazán jóképű vagyok!',
+  'Csak egy pillanat a tükör előtt!',
+];
+
+export const BARON_BEER_QUIPS = [
+  'Lőre! Ez nem bárónak való!',
+  'Közönséges sör? Nevetséges!',
+];
+
 export const DRINK_TYPES = {
   sor: {
     id: 'sor',
@@ -442,6 +466,8 @@ export const GUEST_TYPES = {
     goldReward: 38,
     tavernDamage: 2,
     tauntsTurrets: true,
+    counterSkill: 'hazirend',
+    triggerHintKnown: 'A hiányzó Házirend miatt merészkednek be többen — a Házirend & dorong visszaszorítja őket!',
     scale: 1.16,
     callouts: ['ENGEM SZOLGÁLJ KI ELŐSZÖR!', 'IDE A KORSÓT!', 'HOZZÁM BESZÉLSZ?!', 'NEHOGY MÁST NÉZZ!'],
     mysteryDescription: 'Hangoskodó, izmos kötekedő, aki minden italtorony figyelmét KÖTELEZŐEN magára vonja! Amíg hatótávban van, minden ágyú csak őt lövi. A Rendelésfelvevő pult felfedi a gyengéjét!',
@@ -462,10 +488,57 @@ export const GUEST_TYPES = {
     tavernDamage: 1,
     scaresAheadRadius: 5.2,
     hasteBoost: 1.55,
+    counterSkill: 'mosdo',
+    triggerHintKnown: 'A hiányzó Mosdó miatt lepik el a kocsmát — a Mosdó megépítése visszaszorítja őket!',
     scale: 0.98,
     callouts: ['Adj má’ egy kortyot!', 'Hehe, ne fussatok!', 'Hová szaladsz, koma?!', 'Büff…!'],
     mysteryDescription: 'Elviselhetetlen bűzfelhőt áraszt maga körül! Minden előtte haladó vendég pánikba esve menekül előle és +55%-kal felgyorsul. Derítsd ki pulttal, melyik ital csendesíti le!',
     description: 'Elviselhetetlen bűzfelhőt áraszt maga körül! Minden előtte haladó vendég pánikba esve menekül előle és +55%-kal felgyorsul. Egy illatos, gyümölcsös Koktél azonnal elnyomja a szagát és lecsendesíti!',
+  },
+  dandy: {
+    id: 'dandy',
+    category: 'nemesek',
+    name: 'Hiú Dandy',
+    subtitle: 'Kényes piperkőc (Pletykás)',
+    weakness: 'koktel',
+    tolerance: 13,
+    toleranceLabel: 'Közepes',
+    speedLabel: 'Fürge',
+    intoxicationMax: 115,
+    speed: 2.15,
+    goldReward: 52,
+    hirnevBonus: 2,
+    tavernDamage: 1,
+    hirnevLeakPenalty: 4,
+    admiresMirror: true,
+    triggerSkill: 'tukor',
+    triggerHintKnown: 'Az Aranykeretes Tükör vonzotta be a kocsmába!',
+    scale: 0.99,
+    callouts: ['Mily előkelő hely!', 'Hová tűnt a stílus?', 'Jaj, a hajam!', 'Kifinomult ízt kérek!'],
+    mysteryDescription: 'Pávaként lépdelő, kényes piperkőc. Megáll egy pillanatra megcsodálni magát, de ha józanul a pulthoz ér, rossz hírét kelti a kocsmának (-4 Hírnév)! Kiszolgálva bőkezűen fizet (+2 Hírnév).',
+    description: 'Pávaként lépdelő piperkőc, akit az Aranykeretes Tükör csalt be! A tükörnél megáll igazgatni a frizuráját, de ha józanul eléri a pultot, -4 Hírnevet ront pletykával. Koktéllal azonnal elkápráztatható (+2 Hírnév)!',
+  },
+  baro: {
+    id: 'baro',
+    category: 'uriemberek',
+    name: 'Főúri Báró',
+    subtitle: 'Bársonyszék-kedvelő főnemes',
+    weakness: 'rum',
+    tolerance: 26,
+    toleranceLabel: 'Nagyon magas',
+    speedLabel: 'Lomha',
+    intoxicationMax: 185,
+    speed: 1.32,
+    goldReward: 68,
+    hirnevBonus: 4,
+    tavernDamage: 3,
+    beerResistMult: 0.5,
+    triggerSkill: 'barsonySzek',
+    triggerHintKnown: 'A Bársonyos Székek híre csalta be a kocsmába!',
+    scale: 1.14,
+    callouts: ['Micsoda kényelem!', 'Királyi kiszolgálást!', 'Ez a bársony… fenséges!', 'Csapos, a legjobbat!'],
+    mysteryDescription: 'Tekintélyes főnemes szőrmegalléros köpenyben. A sima sörre csak legyint (feleannyi hatás), és ha józanul a pulthoz ér, lesújtó kritikát ad (-3 Türelem) — de kiszolgálva fejedelmi jutalmat ad (+4 Hírnév)!',
+    description: 'A Bársonyos Székek hírére érkezett főnemes! A közönséges sört megveti (50% ellenállás), és -3 Türelmet visz le józanul, viszont érlelt Rummal hamar megpuhul, és 68 Aranyat + 4 Hírnevet hagy hátra!',
   },
   boss: {
     id: 'boss',
@@ -897,7 +970,7 @@ export const SKILL_TREE_NODES = [
     name: 'Padlódeszkák megjavítása I–III',
     shortName: 'Padlódeszkák I–III',
     icon: 'floorPlanks',
-    pos: { x: 14, y: 50 },
+    pos: { x: 10, y: 50 },
     maxRank: 3,
     baseCost: 14,
     costStep: 14,
@@ -910,12 +983,28 @@ export const SKILL_TREE_NODES = [
     },
   },
   {
+    id: 'mosdo',
+    branch: 'tavern',
+    name: 'Mosdó és Kézmosó dézsa',
+    shortName: 'Mosdó & Dézsa',
+    icon: 'restroom',
+    pos: { x: 10, y: 84 },
+    maxRank: 1,
+    baseCost: 22,
+    costStep: 0,
+    requires: ['padloDeszkak'],
+    effectText: (r) =>
+      r > 0
+        ? 'Tiszta fa mosdófülke és friss vizes dézsa a fal mellett — makulátlan levegő a főteremben.'
+        : 'Csukható fa mosdófülkét és friss vizes kézmosó dézsát épít a sarokba. Állítólag a rendezett, tiszta kocsmákat bizonyos alakok messziről elkerülik…',
+  },
+  {
     id: 'csillarok',
     branch: 'tavern',
     name: 'Csillárok felszerelése I–II',
     shortName: 'Csillárok I–II',
     icon: 'chandelier',
-    pos: { x: 38, y: 20 },
+    pos: { x: 32, y: 18 },
     maxRank: 2,
     baseCost: 20,
     costStep: 22,
@@ -926,12 +1015,28 @@ export const SKILL_TREE_NODES = [
         : `Kovácsoltvas gyertyás csillárokat akaszt a mennyezeti gerendákra: +${(r + 1) * 15}% hatótáv minden italtoronynak!`,
   },
   {
+    id: 'tukor',
+    branch: 'tavern',
+    name: 'Aranykeretes Tükör',
+    shortName: 'Arany Tükör',
+    icon: 'goldMirror',
+    pos: { x: 58, y: 16 },
+    maxRank: 1,
+    baseCost: 30,
+    costStep: 0,
+    requires: ['csillarok'],
+    effectText: (r) =>
+      r > 0
+        ? 'Fényesre polírozott, aranykeretes falitükör ragyog a főteremben. Meglepően sokan megállnak előtte…'
+        : 'Csillogó, aranyozott falitükröt akaszt a főterem falára gyertyatartókkal. Szebben veri vissza a csillárok fényét — vajon kiknek akad meg rajta a szeme?',
+  },
+  {
     id: 'asztalok',
     branch: 'tavern',
     name: 'Asztalok és padok I–III',
     shortName: 'Asztalok és padok I–III',
     icon: 'tavernTable',
-    pos: { x: 38, y: 50 },
+    pos: { x: 32, y: 50 },
     maxRank: 3,
     baseCost: 16,
     costStep: 16,
@@ -947,7 +1052,7 @@ export const SKILL_TREE_NODES = [
     name: 'Söntéspult megerősítése I–II',
     shortName: 'Söntéspult I–II',
     icon: 'barCounter',
-    pos: { x: 38, y: 80 },
+    pos: { x: 32, y: 82 },
     maxRank: 2,
     baseCost: 18,
     costStep: 22,
@@ -960,12 +1065,28 @@ export const SKILL_TREE_NODES = [
     },
   },
   {
+    id: 'hazirend',
+    branch: 'tavern',
+    name: 'Házirend tábla és Dorong',
+    shortName: 'Házirend & Dorong',
+    icon: 'houseRules',
+    pos: { x: 58, y: 84 },
+    maxRank: 1,
+    baseCost: 24,
+    costStep: 0,
+    requires: ['sontespult'],
+    effectText: (r) =>
+      r > 0
+        ? 'Vasalt Házirend-tábla és vaspántos tölgyfa dorong őrködik a pult mellett — érezhetően nagyobb a fegyelem.'
+        : 'Keretezett kocsmai házirendet és egy tekintélyt parancsoló tölgyfa dorongot tesz a Söntéspult mellé. Állítólag csodát tesz a forrófejűek modorával…',
+  },
+  {
     id: 'kandallo',
     branch: 'tavern',
     name: 'Kandalló megépítése',
     shortName: 'Kandalló',
     icon: 'fireplace',
-    pos: { x: 61, y: 50 },
+    pos: { x: 58, y: 50 },
     maxRank: 1,
     baseCost: 40,
     costStep: 0,
@@ -982,7 +1103,7 @@ export const SKILL_TREE_NODES = [
     name: 'VIP Különterem',
     shortName: 'VIP Különterem',
     icon: 'vipDoor',
-    pos: { x: 85, y: 28 },
+    pos: { x: 85, y: 18 },
     maxRank: 1,
     baseCost: 50,
     costStep: 0,
@@ -993,12 +1114,28 @@ export const SKILL_TREE_NODES = [
         : 'Eltávolítja a deszkákat és a lakatot: megnyitja a keleti VIP Különtermet (+6 építőhely, hosszabb út).',
   },
   {
+    id: 'barsonySzek',
+    branch: 'tavern',
+    name: 'Bársonyos Székek',
+    shortName: 'Bársony Székek',
+    icon: 'velvetChair',
+    pos: { x: 85, y: 50 },
+    maxRank: 1,
+    baseCost: 34,
+    costStep: 0,
+    requires: ['kandallo'],
+    effectText: (r) =>
+      r > 0
+        ? 'Karmazsinvörös, aranygombos bársonyszékek díszítik a termet — előkelő híre kelt a kocsmának a városban!'
+        : 'Karmazsinvörös bársonnyal kárpitozott, aranygombos díszszékeket helyez az asztalok köré. Igazi főúri kényelem — a hír gyorsan elterjed a városban…',
+  },
+  {
     id: 'unlockCellar',
     branch: 'tavern',
     name: 'Pincehelyiség',
     shortName: 'Pincehelyiség',
     icon: 'cellarDoor',
-    pos: { x: 85, y: 72 },
+    pos: { x: 85, y: 82 },
     maxRank: 1,
     baseCost: 45,
     costStep: 0,
@@ -1215,9 +1352,18 @@ export function buildPathWaypoints(unlockedCellar, unlockedVip) {
 }
 
 // Folyamatos esti műszak generátor (18:00 – 04:00, ~110 mp 1x sebességen)
-// Mérsékelt esti bemelegítés (18:00–21:00) -> Csúcsforgalom (21:00–02:00) -> Záróra előtti utolsó vendégek (02:00–04:00)
-// Minden 5. napon (5., 10., 15. NAP) éjfél körül (00:00) érkezik a Kocsmatöltelék Bajnok!
-export function generateDayShift(dayNum, tableRank = 0) {
+// Rejtett kocsma-ökoszisztéma:
+// - Mosdó hiánya (4–5+ nap): Büdös alkeszek elszaporodnak; Mosdó megépítése visszaszorítja őket!
+// - Házirend hiánya (3–4+ nap): Agresszív iszákosok elszaporodnak; Házirend visszaszorítja őket!
+// - Aranykeretes Tükör: Hiú Dandyk érkeznek!
+// - Bársonyos Székek: Főúri Bárók érkeznek!
+export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
+  const {
+    hasRestroom = false,
+    hasHouseRules = false,
+    hasMirror = false,
+    hasVelvetChairs = false,
+  } = tavernOpts || {};
   const durationSeconds = SHIFT_CONFIG.durationSeconds;
   const isBossDay = dayNum % 5 === 0;
   const scaleTol = dayNum === 1 ? 0.68 : dayNum === 2 ? 0.85 : 1 + (dayNum - 3) * 0.12;
@@ -1238,42 +1384,53 @@ export function generateDayShift(dayNum, tableRank = 0) {
   const totalGuests = Math.max(12, Math.round(baseTotal * crowdMult));
 
   // Determinisztikus álvéletlen a kiszámítható, mégis természetes ritmushoz
-  let seed = dayNum * 7919 + tableRank * 101 + 37;
+  let seed = dayNum * 7919 + tableRank * 101 + (hasMirror ? 19 : 0) + (hasVelvetChairs ? 41 : 0) + 37;
   const nextRand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
 
-  // Vendégtípus választása a nap és az esti idősáv alapján
+  // Vendégtípus választása a nap, az esti idősáv és a kocsma berendezése alapján
   const pickGuestType = (progress) => {
     const r = nextRand();
+    // Luxus berendezések által vonzott vendégek (csak ha megvannak!)
+    if (hasMirror && progress > 0.16 && progress < 0.88 && r < 0.13) return 'dandy';
+    if (hasVelvetChairs && progress > 0.24 && progress < 0.86 && r >= 0.13 && r < 0.23) return 'baro';
+
     if (dayNum === 1) {
       return r < (progress < 0.35 ? 0.68 : 0.56) ? 'holgy' : 'melos';
     }
     if (dayNum === 2) {
-      if (progress > 0.35 && progress < 0.78 && r < 0.14) return 'agressziv';
-      if (progress > 0.42 && progress < 0.82 && r >= 0.14 && r < 0.25) return 'budos';
+      if (!hasHouseRules && progress > 0.35 && progress < 0.78 && r < 0.12) return 'agressziv';
+      if (!hasRestroom && progress > 0.42 && progress < 0.82 && r >= 0.12 && r < 0.20) return 'budos';
       if (r < 0.5) return 'holgy';
       if (r < 0.8) return 'melos';
       return 'uriember';
     }
     if (dayNum === 3) {
-      if (progress > 0.25 && r < 0.12) return 'agressziv';
-      if (progress > 0.3 && r >= 0.12 && r < 0.23) return 'budos';
-      if (progress > 0.25 && r >= 0.23 && r < 0.33) return 'adobehajto';
+      const agrChance = hasHouseRules ? 0.03 : 0.17;
+      const budChance = hasRestroom ? 0.03 : 0.11;
+      if (progress > 0.22 && r < agrChance) return 'agressziv';
+      if (progress > 0.28 && r >= agrChance && r < agrChance + budChance) return 'budos';
+      if (progress > 0.25 && r >= agrChance + budChance && r < agrChance + budChance + 0.1) return 'adobehajto';
       if (r < 0.55) return 'holgy';
       if (r < 0.78) return 'melos';
       return 'uriember';
     }
-    // 4+ nap: teljes keverék, csúcsidőben Agresszív iszákos, Büdös alkesz és Adóbehajtó!
-    const specShare = progress > 0.18 && progress < 0.88 ? Math.min(0.36, 0.24 + dayNum * 0.015) : 0.12;
-    if (r < specShare) {
-      const sr = r / Math.max(0.01, specShare);
-      if (sr < 0.36) return 'agressziv';
-      if (sr < 0.70) return 'budos';
-      return 'adobehajto';
-    }
-    const r2 = (r - specShare) / Math.max(0.01, 1 - specShare);
+    // 4+ nap: elhanyagolás (hiányzó mosdó / házirend) erősen növeli a Büdös alkesz és Agresszív iszákos arányát!
+    const agrWeight = hasHouseRules ? 0.03 : (dayNum >= 5 ? 0.18 : 0.14);
+    const budWeight = hasRestroom ? 0.025 : (dayNum >= 5 ? 0.21 : 0.15);
+    const taxWeight = 0.09 + Math.min(0.06, dayNum * 0.006);
+    const mult = progress > 0.16 && progress < 0.9 ? 1.0 : 0.45;
+    const wAgr = agrWeight * mult;
+    const wBud = budWeight * mult;
+    const wTax = taxWeight * mult;
+
+    if (r < wAgr) return 'agressziv';
+    if (r < wAgr + wBud) return 'budos';
+    if (r < wAgr + wBud + wTax) return 'adobehajto';
+
+    const r2 = (r - (wAgr + wBud + wTax)) / Math.max(0.05, 1 - (wAgr + wBud + wTax));
     if (r2 < 0.36) return 'melos';
     if (r2 < 0.68) return 'holgy';
     return 'uriember';
@@ -1309,16 +1466,39 @@ export function generateDayShift(dayNum, tableRank = 0) {
   pushWindow(peakCount, durationSeconds * 0.31, durationSeconds * 0.79);
   pushWindow(lateCount, durationSeconds * 0.81, durationSeconds * 0.955);
 
-  // 2. naptól garantáljuk, hogy legalább 1 Agresszív iszákos és 1 Büdös alkesz érkezzen a csúcsidőben!
-  if (dayNum >= 2 && spawns.length >= 6) {
-    if (!spawns.some((s) => s.type === 'agressziv')) {
-      const idx = Math.min(spawns.length - 2, earlyCount + Math.floor(peakCount * 0.35));
-      spawns[idx].type = 'agressziv';
+  const ensureAtLeast = (type, minCount, offsetFrac = 0.25) => {
+    let cur = spawns.filter((s) => s.type === type).length;
+    let step = 0;
+    while (cur < minCount && step < peakCount) {
+      const idx = Math.min(
+        spawns.length - 2,
+        earlyCount + Math.floor(((offsetFrac + step * 0.21) % 0.92) * peakCount)
+      );
+      if (spawns[idx] && spawns[idx].type !== type && !spawns[idx].isBossSpawn) {
+        spawns[idx].type = type;
+        cur++;
+      }
+      step++;
     }
-    if (!spawns.some((s) => s.type === 'budos')) {
-      const idx = Math.min(spawns.length - 2, earlyCount + Math.floor(peakCount * 0.65));
-      spawns[idx].type = 'budos';
-    }
+  };
+
+  // Rejtett hiány-büntetések:
+  // - Házirend hiánya: 3. naptól több Agresszív iszákos (2. napon 1 ízelítő)
+  if (!hasHouseRules && dayNum >= 2) {
+    ensureAtLeast('agressziv', dayNum >= 4 ? 3 : dayNum >= 3 ? 2 : 1, 0.22);
+  }
+  // - Mosdó hiánya: 4–5. naptól elárasztanak a Büdös alkeszek (2–3. napon 1 ízelítő)
+  if (!hasRestroom && dayNum >= 2) {
+    ensureAtLeast('budos', dayNum >= 5 ? 4 : dayNum >= 4 ? 2 : 1, 0.52);
+  }
+  // Rejtett luxus-vonzás:
+  // - Aranykeretes Tükör -> Hiú Dandyk érkeznek!
+  if (hasMirror) {
+    ensureAtLeast('dandy', dayNum >= 4 ? 3 : 2, 0.36);
+  }
+  // - Bársonyos Székek -> Főúri Bárók érkeznek!
+  if (hasVelvetChairs) {
+    ensureAtLeast('baro', dayNum >= 5 ? 2 : 1, 0.68);
   }
 
   // Minden 5. napon (5., 10., 15. NAP) éjfél körül (00:00 = 60% = 66 mp) érkezik a Boss!

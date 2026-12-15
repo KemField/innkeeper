@@ -3,10 +3,14 @@ import * as THREE from 'three';
 import {
   ABILITIES,
   ANGRY_GUEST_INSULTS,
+  BARON_BEER_QUIPS,
   BUILD_PADS,
+  DANDY_MIRROR_QUIPS,
   DRINK_TYPES,
   EARLY_CLOSING_PENALTY,
   GUEST_TYPES,
+  NO_RESTROOM_QUIPS,
+  NO_RULES_QUIPS,
   REGULAR_PATRON_QUIPS,
   SCARED_FLEE_QUIPS,
   SHIFT_CONFIG,
@@ -256,7 +260,7 @@ export class TavernGame {
     this.shiftDuration = SHIFT_CONFIG.durationSeconds;
     this.shiftActive = false;
     this.shiftQueue = [];
-    this.shiftSpec = generateDayShift(this.currentDay, initBonuses.tableRank);
+    this.shiftSpec = generateDayShift(this.currentDay, initBonuses.tableRank, initBonuses);
     this.shiftClosingAnnounced = false;
     this.shiftAfterHours = false;
     this.slotModalOpen = false;
@@ -369,6 +373,12 @@ export class TavernGame {
     if (this.env.dustyPropsGroup) {
       this.env.dustyPropsGroup.visible = bonuses.tableRank === 0;
     }
+
+    // 4b. 4 rejtett kocsma-berendezés (Mosdó, Házirend & Dorong, Arany Tükör, Bársonyos Székek)
+    if (this.env.restroomGroup) this.env.restroomGroup.visible = !!bonuses.hasRestroom;
+    if (this.env.houseRulesGroup) this.env.houseRulesGroup.visible = !!bonuses.hasHouseRules;
+    if (this.env.mirrorGroup) this.env.mirrorGroup.visible = !!bonuses.hasMirror;
+    if (this.env.velvetChairsGroup) this.env.velvetChairsGroup.visible = !!bonuses.hasVelvetChairs;
 
     // 5. Szoba-ajtók és kordonok (Pincehelyiség & VIP Különterem)
     for (const d of this.env.cellarDoors) {
@@ -594,7 +604,7 @@ export class TavernGame {
       this.gold = savedGold + (bonuses.dailyGoldStipend || 0);
     }
 
-    this.shiftSpec = generateDayShift(this.currentDay, bonuses.tableRank);
+    this.shiftSpec = generateDayShift(this.currentDay, bonuses.tableRank, bonuses);
     this.shiftDuration = this.shiftSpec.durationSeconds;
     this.shiftTime = 0;
     this.shiftQueue = this.shiftSpec.spawns.map((s) => ({ ...s }));
@@ -1277,8 +1287,18 @@ export class TavernGame {
     mesh.rotation.y = start.angle;
     this.scene.add(mesh);
 
-    const maxTol = Math.round(spec.tolerance * spawnEntry.tolMult * 10) / 10;
+    const bonuses = this.storage.getBonuses();
+    let maxTol = Math.round(spec.tolerance * spawnEntry.tolMult * 10) / 10;
+    // Házirend & dorong tekintélye: ha mégis jön Agresszív iszákos, 20%-kal kisebb a tűréshatára!
+    if (spawnEntry.type === 'agressziv' && bonuses.hasHouseRules) {
+      maxTol = Math.max(4, Math.round(maxTol * 0.8 * 10) / 10);
+    }
     const maxIntox = Math.round(spec.intoxicationMax * spawnEntry.intoxMult);
+    let scaresRadius = spec.scaresAheadRadius || 0;
+    // Mosdó & friss levegő: ha mégis betéved egy Büdös alkesz, a tiszta kocsma csökkenti a bűzét!
+    if (spawnEntry.type === 'budos' && bonuses.hasRestroom) {
+      scaresRadius = scaresRadius * 0.48;
+    }
 
     const guest = {
       id: this.nextGuestId++,
@@ -1295,13 +1315,19 @@ export class TavernGame {
       baseSpeed: spec.speed,
       goldReward: spec.goldReward,
       hirnevBonus: spec.hirnevBonus || 0,
+      hirnevLeakPenalty: spec.hirnevLeakPenalty || 0,
       tavernDamage: spec.tavernDamage,
       goldSteal: spec.goldSteal || 0,
       isTaxCollector: !!spec.isTaxCollector,
       isBoss: !!spec.isBoss,
       tauntsTurrets: !!spec.tauntsTurrets,
-      scaresAheadRadius: spec.scaresAheadRadius || 0,
+      scaresAheadRadius: scaresRadius,
       hasteBoost: spec.hasteBoost || 1,
+      admiresMirror: !!spec.admiresMirror,
+      admiredMirrorDone: false,
+      mirrorAdmireTimer: 0,
+      beerResistMult: spec.beerResistMult || 1,
+      beerResistQuipCd: 0,
       pathDist: 0,
       mesh,
       state: 'walking', // 'walking' | 'celebrating'
@@ -1331,6 +1357,12 @@ export class TavernGame {
     this.guests.push(guest);
     if (newlyDiscovered) {
       this.cb.onFloatingText(start.x, 2.55, start.z, `Új vendég a naplóban: ${spec.name}!`, 'info');
+    } else if (spawnEntry.type === 'budos' && !bonuses.hasRestroom && Math.random() < 0.48) {
+      const q = NO_RESTROOM_QUIPS[(Math.random() * NO_RESTROOM_QUIPS.length) | 0];
+      this.cb.onFloatingText(start.x, 2.45, start.z, `„${q}”`, 'callout');
+    } else if (spawnEntry.type === 'agressziv' && !bonuses.hasHouseRules && Math.random() < 0.48) {
+      const q = NO_RULES_QUIPS[(Math.random() * NO_RULES_QUIPS.length) | 0];
+      this.cb.onFloatingText(start.x, 2.45, start.z, `„${q}”`, 'callout');
     }
   }
 
@@ -1499,7 +1531,18 @@ export class TavernGame {
     const heldMult = guest.distractedBy ? bonuses.heldDamageMult : 1;
     const isSlotCrit = bonuses.slotCritChance > 0 && Math.random() < bonuses.slotCritChance;
     const critMult = isSlotCrit ? bonuses.slotCritMult : 1;
-    const mult = (guest.scanBonus || 1) * heldMult * critMult;
+    // Főúri Báró sör-ellenállás: a sima sör csak feleannyira hat rá!
+    let drinkResist = 1;
+    if (drinkType === 'sor' && guest.beerResistMult && guest.beerResistMult < 1) {
+      drinkResist = guest.beerResistMult;
+      if (guest.beerResistQuipCd <= 0) {
+        guest.beerResistQuipCd = 5.5;
+        const bq = BARON_BEER_QUIPS[(Math.random() * BARON_BEER_QUIPS.length) | 0];
+        this.cb.onFloatingText(guest.mesh.position.x, 2.4, guest.mesh.position.z, `„${bq}”`, 'callout');
+      }
+    }
+    const mult = (guest.scanBonus || 1) * heldMult * critMult * drinkResist;
+    const effTolDmg = tolDmg * drinkResist;
 
     if (isSlotCrit) {
       this.particles.burstDrinkSplash(guest.mesh.position, 0xffe478, 5);
@@ -1521,10 +1564,10 @@ export class TavernGame {
       );
     } else if (guest.tolerance > 0) {
       const prevTol = guest.tolerance;
-      guest.tolerance = Math.max(0, guest.tolerance - tolDmg);
+      guest.tolerance = Math.max(0, guest.tolerance - effTolDmg);
       if (guest.tolerance <= 0 && prevTol > 0) {
         this.triggerShieldShatter(guest);
-        const overflow = Math.max(0, (tolDmg - prevTol) / Math.max(0.01, tolDmg));
+        const overflow = Math.max(0, (effTolDmg - prevTol) / Math.max(0.01, effTolDmg));
         if (overflow > 0) {
           guest.intoxication = Math.min(guest.maxIntoxication, guest.intoxication + intoxDmg * overflow * mult);
         }
@@ -1603,14 +1646,15 @@ export class TavernGame {
         `Elfelejtette az adót! +${reward} Arany`,
         'gold'
       );
-    } else if (guest.isBoss) {
+    } else if (guest.hirnevBonus > 0) {
       this.storage.addHirnev(guest.hirnevBonus);
       this.runHirnevEarned += guest.hirnevBonus;
+      const prefix = guest.isBoss ? 'Bajnok kiszolgálva! ' : '';
       this.cb.onFloatingText(
         guest.mesh.position.x,
-        2.6,
+        guest.isBoss ? 2.6 : 2.3,
         guest.mesh.position.z,
-        `Bajnok kiszolgálva! +${reward} Arany, +${guest.hirnevBonus} Hírnév`,
+        `${prefix}+${reward} Arany, +${guest.hirnevBonus} Hírnév`,
         'gold'
       );
     } else {
@@ -1650,7 +1694,18 @@ export class TavernGame {
       const insult = ANGRY_GUEST_INSULTS[Math.floor(Math.random() * ANGRY_GUEST_INSULTS.length)];
       this.tavernHp = Math.max(0, this.tavernHp - guest.tavernDamage);
       this.cb.onFloatingText(gx, 2.75, gz, `„${insult}”`, 'insult');
-      this.cb.onFloatingText(2.5, 2.0, 6.2, `-${guest.tavernDamage} Türelem!`, 'danger');
+      if (guest.hirnevLeakPenalty > 0) {
+        this.storage.addHirnev(-guest.hirnevLeakPenalty);
+        this.cb.onFloatingText(
+          2.5,
+          2.0,
+          6.2,
+          `-${guest.tavernDamage} Türelem • -${guest.hirnevLeakPenalty} Hírnév (Pletyka)!`,
+          'danger'
+        );
+      } else {
+        this.cb.onFloatingText(2.5, 2.0, 6.2, `-${guest.tavernDamage} Türelem!`, 'danger');
+      }
       if (this.tavernHp <= 0) {
         this.endDay(false);
         return;
@@ -2592,6 +2647,12 @@ export class TavernGame {
       if (g.scaredCalloutCooldown > 0) {
         g.scaredCalloutCooldown = Math.max(0, g.scaredCalloutCooldown - dt);
       }
+      if (g.beerResistQuipCd > 0) {
+        g.beerResistQuipCd = Math.max(0, g.beerResistQuipCd - dt);
+      }
+      if (g.mirrorAdmireTimer > 0) {
+        g.mirrorAdmireTimer = Math.max(0, g.mirrorAdmireTimer - dt);
+      }
       if (g.staggerTimer > 0) {
         g.staggerTimer -= dt;
       }
@@ -2667,9 +2728,28 @@ export class TavernGame {
         continue;
       }
 
+      // Hiú Dandy megáll az Aranykeretes Tükör előtt igazgatni a frizuráját!
+      const bonuses = this.storage.getBonuses();
+      if (g.admiresMirror && !g.admiredMirrorDone && bonuses.hasMirror && this.env?.mirrorPos) {
+        const dMirror = Math.hypot(g.mesh.position.x - this.env.mirrorPos.x, g.mesh.position.z - -3.8);
+        if (dMirror < 1.35) {
+          g.admiredMirrorDone = true;
+          g.mirrorAdmireTimer = 2.4;
+          const mq = DANDY_MIRROR_QUIPS[(Math.random() * DANDY_MIRROR_QUIPS.length) | 0];
+          this.cb.onFloatingText(g.mesh.position.x, 2.4, g.mesh.position.z, `„${mq}”`, 'info');
+        }
+      }
+      if (g.mirrorAdmireTimer > 0) {
+        g.mesh.rotation.y = Math.PI;
+        u.head.rotation.y = Math.sin(this.elapsed * 4.5 + g.id) * 0.35;
+        u.rightArm.rotation.x = -1.15;
+        u.leftLeg.rotation.x = 0;
+        u.rightLeg.rotation.x = 0;
+        continue;
+      }
+
       // Normál / részegesen dülöngélő séta a Söntéspult felé
       // Kandalló (15% lassítás) + Óriáshordó+ sörhab + Törzsvendég lassítás + Büdös alkesz kergetés-gyorsítás!
-      const bonuses = this.storage.getBonuses();
       let foamSlow = 1.0;
       for (let f = 0; f < this.foamTrails.length; f++) {
         const ft = this.foamTrails[f];

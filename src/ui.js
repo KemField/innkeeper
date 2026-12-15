@@ -300,6 +300,52 @@ export function getSvgIcon(name) {
       <path d="M31 6h12a3 3 0 013 3v6a3 3 0 01-3 3h-5l-4 3.5V18h-3a3 3 0 01-3-3V9a3 3 0 013-3z" fill="#fff7df" stroke="#5c3a16" stroke-width="1.8" stroke-linejoin="round"/>
       <circle cx="34.5" cy="12" r="1.2" fill="#5c3a16"/><circle cx="38" cy="12" r="1.2" fill="#5c3a16"/><circle cx="41.5" cy="12" r="1.2" fill="#5c3a16"/>
     </svg>`,
+
+    // 4 REJTETT KOCSMA-BERENDEZÉS IKON (Mosdó, Arany Tükör, Házirend & Dorong, Bársonyos Székek)
+    restroom: `<svg viewBox="0 0 48 48" fill="none">
+      <rect x="7" y="10" width="21" height="31" rx="2" fill="#8f5829" stroke="#361c0a" stroke-width="2.2"/>
+      <path d="M5 11h25l-2-5H7l-2 5z" fill="#593215" stroke="#2c1507" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="10.5" y="14" width="14" height="25" rx="1.2" fill="#a86b35" stroke="#47250e" stroke-width="1.6"/>
+      <path d="M18.5 18a4.2 4.2 0 100 8 3.2 3.2 0 110-8z" fill="#ffe07d" stroke="#5c3b08" stroke-width="1.2"/>
+      <circle cx="21.5" cy="27.5" r="1.6" fill="#ffd24c"/>
+      <ellipse cx="36.5" cy="39" rx="7.5" ry="3.2" fill="#7a4822" stroke="#301809" stroke-width="2"/>
+      <path d="M29.5 29h14l-1.2 10h-11.6L29.5 29z" fill="#9c5e2b" stroke="#361b0a" stroke-width="2" stroke-linejoin="round"/>
+      <ellipse cx="36.5" cy="29" rx="7" ry="2.8" fill="#5cd0f2" stroke="#2a6882" stroke-width="1.6"/>
+      <path d="M36.5 20v6M33 22h7" stroke="#d9a43d" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>`,
+
+    goldMirror: `<svg viewBox="0 0 48 48" fill="none">
+      <ellipse cx="24" cy="25" rx="15" ry="19" fill="#d99c26" stroke="#573406" stroke-width="2.4"/>
+      <ellipse cx="24" cy="25" rx="11.2" ry="15" fill="#bde9ff" stroke="#75490b" stroke-width="1.8"/>
+      <path d="M17 17l7-5M15 26l14-11M18 34l11-9" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>
+      <path d="M18 8l6-5 6 5" fill="#ffd54f" stroke="#573406" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="24" cy="6.5" r="2.2" fill="#fff4bd"/>
+      <circle cx="10" cy="25" r="2.2" fill="#ffe27a" stroke="#573406" stroke-width="1.4"/>
+      <circle cx="38" cy="25" r="2.2" fill="#ffe27a" stroke="#573406" stroke-width="1.4"/>
+    </svg>`,
+
+    houseRules: `<svg viewBox="0 0 48 48" fill="none">
+      <rect x="6" y="8" width="25" height="32" rx="3" fill="#784722" stroke="#2c1608" stroke-width="2.2"/>
+      <rect x="9.5" y="11.5" width="18" height="25" rx="1.5" fill="#f2e1bc" stroke="#5c3a18" stroke-width="1.5"/>
+      <path d="M13 17h11M13 21.5h11M13 26h8" stroke="#543618" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="22.5" cy="31.5" r="3.4" fill="#c72828" stroke="#520e0e" stroke-width="1.4"/>
+      <g transform="rotate(14 38 25)">
+        <path d="M35 8h7l-1.5 31h-4L35 8z" fill="#8f5626" stroke="#2e1608" stroke-width="2.1" stroke-linejoin="round"/>
+        <rect x="34.5" y="13" width="8" height="3.2" fill="#4f5663" stroke="#1e2229" stroke-width="1.2"/>
+        <rect x="35" y="21" width="7" height="3" fill="#4f5663" stroke="#1e2229" stroke-width="1.2"/>
+      </g>
+    </svg>`,
+
+    velvetChair: `<svg viewBox="0 0 48 48" fill="none">
+      <rect x="13" y="8" width="22" height="22" rx="4" fill="#592e12" stroke="#261105" stroke-width="2.2"/>
+      <rect x="16" y="11" width="16" height="16" rx="2.5" fill="#b31b2f" stroke="#4f0913" stroke-width="1.8"/>
+      <circle cx="24" cy="19" r="2.2" fill="#ffd54f"/>
+      <circle cx="13.5" cy="8.5" r="2.5" fill="#f0c143" stroke="#573406" stroke-width="1.4"/>
+      <circle cx="34.5" cy="8.5" r="2.5" fill="#f0c143" stroke="#573406" stroke-width="1.4"/>
+      <path d="M10 29h28l2 6H8l2-6z" fill="#c92238" stroke="#4f0913" stroke-width="2.1" stroke-linejoin="round"/>
+      <rect x="11" y="35" width="4" height="9" rx="1" fill="#592e12" stroke="#261105" stroke-width="1.8"/>
+      <rect x="33" y="35" width="4" height="9" rx="1" fill="#592e12" stroke="#261105" stroke-width="1.8"/>
+    </svg>`,
   };
 
   return icons[name] || icons.gold;
@@ -446,6 +492,47 @@ function getGuestPortraitHtml(spec) {
       <rect x="86" y="72" width="12" height="24" rx="3" fill="#468c2e" stroke="#193b0e" stroke-width="2"/>
       <rect x="89" y="64" width="6" height="9" fill="#387324" stroke="#193b0e" stroke-width="1.6"/>
       <rect x="88" y="80" width="8" height="7" fill="#e6dcb8"/>
+    </svg>`;
+  }
+
+  if (guestId === 'dandy') {
+    return `<svg viewBox="0 0 124 152" fill="none">
+      ${pedestal}
+      <rect x="46" y="102" width="12" height="27" rx="3" fill="#efe4cf" stroke="#5c4b34" stroke-width="2"/>
+      <rect x="66" y="102" width="12" height="27" rx="3" fill="#efe4cf" stroke="#5c4b34" stroke-width="2"/>
+      <path d="M36 58c0-7 7-11 14-11h24c7 0 14 4 14 11l4 48H32l4-48z" fill="#7c2ea8" stroke="#2c0d42" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M53 48h18l-9 32z" fill="#fff7ea" stroke="#b09c7d" stroke-width="1.5"/>
+      <circle cx="62" cy="36" r="15" fill="#f2c9a2" stroke="#5c361d" stroke-width="2.1"/>
+      <path d="M43 32c-3 8 0 16 6 16M81 32c3 8 0 16-6 16" stroke="#f5f0e4" stroke-width="7" stroke-linecap="round"/>
+      <ellipse cx="62" cy="21" rx="26" ry="5.5" fill="#4e1b70" stroke="#1f0830" stroke-width="2"/>
+      <rect x="48" y="9" width="28" height="13" rx="3" fill="#6a2496" stroke="#1f0830" stroke-width="2"/>
+      <path d="M74 14c10-12 22-8 24-2-7 3-15 6-22 8" fill="#52e3e8" stroke="#14585e" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="57" cy="35" r="2" fill="#24140a"/><circle cx="67" cy="35" r="2" fill="#24140a"/>
+      <path d="M57 42c3 2.5 7 2.5 10 0" stroke="#783028" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="97" cy="68" rx="11" ry="14" fill="#f0c240" stroke="#5c3606" stroke-width="2.2"/>
+      <ellipse cx="97" cy="68" rx="7.5" ry="10.5" fill="#c8f0ff"/>
+      <rect x="94.5" y="81" width="5" height="14" rx="2" fill="#f0c240" stroke="#5c3606" stroke-width="1.8"/>
+    </svg>`;
+  }
+
+  if (guestId === 'baro') {
+    return `<svg viewBox="0 0 124 152" fill="none">
+      ${pedestal}
+      <rect x="42" y="104" width="15" height="25" rx="3.5" fill="#241d29" stroke="#100c14" stroke-width="2.1"/>
+      <rect x="67" y="104" width="15" height="25" rx="3.5" fill="#241d29" stroke="#100c14" stroke-width="2.1"/>
+      <path d="M26 56c0-9 10-14 20-14h32c10 0 20 5 20 14l4 50H22l4-50z" fill="#751424" stroke="#2c060d" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M32 45h60c3 0 5 5 3 11H29c-2-6 0-11 3-11z" fill="#f5efe2" stroke="#6b5c47" stroke-width="2"/>
+      <circle cx="42" cy="50" r="1.8" fill="#241d29"/><circle cx="55" cy="51" r="1.8" fill="#241d29"/><circle cx="70" cy="51" r="1.8" fill="#241d29"/><circle cx="82" cy="50" r="1.8" fill="#241d29"/>
+      <path d="M44 58c8 16 28 16 36 0" stroke="#ffd24c" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="62" cy="35" r="15.5" fill="#ebb88e" stroke="#52311b" stroke-width="2.2"/>
+      <rect x="45" y="9" width="34" height="18" rx="4" fill="#631120" stroke="#26050b" stroke-width="2.1"/>
+      <rect x="43" y="21" width="38" height="6" rx="2.5" fill="#f5efe2" stroke="#5c4d3a" stroke-width="1.8"/>
+      <polygon points="62,12 66,17 62,21 58,17" fill="#ffd447" stroke="#5c3105" stroke-width="1.5"/>
+      <circle cx="56" cy="34" r="2.1" fill="#24140a"/>
+      <circle cx="68" cy="34" r="4.8" fill="#d8f2ff" fill-opacity="0.55" stroke="#ffd24c" stroke-width="2"/>
+      <path d="M51 42c4-3 8-2.5 11 0 3-2.5 7-3 11 0" stroke="#d9d2c5" stroke-width="3.2" stroke-linecap="round"/>
+      <line x1="98" y1="68" x2="98" y2="128" stroke="#361e10" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="98" cy="65" r="6" fill="#ffd24c" stroke="#5c3105" stroke-width="2"/>
     </svg>`;
   }
 
@@ -1781,6 +1868,15 @@ export class TavernUI {
         </div>
       `;
 
+    const linkedSkillId = spec.triggerSkill || spec.counterSkill;
+    let triggerNoteHtml = '';
+    if (linkedSkillId) {
+      const unlocked = this.storage.getSkillRank(linkedSkillId) > 0;
+      triggerNoteHtml = unlocked
+        ? `<div class="book-trigger-note is-known"><strong>Kocsma-hatás:</strong> ${spec.triggerHintKnown}</div>`
+        : `<div class="book-trigger-note"><strong>Kocsma-hatás:</strong> ??? <em>(Figyeld a vendég beszólásait és a kocsma berendezését!)</em></div>`;
+    }
+
     return `
       <div class="book-entry-header">
         <div class="book-entry-title">${spec.name}</div>
@@ -1816,6 +1912,7 @@ export class TavernUI {
       </div>
 
       <p class="book-entry-lore">${loreText}</p>
+      ${triggerNoteHtml}
 
       ${weaknessHtml}
     `;
@@ -2657,16 +2754,21 @@ export class TavernUI {
         addPipe(d, active, locked && !toUnlocked, 9);
       };
 
-      // Padlódeszkák -> Csillárok, Asztalok, Söntéspult
+      // Padlódeszkák -> Mosdó (lefelé) + Csillárok, Asztalok, Söntéspult
+      connectOrtho('padloDeszkak', 'mosdo');
       connectOrtho('padloDeszkak', 'csillarok');
       connectOrtho('padloDeszkak', 'asztalok');
       connectOrtho('padloDeszkak', 'sontespult');
+      // Rejtett mellékágak: Csillárok -> Tükör, Söntéspult -> Házirend & Dorong
+      connectOrtho('csillarok', 'tukor');
+      connectOrtho('sontespult', 'hazirend');
       // Csillárok, Asztalok, Söntéspult -> Kandalló
       connectOrtho('csillarok', 'kandallo');
       connectOrtho('asztalok', 'kandallo');
       connectOrtho('sontespult', 'kandallo');
-      // Kandalló -> VIP Különterem & Pincehelyiség
+      // Kandalló -> VIP Különterem, Bársonyos Székek & Pincehelyiség
       connectOrtho('kandallo', 'unlockVip');
+      connectOrtho('kandallo', 'barsonySzek');
       connectOrtho('kandallo', 'unlockCellar');
 
       this.el.stCanvasSvg.innerHTML = svgParts.join('');
