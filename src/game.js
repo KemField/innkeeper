@@ -7,7 +7,6 @@ import {
   BUILD_PADS,
   DANDY_MIRROR_QUIPS,
   DRINK_TYPES,
-  EARLY_CLOSING_PENALTY,
   GUEST_TYPES,
   NO_RESTROOM_QUIPS,
   NO_RULES_QUIPS,
@@ -252,8 +251,6 @@ export class TavernGame {
     this.tutorialGuestNotified = false;
     this.waitingTutorialStart = false;
     this.speedMultiplier = 1;
-    this.tavernHp = initBonuses.maxTavernHp; // Kocsmáros Türelme (10 -> 15 -> 20)
-    this.maxTavernHp = initBonuses.maxTavernHp;
     this.gold = initBonuses.startingGold;
     this.currentDay = this.storage.getCurrentDay();
     this.shiftTime = 0;
@@ -593,8 +590,6 @@ export class TavernGame {
     this.tutorialPaused = false;
     this.tutorialGuestNotified = false;
     this.speedMultiplier = 1;
-    this.maxTavernHp = bonuses.maxTavernHp;
-    this.tavernHp = bonuses.maxTavernHp;
 
     this.currentDay = this.storage.getCurrentDay();
     const savedGold = this.storage.getTavernGold();
@@ -721,10 +716,8 @@ export class TavernGame {
 
   applySlotBuffReward(buff) {
     this.storage.recordSlotOutcome(buff);
-    const bonuses = this.storage.getBonuses();
     if (buff.id === 'jackpot_patience') {
-      this.maxTavernHp = bonuses.maxTavernHp;
-      this.tavernHp = Math.min(this.maxTavernHp, this.tavernHp + 2);
+      this.storage.addHirnev(10);
     }
     this.storage.saveTavernSnapshot(this.gold, this.towers);
     if (this.env.vipSlotMachine) {
@@ -743,6 +736,10 @@ export class TavernGame {
 
   openNewTavernAndStart() {
     this.storage.openNewTavern();
+    this.startNewRun();
+  }
+
+  restartAfterBankruptcy() {
     this.startNewRun();
   }
 
@@ -1315,8 +1312,7 @@ export class TavernGame {
       baseSpeed: spec.speed,
       goldReward: spec.goldReward,
       hirnevBonus: spec.hirnevBonus || 0,
-      hirnevLeakPenalty: spec.hirnevLeakPenalty || 0,
-      tavernDamage: spec.tavernDamage,
+      hirnevDamage: spec.hirnevDamage || 4,
       goldSteal: spec.goldSteal || 0,
       isTaxCollector: !!spec.isTaxCollector,
       isBoss: !!spec.isBoss,
@@ -1678,46 +1674,65 @@ export class TavernGame {
     this.sfx.playLeakWarn();
     this.sfx.playAngryMutters();
 
+    const bonuses = this.storage.getBonuses();
+    const loss = Math.max(1, Math.round((guest.hirnevDamage || 4) * (bonuses.hirnevLossMult || 1)));
+    const prevHirnev = this.storage.getHirnev();
+    const nextHirnev = prevHirnev - loss;
+    this.storage.addHirnev(-loss);
+
     if (guest.isTaxCollector) {
       const stolen = Math.min(this.gold, guest.goldSteal);
       this.gold -= stolen;
       const quip = TAX_COLLECTOR_INSULTS[Math.floor(Math.random() * TAX_COLLECTOR_INSULTS.length)];
       this.cb.onFloatingText(gx, 2.75, gz, `„${quip}”`, 'insult');
-      this.cb.onFloatingText(
-        2.5,
-        2.05,
-        6.2,
-        stolen > 0 ? `-${stolen} Arany! (Adóbehajtó)` : 'Adóbehajtó távozott!',
-        'danger'
-      );
+      const txt =
+        stolen > 0
+          ? `-${loss} Hírnév • -${stolen} Arany (Adóbehajtó)!`
+          : `-${loss} Hírnév (Adóbehajtó)!`;
+      this.cb.onFloatingText(2.5, 2.05, 6.2, txt, 'danger');
     } else {
       const insult = ANGRY_GUEST_INSULTS[Math.floor(Math.random() * ANGRY_GUEST_INSULTS.length)];
-      this.tavernHp = Math.max(0, this.tavernHp - guest.tavernDamage);
       this.cb.onFloatingText(gx, 2.75, gz, `„${insult}”`, 'insult');
-      if (guest.hirnevLeakPenalty > 0) {
-        this.storage.addHirnev(-guest.hirnevLeakPenalty);
-        this.cb.onFloatingText(
-          2.5,
-          2.0,
-          6.2,
-          `-${guest.tavernDamage} Türelem • -${guest.hirnevLeakPenalty} Hírnév (Pletyka)!`,
-          'danger'
-        );
-      } else {
-        this.cb.onFloatingText(2.5, 2.0, 6.2, `-${guest.tavernDamage} Türelem!`, 'danger');
-      }
-      if (this.tavernHp <= 0) {
-        this.endDay(false);
-        return;
-      }
+      this.cb.onFloatingText(2.5, 2.0, 6.2, `-${loss} Hírnév (${guest.name})!`, 'danger');
+    }
+
+    if (nextHirnev <= 0 || this.storage.getHirnev() <= 0) {
+      this.triggerBankruptcy(guest, loss);
+      return;
     }
     this.cb.onStateChange();
   }
 
-  // Nap lezárása:
-  // - 04:00 sikeres záróra: teljes Hírnév bónusz + megmarad a kocsma és Arany -> Nap + 1
-  // - 0 Türelem: KORAI ZÁRÁS! Nincs kényszerített reset: -35% Arany, 0 záró bónusz, -10 Hírnév (min 0) -> Emeleti hálószoba -> Nap + 1!
-  endDay(survived = false) {
+  // Hírnév <= 0: CSŐD! Bezár a kocsma — kötelező újrakezdés az 1. Naptól (örökös tudás és Jackpotok megmaradnak)!
+  triggerBankruptcy(lastGuest, lastLoss) {
+    if (this.mode !== 'playing') return;
+    const failedDay = this.currentDay;
+    const clockStr = this.getFormattedClock();
+    const served = this.servedCount;
+
+    this.mode = 'bankrupt';
+    this.shiftActive = false;
+    this.shiftAfterHours = false;
+    this.slotModalOpen = false;
+    this.clearActiveShiftEntities();
+
+    // Azonnali kocsma-nullázás és friss kezdő Hírnév beállítása (F5-tel sem kerülhető meg!)
+    this.storage.resetBankruptTavern();
+
+    this.cb.onBanner('Elveszett a kocsma hírneve — Csőd!', 'boss');
+    this.cb.onStateChange();
+    this.cb.onBankruptcy?.({
+      day: failedDay,
+      clockStr,
+      served,
+      lastGuestName: lastGuest?.name || 'Józan vendég',
+      lastLoss: lastLoss || 0,
+      newStartingHirnev: this.storage.getHirnev(),
+    });
+  }
+
+  // Nap sikeres lezárása (04:00 záróra): teljes Hírnév bónusz + megmarad a kocsma és Arany -> Nap + 1
+  endDay(survived = true) {
     if (this.mode !== 'playing') return;
     this.shiftActive = false;
     this.shiftAfterHours = false;
@@ -1727,10 +1742,7 @@ export class TavernGame {
     const perfect = survived && this.dayLeaks === 0;
     const clockStr = survived ? '04:00' : this.getFormattedClock();
 
-    let goldLost = 0;
-    let hirnevLost = 0;
     let closingBonus = 0;
-
     if (survived) {
       closingBonus = spec.hirnevBase + (perfect ? spec.hirnevPerfectBonus : 0);
       this.storage.addHirnev(closingBonus);
@@ -1742,14 +1754,6 @@ export class TavernGame {
           : `${this.currentDay}. NAP teljesítve (04:00)! +${closingBonus} Hírnév`,
         'gold'
       );
-    } else {
-      // Betelt a pohár — Korai zárás! Fájdalmas anyagi és hírnév-veszteség, de NEM nullázódik az 1. Napra!
-      goldLost = Math.round(this.gold * EARLY_CLOSING_PENALTY.goldLossRatio);
-      this.gold = Math.max(0, Math.round(this.gold - goldLost));
-      const prevHirnev = this.storage.getHirnev();
-      hirnevLost = Math.min(prevHirnev, EARLY_CLOSING_PENALTY.hirnevPenalty);
-      this.storage.addHirnev(-EARLY_CLOSING_PENALTY.hirnevPenalty);
-      this.cb.onBanner('Betelt a pohár — Korai zárás!', 'boss');
     }
 
     // Jelenlegi kocsma Arany + tornyok mentése a következő napra!
@@ -1763,9 +1767,6 @@ export class TavernGame {
     this.enterUpstairsBedroom({
       fromDayEnd: true,
       survived,
-      earlyClosing: !survived,
-      goldLost,
-      hirnevLost,
       day: finishedDay,
       nextDay,
       served: this.servedCount,

@@ -571,7 +571,6 @@ export class TavernUI {
 
     this.el = {
       hud: document.getElementById('hud'),
-      hp: document.getElementById('hud-hp'),
       gold: document.getElementById('hud-gold'),
       hirnev: document.getElementById('hud-hirnev'),
       hudDay: document.getElementById('hud-day'),
@@ -679,6 +678,15 @@ export class TavernUI {
       newTavernModal: document.getElementById('new-tavern-modal'),
       btnConfirmNewTavern: document.getElementById('btn-confirm-new-tavern'),
       btnCancelNewTavern: document.getElementById('btn-cancel-new-tavern'),
+      // Csőd (Hírnév <= 0) kötelező újrakezdés ablak
+      bankruptcyModal: document.getElementById('bankruptcy-modal'),
+      bankruptBadge: document.getElementById('bankrupt-badge'),
+      bankruptDesc: document.getElementById('bankrupt-desc'),
+      bankruptDay: document.getElementById('bankrupt-day'),
+      bankruptServed: document.getElementById('bankrupt-served'),
+      bankruptNewHirnev: document.getElementById('bankrupt-new-hirnev'),
+      btnBankruptRestart: document.getElementById('btn-bankrupt-restart'),
+      btnBankruptMenu: document.getElementById('btn-bankrupt-menu'),
       // VIP Szerencseautomata modál
       slotModal: document.getElementById('slot-machine-modal'),
       slotGoldVal: document.getElementById('slot-gold-val'),
@@ -714,7 +722,6 @@ export class TavernUI {
       btnTutSkip: document.getElementById('btn-tutorial-skip'),
     };
 
-    document.getElementById('icon-hp').innerHTML = getSvgIcon('innkeeperPortrait');
     document.getElementById('kd-portrait-slot').innerHTML = getSvgIcon('innkeeperPortrait');
     document.getElementById('icon-gold').innerHTML = getSvgIcon('gold');
     document.getElementById('icon-hirnev').innerHTML = getSvgIcon('hirnev');
@@ -1005,17 +1012,6 @@ export class TavernUI {
           : `${day}. NAP TELJESÍTVE!`;
         this.el.sleepTitle.textContent = '04:00 — Záróra! Édesapád büszke lenne rád!';
         this.el.sleepSubtitle.textContent = `A kocsmád tovább halad a(z) ${nextDay}. napra! Sétálj a Parafatablához vagy Kézikönyvhöz [E], majd aludj az Ágyban!`;
-      } else if (earlyClosing) {
-        this.el.sleepHirnevLabel.textContent = 'Hírnév veszteség';
-        this.el.sleepHirnev.textContent = hirnevLost > 0 ? `-${hirnevLost}` : '0';
-        this.el.sleepHirnev.classList.add('stat-penalty');
-        this.el.sleepThirdLabel.textContent = 'Károk (-35% Arany)';
-        this.el.sleepClock.textContent = goldLost > 0 ? `-${goldLost}g` : '0g';
-        this.el.sleepClock.classList.add('stat-penalty');
-
-        this.el.sleepBadge.textContent = `A(Z) ${day}. NAP — KORAI ZÁRÁS (${clockStr})`;
-        this.el.sleepTitle.textContent = 'Betelt a pohár — Korai zárás!';
-        this.el.sleepSubtitle.textContent = `Törött bútorok és dühös vendégek miatt elvesztettél ${goldLost} Aranyat és ${hirnevLost} Hírnevet (0 záró bónusz). A naptár tovább lép a(z) ${nextDay}. napra — próbálj talpra állni, vagy nyiss „Új kocsmát”!`;
       } else {
         this.el.sleepHirnevLabel.textContent = 'Szerzett Hírnév';
         this.el.sleepHirnev.textContent = `+${hirnevEarned}`;
@@ -1035,7 +1031,7 @@ export class TavernUI {
         this.sleepTimeout = setTimeout(() => {
           this.hideSleepOverlay();
         }, 420);
-      }, earlyClosing ? 3200 : 2400);
+      }, 2400);
     }
   }
 
@@ -1126,6 +1122,57 @@ export class TavernUI {
     this.refreshMainMenuStats();
     this.refreshHUD();
     this.showBanner('Új kocsma nyílt az 1. Naptól — minden örökös tudásod és Jackpotod megmaradt!', 'gold');
+  }
+
+  // --- CSŐD (0 VAGY ALATTA HÍRNÉV) — KÖTELEZŐ ÚJRAKEZDÉS MODÁL ---
+  showBankruptcyModal(info = {}) {
+    const {
+      day = 1,
+      clockStr = '00:00',
+      served = 0,
+      lastGuestName = 'Józan vendég',
+      lastLoss = 0,
+      newStartingHirnev = 25,
+    } = info;
+    this.hideTooltip();
+    this.hideSleepOverlay();
+    this.el.hud.classList.add('hidden');
+    this.el.worldUiLayer.classList.add('hidden');
+    this.el.upstairsHud.classList.add('hidden');
+    this.el.upstairsWorldLayer.classList.add('hidden');
+    this.el.slotModal.classList.add('hidden');
+    this.el.pauseMenuModal.classList.add('hidden');
+    this.el.guestListModal.classList.add('hidden');
+
+    this.el.bankruptBadge.textContent = `${day}. NAP (${clockStr}) — HÍRNÉV ELFOGYOTT!`;
+    this.el.bankruptDesc.textContent = `A(z) ${lastGuestName} (-${lastLoss} Hírnév) betette a kaput! A kocsmád hírneve 0-ra zuhant, ezért bezárt — az örökös tudásoddal és friss ${newStartingHirnev} Hírnévvel az 1. Naptól kell újrakezdened!`;
+    this.el.bankruptDay.textContent = `${day}. nap`;
+    this.el.bankruptServed.textContent = `${served}`;
+    this.el.bankruptNewHirnev.textContent = `${newStartingHirnev}`;
+
+    this.el.bankruptcyModal.classList.remove('hidden');
+    this.refreshMainMenuStats();
+  }
+
+  restartFromBankruptcy() {
+    this.sfx.playMorningChime();
+    this.el.bankruptcyModal.classList.add('hidden');
+    this.el.mainMenu.classList.add('hidden');
+    this.el.hud.classList.remove('hidden');
+    this.el.worldUiLayer.classList.remove('hidden');
+    this.game?.restartAfterBankruptcy();
+    this.rebuildBuildCardsUI();
+    this.refreshMainMenuStats();
+    this.refreshHUD();
+    this.showBanner('Új kocsma nyílt az 1. Naptól — vigyázz a Hírnevedre!', 'gold');
+  }
+
+  returnToMenuFromBankruptcy() {
+    this.sfx.playClick();
+    this.el.bankruptcyModal.classList.add('hidden');
+    this.game?.returnToMainMenu();
+    this.el.mainMenu.classList.remove('hidden');
+    this.refreshMainMenuStats();
   }
 
   // --- VIP KASZINÓ SZERENCSEAUTOMATA (3 TÁRCSÁS ANIMÁLT MODÁL) ---
@@ -1282,6 +1329,8 @@ export class TavernUI {
     this.el.newTavernModal.addEventListener('click', (e) => {
       if (e.target === this.el.newTavernModal) this.closeNewTavernModal();
     });
+    this.el.btnBankruptRestart.addEventListener('click', () => this.restartFromBankruptcy());
+    this.el.btnBankruptMenu.addEventListener('click', () => this.returnToMenuFromBankruptcy());
 
     // VIP Szerencseautomata modál események + 04:00 záróra utáni felmenetel gomb
     this.el.btnSlotSpin.addEventListener('click', () => this.spinSlotMachine());
@@ -1746,9 +1795,12 @@ export class TavernUI {
   refreshHUD() {
     if (!this.game) return;
     const day = this.game.currentDay || this.storage.getCurrentDay();
-    this.el.hp.textContent = `${this.game.tavernHp}/${this.game.maxTavernHp}`;
+    const curHirnev = this.storage.getHirnev();
     this.el.gold.textContent = `${Math.floor(this.game.gold)}`;
-    this.el.hirnev.textContent = `${this.storage.getHirnev()}`;
+    this.el.hirnev.textContent = `${curHirnev}`;
+    if (this.el.btnSkillTree) {
+      this.el.btnSkillTree.classList.toggle('low-hirnev', curHirnev <= 10);
+    }
     if (this.el.hudDay) this.el.hudDay.textContent = `${day}. NAP`;
     if (this.el.hudClock) this.el.hudClock.textContent = this.game.getFormattedClock();
     if (this.el.hudPhase) this.el.hudPhase.textContent = this.game.getShiftPhaseLabel();
@@ -1906,6 +1958,13 @@ export class TavernUI {
             <div class="book-stat-txt">
               <span class="book-stat-k">Fizetség:</span>
               <span class="book-stat-v">${rewardText}</span>
+            </div>
+          </div>
+          <div class="book-stat-row">
+            <span class="book-stat-ico">${getSvgIcon('hirnev')}</span>
+            <div class="book-stat-txt">
+              <span class="book-stat-k">Kiszökés büntetés:</span>
+              <span class="book-stat-v" style="color:#a82020">-${spec.hirnevDamage || 4} Hírnév${spec.goldSteal ? ` • -${spec.goldSteal}g` : ''}</span>
             </div>
           </div>
         </div>

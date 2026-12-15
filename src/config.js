@@ -6,10 +6,7 @@ export const SHIFT_CONFIG = {
   durationSeconds: 110, // ~110 másodperc 1x sebességen
 };
 
-export const EARLY_CLOSING_PENALTY = {
-  goldLossRatio: 0.35, // 35% Arany levonás törött bútorok és károk miatt
-  hirnevPenalty: 10,   // -10 Hírnév (minimum 0-ra korlátozva)
-};
+export const STARTING_HIRNEV = 25; // Kezdő Hírnév (egyben a kocsma életben maradásának alapja — 0-nál csőd!)
 
 // VIP Szerencseautomata (3 tárcsás nyerőgép — emelkedő pörgetési költség & halmozódó buffok!)
 export const SLOT_MACHINE_CONFIG = {
@@ -123,9 +120,9 @@ export const SLOT_BUFFS = {
     tier: 'jackpot',
     tierLabel: 'ARANY JACKPOT — ÖRÖKÖS!',
     symbol: 'goldMug',
-    name: 'Örökös Higgadtság',
-    shortName: '+2 Örök Türelem',
-    description: '+2 kezdő Kocsmáros Türelem minden új kocsmában örökre!',
+    name: 'Örökös Jóhírnév',
+    shortName: '+10 Örök Hírnév',
+    description: '+10 kezdő Hírnév minden új kocsmában és -10% Hírnév-veszteség kiszökő vendégektől örökre!',
     permanent: true,
   },
 };
@@ -390,7 +387,7 @@ export const GUEST_TYPES = {
     intoxicationMax: 100,
     speed: 1.55,
     goldReward: 20,
-    tavernDamage: 1,
+    hirnevDamage: 4,
     scale: 1.05,
     callouts: ['Hukk!', 'Még egy kört!', 'Csapos, egy felest!', 'Szomjas vagyok!'],
     mysteryDescription: 'Egész nap a bányákban és a földeken izzad. Hatalmas a tűréshatára a sima sörrel szemben — egy Rendelésfelvevő pulttal kiderítheted, mi az igazi gyengéje!',
@@ -408,7 +405,7 @@ export const GUEST_TYPES = {
     intoxicationMax: 85,
     speed: 2.35,
     goldReward: 22,
-    tavernDamage: 1,
+    hirnevDamage: 4,
     scale: 0.96,
     callouts: ['Mily fenséges!', 'Valami különlegeset!', 'Hukk... jaj!', 'Pompás íz!'],
     mysteryDescription: 'Finom ízlésű, gyors léptű nemesi vendég, aki finnyásan méregeti a közönséges sört. Egy Rendelésfelvevő pult segít kideríteni, melyik ital veszi le a lábáról.',
@@ -426,7 +423,7 @@ export const GUEST_TYPES = {
     intoxicationMax: 110,
     speed: 1.85,
     goldReward: 26,
-    tavernDamage: 1,
+    hirnevDamage: 5,
     scale: 1.0,
     callouts: ['Kitűnő évjárat!', 'Valami nemeset, kérem!', 'Hukk!', 'Egészségünkre!'],
     mysteryDescription: 'Cilinderben és monoklival érkezik, méltóságteljesen tartva magát. Közepes a tűréshatára — fedd fel a kedvenc italát a Rendelésfelvevő pulttal!',
@@ -444,7 +441,7 @@ export const GUEST_TYPES = {
     intoxicationMax: 105,
     speed: 2.05,
     goldReward: 42,
-    tavernDamage: 0,
+    hirnevDamage: 3,
     goldSteal: 45,
     isTaxCollector: true,
     scale: 1.02,
@@ -464,7 +461,7 @@ export const GUEST_TYPES = {
     intoxicationMax: 155,
     speed: 1.4,
     goldReward: 38,
-    tavernDamage: 2,
+    hirnevDamage: 7,
     tauntsTurrets: true,
     counterSkill: 'hazirend',
     triggerHintKnown: 'A hiányzó Házirend miatt merészkednek be többen — a Házirend & dorong visszaszorítja őket!',
@@ -485,7 +482,7 @@ export const GUEST_TYPES = {
     intoxicationMax: 95,
     speed: 1.95,
     goldReward: 34,
-    tavernDamage: 1,
+    hirnevDamage: 5,
     scaresAheadRadius: 5.2,
     hasteBoost: 1.55,
     counterSkill: 'mosdo',
@@ -508,15 +505,14 @@ export const GUEST_TYPES = {
     speed: 2.15,
     goldReward: 52,
     hirnevBonus: 2,
-    tavernDamage: 1,
-    hirnevLeakPenalty: 4,
+    hirnevDamage: 9,
     admiresMirror: true,
     triggerSkill: 'tukor',
     triggerHintKnown: 'Az Aranykeretes Tükör vonzotta be a kocsmába!',
     scale: 0.99,
     callouts: ['Mily előkelő hely!', 'Hová tűnt a stílus?', 'Jaj, a hajam!', 'Kifinomult ízt kérek!'],
-    mysteryDescription: 'Pávaként lépdelő, kényes piperkőc. Megáll egy pillanatra megcsodálni magát, de ha józanul a pulthoz ér, rossz hírét kelti a kocsmának (-4 Hírnév)! Kiszolgálva bőkezűen fizet (+2 Hírnév).',
-    description: 'Pávaként lépdelő piperkőc, akit az Aranykeretes Tükör csalt be! A tükörnél megáll igazgatni a frizuráját, de ha józanul eléri a pultot, -4 Hírnevet ront pletykával. Koktéllal azonnal elkápráztatható (+2 Hírnév)!',
+    mysteryDescription: 'Pávaként lépdelő, kényes piperkőc. Megáll egy pillanatra megcsodálni magát, de ha józanul a pulthoz ér, csúnya pletykával -9 Hírnevet ront! Kiszolgálva bőkezűen fizet (+2 Hírnév).',
+    description: 'Pávaként lépdelő piperkőc, akit az Aranykeretes Tükör csalt be! A tükörnél megáll igazgatni a frizuráját, de ha józanul eléri a pultot, -9 Hírnevet ront pletykával. Koktéllal azonnal elkápráztatható (+2 Hírnév)!',
   },
   baro: {
     id: 'baro',
@@ -531,14 +527,14 @@ export const GUEST_TYPES = {
     speed: 1.32,
     goldReward: 68,
     hirnevBonus: 4,
-    tavernDamage: 3,
+    hirnevDamage: 12,
     beerResistMult: 0.5,
     triggerSkill: 'barsonySzek',
     triggerHintKnown: 'A Bársonyos Székek híre csalta be a kocsmába!',
     scale: 1.14,
     callouts: ['Micsoda kényelem!', 'Királyi kiszolgálást!', 'Ez a bársony… fenséges!', 'Csapos, a legjobbat!'],
-    mysteryDescription: 'Tekintélyes főnemes szőrmegalléros köpenyben. A sima sörre csak legyint (feleannyi hatás), és ha józanul a pulthoz ér, lesújtó kritikát ad (-3 Türelem) — de kiszolgálva fejedelmi jutalmat ad (+4 Hírnév)!',
-    description: 'A Bársonyos Székek hírére érkezett főnemes! A közönséges sört megveti (50% ellenállás), és -3 Türelmet visz le józanul, viszont érlelt Rummal hamar megpuhul, és 68 Aranyat + 4 Hírnevet hagy hátra!',
+    mysteryDescription: 'Tekintélyes főnemes szőrmegalléros köpenyben. A sima sörre csak legyint (feleannyi hatás), és ha józanul a pulthoz ér, lesújtó kritikával -12 Hírnevet visz el — de kiszolgálva fejedelmi jutalmat ad (+4 Hírnév)!',
+    description: 'A Bársonyos Székek hírére érkezett főnemes! A közönséges sört megveti (50% ellenállás), és -12 Hírnevet visz le józanul, viszont érlelt Rummal hamar megpuhul, és 68 Aranyat + 4 Hírnevet hagy hátra!',
   },
   boss: {
     id: 'boss',
@@ -553,7 +549,7 @@ export const GUEST_TYPES = {
     speed: 1.15,
     goldReward: 135,
     hirnevBonus: 25,
-    tavernDamage: 5,
+    hirnevDamage: 20,
     isBoss: true,
     scale: 1.65,
     callouts: ['MÉG EGY HORDÓT!', 'HUKK! KI A BAJNOK?!', 'EZ AZ IGAZI!', 'IDE A LEGJOBBAT!'],
@@ -1058,10 +1054,10 @@ export const SKILL_TREE_NODES = [
     costStep: 22,
     requires: ['padloDeszkak'],
     effectText: (r) => {
-      const pts = [10, 15, 20];
+      const red = ['0%', '20%', '40%'];
       return r >= 2
-        ? 'Vasalt tölgyfa Söntéspult óriás hordópiramissal: 20 max Kocsmáros Türelem!'
-        : `Megerősíti a düledező pultot vasalt tölgyfára és söröshordókra: max Türelem ${pts[r]} → ${pts[r + 1]}!`;
+        ? 'Vasalt tölgyfa Söntéspult óriás hordópiramissal: -40% Hírnév-veszteség, ha józan vendég ér a pulthoz!'
+        : `Megerősíti a düledező pultot vasalt tölgyfára és söröshordókra: józan vendégek Hírnév-büntetése ${red[r]} → ${red[r + 1]} csökkentés!`;
     },
   },
   {

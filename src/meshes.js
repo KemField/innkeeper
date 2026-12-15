@@ -700,7 +700,7 @@ function createCobwebMesh(x, y, z, rotY = 0, scale = 1.0) {
   return g;
 }
 
-// 0. szintes düledező, deszkából összetákolt Söntéspult (10 Türelem)
+// 0. szintes düledező, deszkából összetákolt Söntéspult (alap Hírnév-védelem)
 function createRicketyBarCounter(x, z) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);

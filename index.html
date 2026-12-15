@@ -191,17 +191,18 @@
 
   <!-- Középkori szegecselt vas-és-fa HUD (esti műszak: 18:00 – 04:00) -->
   <div id="hud" class="hidden">
-    <!-- FELSŐ SÁV: Bal (Türelem / Arany / Hírnév + Aktív buffok), Közép (Láncos Nap & Óra tábla), Jobb (1x–4x + Menü) -->
+    <!-- FELSŐ SÁV: Bal (Hírnév / Arany + Aktív buffok), Közép (Láncos Nap & Óra tábla), Jobb (1x–4x + Menü) -->
     <header id="top-bar">
       <div class="top-left-col">
         <div class="stat-group">
-          <div class="rivet-badge stat-hp" title="Kocsmáros Türelme — Ha egy józan vendég eléri a Söntéspultot, csökken. Ha eléri a 0-t: Korai zárás (-35% Arany, -10 Hírnév)!">
-            <span class="badge-overflow-icon" id="icon-hp"></span>
+          <button id="btn-skill-tree" class="rivet-badge stat-hirnev clickable-badge" title="Hírnév — Ha egy józan vendég a Söntéspulthoz ér, Hírnevet veszítesz! Ha 0-ra vagy az alá csökken, csődbe megy a kocsma és újra kell kezdened! Az Emeleti hálószobában fejlesztésekre is elkölthető.">
+            <span class="badge-overflow-icon" id="icon-hirnev"></span>
             <div class="rivet-badge-inner">
-              <span class="stat-label">TÜRELEM:</span>
-              <strong id="hud-hp">10/10</strong>
+              <span class="stat-label">HÍRNÉV:</span>
+              <strong id="hud-hirnev">25</strong>
             </div>
-          </div>
+            <span id="skill-notify-dot" class="notify-dot hidden"></span>
+          </button>
 
           <div class="rivet-badge stat-gold" title="Arany — A jelenlegi kocsmád pénztára (tornyokra, fejlesztésekre és a VIP Automatára).">
             <span class="badge-overflow-icon" id="icon-gold"></span>
@@ -210,15 +211,6 @@
               <strong id="hud-gold">220</strong>
             </div>
           </div>
-
-          <button id="btn-skill-tree" class="rivet-badge stat-hirnev clickable-badge" title="Hírnév — Az Emeleti hálószobában (Parafatabla és Kézikönyv [E]) költhető el a napok között!">
-            <span class="badge-overflow-icon" id="icon-hirnev"></span>
-            <div class="rivet-badge-inner">
-              <span class="stat-label">HÍRNÉV:</span>
-              <strong id="hud-hirnev">0</strong>
-            </div>
-            <span id="skill-notify-dot" class="notify-dot hidden"></span>
-          </button>
         </div>
         <div id="hud-buffs-strip" class="active-buffs-strip"></div>
       </div>
@@ -297,7 +289,7 @@
       <h1 class="game-title"><span>Inn keeper</span></h1>
       <p class="menu-subtitle">
         Édesapád ránk hagyta ezt az öreg, lepukkant kocsmát — a te feladatod, hogy újra felvirágoztasd!
-        Szolgáld ki a szomjas vendégeket esténként 18:00-tól 04:00-ig, őrizd meg a Türelmed, majd pihenj meg az emeleti hálószobában!
+        Szolgáld ki a vendégeket esténként 18:00-tól 04:00-ig, és őrizd meg a <strong>Hírneved</strong> — ha 0-ra csökken, bezár a kocsma és újra kell kezdened!
       </p>
 
       <div class="menu-stats-row">
@@ -625,7 +617,7 @@
           </div>
           <div class="slot-pay-item tier-jackpot">
             <strong>ARANY JACKPOT (3× Arany Korsó — ÖRÖKÖS!)</strong>
-            <span>+15% Örök Arany • +10% Örök italhatás • +2 Örök Türelem</span>
+            <span>+15% Örök Arany • +10% Örök italhatás • +10 Örök Hírnév</span>
           </div>
         </div>
       </div>
@@ -649,6 +641,58 @@
         <button id="btn-pause-upstairs" class="iron-btn hirnev-btn">Nap befejezése (Fel a szobába)</button>
         <button id="btn-pause-restart" class="iron-btn">Nap újraindítása</button>
         <button id="btn-pause-mainmenu" class="iron-btn sell-btn">Kilépés a főmenübe</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CSŐD / ELVESZETT HÍRNÉV — KÖTELEZŐ ÚJRAKEZDÉS MODÁL -->
+  <div id="bankruptcy-modal" class="modal-backdrop hidden">
+    <div class="wood-panel new-tavern-card bankrupt-card">
+      <div id="bankrupt-badge" class="emblem-badge danger-badge">HÍRNÉV ELFOGYOTT — CSŐD!</div>
+      <h2 class="modal-title">Bezárt a kocsma!</h2>
+      <p id="bankrupt-desc" class="menu-subtitle">
+        A hírneved 0-ra csökkent, a vendégek elpártoltak — újra kell nyitnod a kocsmát az 1. Naptól!
+      </p>
+
+      <div class="menu-stats-row">
+        <div class="menu-stat">
+          <span>Elért nap</span>
+          <strong id="bankrupt-day">1. nap</strong>
+        </div>
+        <div class="menu-stat">
+          <span>Kiszolgálva ma</span>
+          <strong id="bankrupt-served">0</strong>
+        </div>
+        <div class="menu-stat">
+          <span>Új kezdő Hírnév</span>
+          <strong id="bankrupt-new-hirnev">25</strong>
+        </div>
+      </div>
+
+      <div class="prestige-compare">
+        <div class="prestige-col prestige-reset-col">
+          <h4>Elveszett (bezárt kocsma)</h4>
+          <ul>
+            <li>Naptár visszaáll <strong>1. NAP</strong>-ra</li>
+            <li>Lerakott tornyok, állomások és jelenlegi <strong>Arany</strong></li>
+            <li>Fizikai <strong>kocsma-felújítások</strong> és berendezések (2. fül)</li>
+            <li>Rendes Bronz és Ezüst Szerencseautomata buffok</li>
+          </ul>
+        </div>
+        <div class="prestige-col prestige-keep-col">
+          <h4>Megmarad (Kocsmáros tudása)</h4>
+          <ul>
+            <li>Összes <strong>Kocsmáros &amp; Aktív Képesség</strong> (Kézikönyv)</li>
+            <li>Feloldott <strong>tornyok, állomások és szinergiák</strong> (1. fül)</li>
+            <li>Felfedezett <strong>Vendéglista</strong> és ismert gyengeségek</li>
+            <li>Minden örökös <strong>Arany Jackpot</strong> áldás!</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="menu-actions">
+        <button id="btn-bankrupt-restart" class="iron-btn primary-btn large-btn">Újrakezdés az 1. Naptól (Új kocsma)</button>
+        <button id="btn-bankrupt-menu" class="iron-btn large-btn">Vissza a főmenübe</button>
       </div>
     </div>
   </div>

@@ -1,10 +1,11 @@
 // Perzisztens meta-haladás (Hírnév, 3 füles Képességfa, fizikai kocsma-felújítások és tutorial állapot)
-import { SKILL_TREE_NODES, SLOT_BUFFS, getSlotSpinCost } from './config.js';
+import { SKILL_TREE_NODES, SLOT_BUFFS, STARTING_HIRNEV, getSlotSpinCost } from './config.js';
 
 const STORAGE_KEY = 'innkeeper_roguelite_v4';
 
 const DEFAULT_SAVE = {
-  hirnev: 0,
+  hirnev: STARTING_HIRNEV,
+  reputationLifeMigrated: true,
   tutorialDone: false,
   // Csak azok a vendégek kerülnek be a Vendéglistába, akikkel már találkoztál a kocsmában!
   discoveredGuests: [],
@@ -101,6 +102,12 @@ export class MetaStorage {
       };
       if (!parsed.currentDay) {
         merged.currentDay = Math.max(1, (parsed.runsPlayed || 0) + 1);
+      }
+      if (!parsed.reputationLifeMigrated) {
+        merged.reputationLifeMigrated = true;
+        if ((merged.hirnev || 0) < STARTING_HIRNEV) {
+          merged.hirnev = STARTING_HIRNEV;
+        }
       }
       return merged;
     } catch {
@@ -366,8 +373,19 @@ export class MetaStorage {
     for (const id of tavernResetIds) {
       this.data.skills[id] = 0;
     }
-    // MEGMARAD: Hírnév, Kocsmáros & Képességek (Kézikönyv), Arzenál/Szinergiák (1. fül), Arany Jackpot áldások!
+    // Kezdő Hírnév biztonsági tartalék biztosítása új kocsmánál (25 + Örökös Jóhírnév bónusz!)
+    const startH = this.getBonuses().startingHirnev;
+    if (this.data.hirnev < startH) {
+      this.data.hirnev = startH;
+    }
+    // MEGMARAD: Hírnév (min. kezdő), Kocsmáros & Képességek (Kézikönyv), Arzenál/Szinergiák (1. fül), Arany Jackpot áldások!
     this.save();
+  }
+
+  // Csőd (0 vagy negatív Hírnév): KÖTELEZŐ újrakezdés az 1. Naptól, friss kezdő Hírnévvel!
+  resetBankruptTavern() {
+    this.data.hirnev = 0;
+    this.openNewTavern();
   }
 
   getBonuses() {
@@ -435,7 +453,8 @@ export class MetaStorage {
     const slotCritMult = 1.75 + Math.max(0, silverCrit * 0.20 - 1) * 0.5;
     const slotHoldBonus = silverHold * 2.5;
     const slotAuraMult = 1 + silverAura * 0.30;
-    const maxPatienceVal = 10 + barRank * 5 + jpPatience * 2;
+    const startingHirnev = STARTING_HIRNEV + jpPatience * 10;
+    const hirnevLossMult = Math.max(0.4, (1 - barRank * 0.2) * Math.pow(0.9, jpPatience));
 
     return {
       // Kocsma felújítások (2. fül) + 4 rejtett berendezés
@@ -449,8 +468,8 @@ export class MetaStorage {
       hasMirror,
       hasVelvetChairs,
       fireplaceSlowMult: hasFireplace ? 0.85 : 1.0, // Kandalló: 15% lassítás minden benti vendégre!
-      maxTavernHp: maxPatienceVal, // Söntéspult: 10 → 15 → 20 (+ Örökös Higgadtság +2/stack) Türelem!
-      maxPatience: maxPatienceVal,
+      startingHirnev, // Kezdő Hírnév új kocsmánál (25 + Örökös Jóhírnév +10/stack)
+      hirnevLossMult, // Söntéspult I–II (-20% / -40%) és Örökös Jóhírnév (-10%/stack) csökkenti a kiszökő vendégek Hírnév-veszteségét!
       renovationCount,
 
       startingGold: Math.round((220 + tableRank * 25) * jackpotGoldMult),
