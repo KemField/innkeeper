@@ -738,7 +738,7 @@ export class TavernUI {
           e.clientX,
           e.clientY,
           'Új ágyúk és állomások',
-          'Az Emeleti hálószoba Parafatabláján [E] oldhatsz fel új italtornyokat (Pálinka, Koktél, Rum) és támogató állomásokat Hírnévért!'
+          'Az Emeleti hálószoba Parafatabláján [E] oldhatsz fel új italtornyokat (Pálinkatapult, Koktélágyú, Rumos-ágyú) és támogató állomásokat Hírnévért!'
         );
       });
       chip.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
@@ -2539,7 +2539,7 @@ export class TavernUI {
     // ===== 1. FÜL: SÖNTÉS ÉS ARZENÁL (5 függőleges oszlop, sorban feloldható tornyokkal + 6 szinergia-híd) =====
     if (this.activeSkillTab === 'arsenal') {
       const LANES_X = [10, 30, 50, 70, 90];
-      const LANE_LABELS = ['Sörágyú', 'Állomások', 'Pálinka', 'Koktél', 'Rum'];
+      const LANE_LABELS = ['Sörágyú', 'Állomások', 'Pálinkatapult', 'Koktél', 'Rum'];
       const TIERS_Y = [18, 41, 64, 87];
 
       const getArsenalPos = (node) => {

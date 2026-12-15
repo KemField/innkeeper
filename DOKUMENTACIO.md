@@ -163,7 +163,7 @@ Kezdetben csak a **Sörágyú (1. szint)** érhető el; a többi torony, támoga
 | Torony | Költség | Ital | Hatótáv | Tűzgyorsaság | Pajzsbontás | Kiszolgálás | Különlegesség és 3D animáció |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Sörágyú** *(kezdő)* | `50g` | Sör | `5,8 m` | `1,50 /mp` | `1,0` | `18` | Padló csapóajtó felnyílik, ollós emelő megemeli a korsó-ágyút; 1–3. szinten átalakul (2. és 3. szint a Parafatablán oldható fel). |
-| **Pálinkás-katapult** | `110g` | Pálinka | `7,2 m` | `0,58 /mp` | `2,2` | `52` | Lassú, magas ívű (`2,6 m`) kupicás katapult hatalmas burst hatással. Melósok és a Boss fő gyengesége. |
+| **Pálinkatapult** | `110g` | Pálinka | `7,2 m` | `0,58 /mp` | `2,2` | `52` | Lassú, magas ívű (`2,6 m`) kupicás katapult hatalmas burst hatással. Melósok és a Boss fő gyengesége. |
 | **Koktélágyú** | `90g` | Koktél | `6,2 m` | `0,92 /mp` | `1,4` | `32` | Kristály keverőtartály + két robotkar (citromkarika + koktélernyő) + rugós kanál; **`2,15 m` területi fröccsenés** (`70%`). Hölgyek gyengesége. |
 | **Rumos-ágyú** | `130g` | Rum | `6,8 m` | `0,78 /mp` | `3,0` | `40` | Nehéz réz-tölgy palackágyú csapóajtós töltéssel; kiváló általános pajzsbontó. Úriemberek és Adóbehajtók gyengesége. |
 
@@ -222,7 +222,7 @@ Mindhárom aktív képesség zárolva indul, és az Emeleti hálószoba íróasz
 Minden fejlesztés szigorú előfeltétel-lánchoz kötött, két külön 3D tárgyra bontva az **Emeleti hálószobában**:
 
 ### A) Parafatabla (`[E]` a falon) — Piros és arany fonalakkal összekötött tervrajzok & cetlik
-- **1. fül — `1. SÖNTÉS ÉS ARZENÁL`:** 5 oszlop (**Sörágyú**, **Állomások**, **Pálinka**, **Koktél**, **Rum**), sorban feloldható tornyokkal (`sor_t1` → `sta_t1` → `pal_t1` → `kok_t1` → `rum_t1`), oszloponkénti 2./3. szint feloldásokkal, és **6 arany Szinergia-híddal**:
+- **1. fül — `1. SÖNTÉS ÉS ARZENÁL`:** 5 oszlop (**Sörágyú**, **Állomások**, **Pálinkatapult**, **Koktél**, **Rum**), sorban feloldható tornyokkal (`sor_t1` → `sta_t1` → `pal_t1` → `kok_t1` → `rum_t1`), oszloponkénti 2./3. szint feloldásokkal, és **6 arany Szinergia-híddal**:
 
 | Szinergia-híd | Összekötött elemek | Előfeltétel | Költség | Effektus |
 | :--- | :--- | :--- | :---: | :--- |
