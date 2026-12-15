@@ -180,6 +180,24 @@ export const TAX_COLLECTOR_INSULTS = [
   'Kassza kiürítve — viszlát holnap!',
 ];
 
+// Törzsvendég (szövetséges dumagép) szövegei, amikkel feltartja a többi vendéget
+export const REGULAR_PATRON_QUIPS = [
+  'Hallod, meséljek a 84-es szüretemről?!',
+  'Várj má’, még egy rövid sztorit!',
+  'Na ne siess, ülj le mellém egy szóra!',
+  'Ismered azt a viccet, hogy bemegy a molnár…?',
+  'Édesapáddal mennyit ittunk itt régen!',
+  'Gyere vissza, még el se mondtam a végét!',
+];
+
+// Menekülő vendégek felkiáltásai, amikor a Büdös alkesz kergeti őket
+export const SCARED_FLEE_QUIPS = [
+  'Fúj, micsoda bűz!',
+  'Meneküljünk, utolér!',
+  'Valaki nyisson ablakot!!',
+  'Húzzunk innen gyorsan!',
+];
+
 export const DRINK_TYPES = {
   sor: {
     id: 'sor',
@@ -405,6 +423,43 @@ export const GUEST_TYPES = {
     scale: 1.02,
     callouts: ['Hol az adó?!', 'Hukk... milyen adó?', 'Kasszát ide!', 'Még egy rumot!'],
     description: 'Nem inni jött, hanem beszedni a dézsmát! Ha józanul a Söntéspulthoz ér, 45 Aranyat rabol a kasszából. Ha viszont időben leitatod — főleg Rummal — elfelejti az adót és boldogan kisétál!',
+  },
+  agressziv: {
+    id: 'agressziv',
+    category: 'specialis',
+    name: 'Agresszív iszákos',
+    subtitle: 'Kötekedő bajkeverő (Taunt)',
+    weakness: 'rum',
+    tolerance: 22,
+    toleranceLabel: 'Nagyon magas',
+    speedLabel: 'Lassú',
+    intoxicationMax: 155,
+    speed: 1.4,
+    goldReward: 38,
+    tavernDamage: 2,
+    tauntsTurrets: true,
+    scale: 1.16,
+    callouts: ['ENGEM SZOLGÁLJ KI ELŐSZÖR!', 'IDE A KORSÓT!', 'HOZZÁM BESZÉLSZ?!', 'NEHOGY MÁST NÉZZ!'],
+    description: 'Hangoskodó, izmos kötekedő, aki minden italtorony figyelmét KÖTELEZŐEN magára vonja! Amíg a hatótávban van, minden ágyú csak őt lövi, így fedezve a mögötte jövő vendégeket. Erős Rummal gyorsan leszerelhető.',
+  },
+  budos: {
+    id: 'budos',
+    category: 'specialis',
+    name: 'Büdös alkesz',
+    subtitle: 'Csöves kocsmatöltelék (Gyorsító)',
+    weakness: 'koktel',
+    tolerance: 10,
+    toleranceLabel: 'Közepes',
+    speedLabel: 'Fürge',
+    intoxicationMax: 95,
+    speed: 1.95,
+    goldReward: 34,
+    tavernDamage: 1,
+    scaresAheadRadius: 5.2,
+    hasteBoost: 1.55,
+    scale: 0.98,
+    callouts: ['Adj má’ egy kortyot!', 'Hehe, ne fussatok!', 'Hová szaladsz, koma?!', 'Büff…!'],
+    description: 'Elviselhetetlen bűzfelhőt áraszt maga körül! Minden előtte haladó vendég pánikba esve menekül előle és +55%-kal felgyorsul. Egy illatos, gyümölcsös Koktél azonnal elnyomja a szagát és lecsendesíti!',
   },
   boss: {
     id: 'boss',
@@ -997,6 +1052,27 @@ export const SKILL_TREE_NODES = [
     },
   },
   {
+    id: 'torzsvendeg',
+    branch: 'bartender',
+    name: 'Törzsvendég',
+    shortName: 'Törzsvendég',
+    icon: 'torzsvendeg',
+    pos: { x: 80, y: 55 },
+    maxRank: 3,
+    baseCost: 26,
+    costStep: 18,
+    requires: ['batoritoKialtas'],
+    effectText: (r) => {
+      const windows = ['00:00–02:00 (2 óra)', '22:00–03:00 (5 óra)', '20:00–04:00 (8 óra)'];
+      if (r >= 3) {
+        return `MAX: A Törzsvendég ${windows[2]} között járkál a kocsmában, dumál és zaklatja a vendégeket (-55% lassítás + megállítás)!`;
+      }
+      const nextIdx = Math.min(2, r);
+      const slowPct = [45, 50, 55][nextIdx];
+      return `${r === 0 ? 'Feloldja a Törzsvendéget' : `Tovább marad a Törzsvendég`}: ${windows[nextIdx]} között ott van a kocsmában, odamegy a vendégekhez, dumál velük és lelassítja (-${slowPct}%) meg feltartja őket!`;
+    },
+  },
+  {
     id: 'hazAjandekaPlus',
     branch: 'bartender',
     name: 'A ház ajándéka',
@@ -1168,20 +1244,29 @@ export function generateDayShift(dayNum, tableRank = 0) {
       return r < (progress < 0.35 ? 0.68 : 0.56) ? 'holgy' : 'melos';
     }
     if (dayNum === 2) {
-      if (r < 0.42) return 'holgy';
-      if (r < 0.78) return 'melos';
+      if (progress > 0.35 && progress < 0.78 && r < 0.14) return 'agressziv';
+      if (progress > 0.42 && progress < 0.82 && r >= 0.14 && r < 0.25) return 'budos';
+      if (r < 0.5) return 'holgy';
+      if (r < 0.8) return 'melos';
       return 'uriember';
     }
     if (dayNum === 3) {
-      if (r < 0.34) return 'holgy';
-      if (r < 0.64) return 'melos';
-      if (r < 0.88) return 'uriember';
-      return progress > 0.25 ? 'adobehajto' : 'uriember';
+      if (progress > 0.25 && r < 0.12) return 'agressziv';
+      if (progress > 0.3 && r >= 0.12 && r < 0.23) return 'budos';
+      if (progress > 0.25 && r >= 0.23 && r < 0.33) return 'adobehajto';
+      if (r < 0.55) return 'holgy';
+      if (r < 0.78) return 'melos';
+      return 'uriember';
     }
-    // 4+ nap: teljes keverék, csúcsidőben több Melós és Adóbehajtó
-    const taxShare = progress > 0.2 && progress < 0.85 ? Math.min(0.18, 0.1 + dayNum * 0.01) : 0.06;
-    if (r < taxShare) return 'adobehajto';
-    const r2 = (r - taxShare) / Math.max(0.01, 1 - taxShare);
+    // 4+ nap: teljes keverék, csúcsidőben Agresszív iszákos, Büdös alkesz és Adóbehajtó!
+    const specShare = progress > 0.18 && progress < 0.88 ? Math.min(0.36, 0.24 + dayNum * 0.015) : 0.12;
+    if (r < specShare) {
+      const sr = r / Math.max(0.01, specShare);
+      if (sr < 0.36) return 'agressziv';
+      if (sr < 0.70) return 'budos';
+      return 'adobehajto';
+    }
+    const r2 = (r - specShare) / Math.max(0.01, 1 - specShare);
     if (r2 < 0.36) return 'melos';
     if (r2 < 0.68) return 'holgy';
     return 'uriember';
@@ -1216,6 +1301,18 @@ export function generateDayShift(dayNum, tableRank = 0) {
   pushWindow(earlyCount, 2.0, durationSeconds * 0.29);
   pushWindow(peakCount, durationSeconds * 0.31, durationSeconds * 0.79);
   pushWindow(lateCount, durationSeconds * 0.81, durationSeconds * 0.955);
+
+  // 2. naptól garantáljuk, hogy legalább 1 Agresszív iszákos és 1 Büdös alkesz érkezzen a csúcsidőben!
+  if (dayNum >= 2 && spawns.length >= 6) {
+    if (!spawns.some((s) => s.type === 'agressziv')) {
+      const idx = Math.min(spawns.length - 2, earlyCount + Math.floor(peakCount * 0.35));
+      spawns[idx].type = 'agressziv';
+    }
+    if (!spawns.some((s) => s.type === 'budos')) {
+      const idx = Math.min(spawns.length - 2, earlyCount + Math.floor(peakCount * 0.65));
+      spawns[idx].type = 'budos';
+    }
+  }
 
   // Minden 5. napon (5., 10., 15. NAP) éjfél körül (00:00 = 60% = 66 mp) érkezik a Boss!
   if (isBossDay) {

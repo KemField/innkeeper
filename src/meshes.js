@@ -3849,6 +3849,12 @@ export function createGuestMesh(guestType) {
   } else if (guestType === 'adobehajto') {
     torsoColor = 0x2c2930;
     pantsColor = 0x1c1a20;
+  } else if (guestType === 'agressziv') {
+    torsoColor = 0x9e2121;
+    pantsColor = 0x2e231c;
+  } else if (guestType === 'budos') {
+    torsoColor = 0x586346;
+    pantsColor = 0x3b3d2f;
   } else if (guestType === 'boss') {
     torsoColor = 0x7c2020;
     pantsColor = 0x38281c;
@@ -3875,6 +3881,58 @@ export function createGuestMesh(guestType) {
     const apron = new THREE.Mesh(getBoxGeo(0.56, 0.76, 0.08), lowMat(0x52311b));
     apron.position.set(0, 0.78, 0.23);
     bodyPivot.add(apron);
+  } else if (guestType === 'agressziv') {
+    torso = new THREE.Mesh(getBoxGeo(0.76, 0.82, 0.5), torsoMat);
+    torso.position.y = 0.94;
+    const strap = new THREE.Mesh(getBoxGeo(0.8, 0.14, 0.54), lowMat(0x2b190e));
+    strap.position.y = 0.72;
+    bodyPivot.add(strap);
+    const tauntRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.62, 0.84, 18),
+      new THREE.MeshBasicMaterial({
+        color: 0xff3b3b,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+      })
+    );
+    tauntRing.rotation.x = -Math.PI / 2;
+    tauntRing.position.y = 0.08;
+    root.add(tauntRing);
+    root.userData.tauntRing = tauntRing;
+  } else if (guestType === 'budos') {
+    torso = new THREE.Mesh(getBoxGeo(0.58, 0.78, 0.4), torsoMat);
+    torso.position.y = 0.86;
+    const patch = new THREE.Mesh(getBoxGeo(0.24, 0.22, 0.42), lowMat(0x7c6a48));
+    patch.position.set(0.14, 0.78, 0.01);
+    bodyPivot.add(patch);
+    const stinkRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.82, 16),
+      new THREE.MeshBasicMaterial({
+        color: 0x8be040,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.52,
+        depthWrite: false,
+      })
+    );
+    stinkRing.rotation.x = -Math.PI / 2;
+    stinkRing.position.y = 0.07;
+    root.add(stinkRing);
+
+    // 5 lebegő zöld bűzfelhő-pamacs körülötte
+    const stinkClouds = [];
+    const stinkMat = lowMat(0x7ac73c, { emissive: 0x3b6e12, emissiveIntensity: 0.45 });
+    for (let s = 0; s < 5; s++) {
+      const puff = new THREE.Mesh(getDodecaGeo(0.14 + (s % 2) * 0.04), stinkMat);
+      const ang = (s / 5) * Math.PI * 2;
+      puff.position.set(Math.cos(ang) * 0.62, 0.9 + (s % 3) * 0.32, Math.sin(ang) * 0.62);
+      root.add(puff);
+      stinkClouds.push({ mesh: puff, phase: ang, baseY: 0.85 + (s % 3) * 0.34, radius: 0.56 + (s % 2) * 0.16 });
+    }
+    root.userData.stinkClouds = stinkClouds;
+    root.userData.stinkRing = stinkRing;
   } else if (guestType === 'boss') {
     torso = new THREE.Mesh(getCylGeo(0.48, 0.56, 0.92, 8), torsoMat);
     torso.position.y = 0.96;
@@ -3958,6 +4016,37 @@ export function createGuestMesh(guestType) {
     const goldSeal = new THREE.Mesh(getBoxGeo(0.14, 0.14, 0.12), lowMat(0xffd046));
     ledger.add(goldSeal);
     rightArm.add(ledger);
+  } else if (guestType === 'agressziv') {
+    // Vörös fejpánt + dühös összevont szemöldök + kecskeszakáll
+    const headband = new THREE.Mesh(getCylGeo(0.295, 0.295, 0.1, 8), lowMat(0xe02828));
+    headband.position.y = 0.12;
+    hatMesh = headband;
+    const browL = new THREE.Mesh(getBoxGeo(0.13, 0.04, 0.06), lowMat(0x3a1c0e));
+    browL.position.set(-0.09, 0.1, 0.25);
+    browL.rotation.z = -0.35;
+    const browR = new THREE.Mesh(getBoxGeo(0.13, 0.04, 0.06), lowMat(0x3a1c0e));
+    browR.position.set(0.09, 0.1, 0.25);
+    browR.rotation.z = 0.35;
+    head.add(browL, browR);
+    const goatee = new THREE.Mesh(getBoxGeo(0.22, 0.16, 0.12), lowMat(0x3d2214));
+    goatee.position.set(0, -0.15, 0.22);
+    head.add(goatee);
+  } else if (guestType === 'budos') {
+    // Kócos szakáll + szakadt gyapjú sapka + zöld üveg a kezében
+    const beanie = new THREE.Mesh(getConeGeo(0.29, 0.32, 6), lowMat(0x4a4f38));
+    beanie.position.set(0, 0.28, -0.04);
+    beanie.rotation.x = -0.25;
+    hatMesh = beanie;
+    const beard = new THREE.Mesh(getBoxGeo(0.32, 0.24, 0.18), lowMat(0x635b49));
+    beard.position.set(0, -0.15, 0.18);
+    head.add(beard);
+    const bottle = new THREE.Mesh(
+      getCylGeo(0.06, 0.09, 0.36, 7),
+      lowMat(0x4c8a36, { emissive: 0x1c3d10, emissiveIntensity: 0.35 })
+    );
+    bottle.position.set(0, -0.26, 0.18);
+    bottle.rotation.x = 0.45;
+    rightArm.add(bottle);
   } else if (guestType === 'boss') {
     const crown = new THREE.Mesh(getCylGeo(0.3, 0.24, 0.26, 6), lowMat(0xffc933));
     crown.position.y = 0.28;
@@ -3972,7 +4061,118 @@ export function createGuestMesh(guestType) {
   if (hatMesh) head.add(hatMesh);
   bodyPivot.add(head);
 
-  root.userData = { bodyPivot, leftLeg, rightLeg, leftArm, rightArm, head };
+  root.userData = { ...root.userData, bodyPivot, leftLeg, rightLeg, leftArm, rightArm, head };
+  return root;
+}
+
+// Barátságos 3D Törzsvendég (Kocsmáros skilltree — dumál és feltartja a többi vendéget!)
+export function createRegularPatronMesh() {
+  const root = new THREE.Group();
+  const bodyPivot = new THREE.Group();
+  root.add(bodyPivot);
+
+  const skin = lowMat(0xf0be95);
+  const noseRed = lowMat(0xd96b5c);
+  const vestMat = lowMat(0x2f7d4b);
+  const shirtMat = lowMat(0xf2e4c4);
+  const pantsMat = lowMat(0x4a3b2c);
+  const hatMat = lowMat(0x5c3c1e);
+
+  const legGeo = getBoxGeo(0.22, 0.5, 0.24);
+  const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+  leftLeg.position.set(-0.15, 0.25, 0);
+  bodyPivot.add(leftLeg);
+  const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+  rightLeg.position.set(0.15, 0.25, 0);
+  bodyPivot.add(rightLeg);
+
+  // Kerek kis sörhas + zöld mellény
+  const torso = new THREE.Mesh(getCylGeo(0.36, 0.42, 0.78, 8), vestMat);
+  torso.position.y = 0.88;
+  torso.castShadow = true;
+  bodyPivot.add(torso);
+
+  const shirtFront = new THREE.Mesh(getBoxGeo(0.28, 0.65, 0.12), shirtMat);
+  shirtFront.position.set(0, 0.9, 0.35);
+  bodyPivot.add(shirtFront);
+
+  const armGeo = getBoxGeo(0.18, 0.52, 0.18);
+  const leftArm = new THREE.Mesh(armGeo, shirtMat);
+  leftArm.position.set(-0.44, 0.98, 0);
+  bodyPivot.add(leftArm);
+
+  const rightArm = new THREE.Mesh(armGeo, shirtMat);
+  rightArm.position.set(0.44, 0.98, 0);
+  bodyPivot.add(rightArm);
+
+  const mug = createDrinkPropMesh('sor');
+  mug.position.set(0, -0.26, 0.24);
+  rightArm.add(mug);
+
+  // Fej (pirosas orr, ősz bajusz, tollas kocsmai kalap)
+  const head = new THREE.Group();
+  head.position.set(0, 1.48, 0);
+  const skull = new THREE.Mesh(getDodecaGeo(0.27), skin);
+  skull.castShadow = true;
+  head.add(skull);
+
+  const nose = new THREE.Mesh(getSphereGeo(0.065, 6, 5), noseRed);
+  nose.position.set(0, 0.0, 0.27);
+  head.add(nose);
+
+  const stache = new THREE.Mesh(getBoxGeo(0.32, 0.08, 0.1), lowMat(0xd6cfc2));
+  stache.position.set(0, -0.07, 0.25);
+  head.add(stache);
+
+  const eyeMat = lowMat(0x1f1914);
+  for (const ex of [-0.09, 0.09]) {
+    const eye = new THREE.Mesh(getBoxGeo(0.05, 0.05, 0.05), eyeMat);
+    eye.position.set(ex, 0.06, 0.24);
+    head.add(eye);
+  }
+
+  const brim = new THREE.Mesh(getCylGeo(0.38, 0.4, 0.06, 8), hatMat);
+  brim.position.y = 0.21;
+  head.add(brim);
+  const crown = new THREE.Mesh(getCylGeo(0.22, 0.27, 0.22, 7), hatMat);
+  crown.position.y = 0.34;
+  head.add(crown);
+  const feather = new THREE.Mesh(getConeGeo(0.055, 0.3, 5), lowMat(0xf5c842));
+  feather.position.set(0.22, 0.42, 0);
+  feather.rotation.z = -0.5;
+  head.add(feather);
+  bodyPivot.add(head);
+
+  // Barátságos zöld-arany dumáló aura-gyűrű a lába körül
+  const chatterRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.92, 1.0, 32),
+    new THREE.MeshBasicMaterial({
+      color: 0x5be382,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.48,
+      depthWrite: false,
+    })
+  );
+  chatterRing.rotation.x = -Math.PI / 2;
+  chatterRing.position.y = 0.08;
+  root.add(chatterRing);
+
+  const chatterFill = new THREE.Mesh(
+    new THREE.CircleGeometry(0.94, 32),
+    new THREE.MeshBasicMaterial({
+      color: 0x5be382,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.09,
+      depthWrite: false,
+    })
+  );
+  chatterFill.rotation.x = -Math.PI / 2;
+  chatterFill.position.y = 0.075;
+  root.add(chatterFill);
+
+  root.userData = { bodyPivot, leftLeg, rightLeg, leftArm, rightArm, head, chatterRing, chatterFill };
   return root;
 }
 

@@ -284,6 +284,22 @@ export function getSvgIcon(name) {
       <path d="M10.5 17.5c0-3.8 3.2-6 6.5-4.6 1.8-3 7.2-3 9 0 3.2-1.1 6.5 1.2 6 4.6H10.5z" fill="#fffdf0" stroke="#d9a432" stroke-width="1.6"/>
       <polygon points="36,9 37.5,12.5 41,13 38.2,15.5 39,19 36,17 33,19 33.8,15.5 31,13 34.5,12.5" fill="#fff4a8"/>
     </svg>`,
+
+    // TÖRZSVENDÉG IKON (barátságos bajuszos törzsvendég kalapban, korsóval és beszédbuborékkal)
+    torzsvendeg: `<svg viewBox="0 0 48 48" fill="none">
+      <path d="M8 42c1-9 7-14 15-14s14 5 15 14H8z" fill="#3a6b48" stroke="#18331f" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M16 29h14v13H16z" fill="#e6d6b5" stroke="#4d361d" stroke-width="1.5"/>
+      <circle cx="23" cy="21" r="9" fill="#ebb485" stroke="#4a2611" stroke-width="2.1"/>
+      <path d="M13 15c3-5 17-5 20 0H13z" fill="#4f3522" stroke="#24150b" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M29 12l6-4-2 6" fill="#e04f3e" stroke="#5c1710" stroke-width="1.4" stroke-linejoin="round"/>
+      <circle cx="20" cy="20" r="1.4" fill="#21140c"/><circle cx="26" cy="20" r="1.4" fill="#21140c"/>
+      <circle cx="23" cy="23" r="2" fill="#d97268"/>
+      <path d="M17 25.5c2.5-1.8 4.5-1.5 6 0 1.5-1.5 3.5-1.8 6 0" stroke="#c8c2b6" stroke-width="2.6" stroke-linecap="round"/>
+      <rect x="33" y="28" width="9" height="12" rx="1.8" fill="#d99426" stroke="#4a260a" stroke-width="1.8"/>
+      <path d="M32 28.5c0-2 2-3.2 4-2.5 1.2-1.5 4-1.5 5 0 1.8-.5 3.5.8 3 2.5H32z" fill="#fff7e2"/>
+      <path d="M31 6h12a3 3 0 013 3v6a3 3 0 01-3 3h-5l-4 3.5V18h-3a3 3 0 01-3-3V9a3 3 0 013-3z" fill="#fff7df" stroke="#5c3a16" stroke-width="1.8" stroke-linejoin="round"/>
+      <circle cx="34.5" cy="12" r="1.2" fill="#5c3a16"/><circle cx="38" cy="12" r="1.2" fill="#5c3a16"/><circle cx="41.5" cy="12" r="1.2" fill="#5c3a16"/>
+    </svg>`,
   };
 
   return icons[name] || icons.gold;
@@ -378,6 +394,58 @@ function getGuestPortraitHtml(spec) {
       <circle cx="35" cy="80" r="4.2" fill="#ffd447" stroke="#5c3105" stroke-width="1.4"/>
       <path d="M84 82c0-7 6-11 11-11s11 4 11 11c0 9-5 15-11 15s-11-6-11-15z" fill="#d4952a" stroke="#4f2c08" stroke-width="2.1"/>
       <path d="M90 71l5-6 5 6" fill="#d4952a" stroke="#4f2c08" stroke-width="1.8"/>
+    </svg>`;
+  }
+
+  if (guestId === 'agressziv') {
+    return `<svg viewBox="0 0 124 152" fill="none">
+      ${pedestal}
+      <circle cx="62" cy="130" r="42" fill="none" stroke="#ff3b3b" stroke-width="2.5" stroke-dasharray="6 5" opacity="0.75"/>
+      <rect x="41" y="102" width="15" height="27" rx="4" fill="#2e2320" stroke="#140e0c" stroke-width="2.2"/>
+      <rect x="68" y="102" width="15" height="27" rx="4" fill="#2e2320" stroke="#140e0c" stroke-width="2.2"/>
+      <path d="M30 56c0-9 9-14 18-14h28c9 0 18 5 18 14v50H30V56z" fill="#8c1f1f" stroke="#2e0909" stroke-width="2.5"/>
+      <path d="M44 48h36v54H44z" fill="#2b2626" stroke="#141111" stroke-width="1.8"/>
+      <path d="M52 54h20l-10 24z" fill="#d9a176"/>
+      <rect x="30" y="92" width="64" height="10" fill="#241510" stroke="#100906" stroke-width="2"/>
+      <rect x="55" y="93" width="14" height="8" rx="1.5" fill="#d9a43d" stroke="#4d2c08" stroke-width="1.5"/>
+      <circle cx="24" cy="76" r="10.5" fill="#e59a72" stroke="#4f2414" stroke-width="2.3"/>
+      <circle cx="100" cy="76" r="10.5" fill="#e59a72" stroke="#4f2414" stroke-width="2.3"/>
+      <circle cx="62" cy="35" r="16.5" fill="#e69b72" stroke="#4d2414" stroke-width="2.3"/>
+      <rect x="45" y="23" width="34" height="7" rx="2" fill="#d92424" stroke="#4d0b0b" stroke-width="2"/>
+      <path d="M79 25l11-4-3 9-8-2z" fill="#d92424" stroke="#4d0b0b" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M50 32l9 4M74 32l-9 4" stroke="#2b0e08" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="56" cy="37" r="2.2" fill="#210c06"/><circle cx="68" cy="37" r="2.2" fill="#210c06"/>
+      <path d="M54 45c3-3 13-3 16 0" stroke="#36130b" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M55 47h14l-4 7h-6l-4-7z" fill="#3a2016"/>
+      <circle cx="96" cy="24" r="10" fill="#b81c1c" stroke="#ffe07d" stroke-width="2"/>
+      <circle cx="96" cy="24" r="4.5" fill="none" stroke="#fff2cc" stroke-width="1.8"/>
+      <path d="M96 16v4M96 28v4M88 24h4M100 24h4" stroke="#fff2cc" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  if (guestId === 'budos') {
+    return `<svg viewBox="0 0 124 152" fill="none">
+      ${pedestal}
+      <ellipse cx="62" cy="128" rx="46" ry="12" fill="#74c93a" opacity="0.22"/>
+      <circle cx="24" cy="48" r="11" fill="#82db3e" opacity="0.45"/>
+      <circle cx="34" cy="36" r="8" fill="#a2eb52" opacity="0.48"/>
+      <circle cx="98" cy="46" r="12" fill="#74c93a" opacity="0.42"/>
+      <circle cx="90" cy="32" r="7.5" fill="#b4f26b" opacity="0.48"/>
+      <path d="M22 68c-4-8 4-12 0-20M102 64c4-8-4-12 0-20" stroke="#7fd93b" stroke-width="2.6" stroke-linecap="round" opacity="0.75"/>
+      <rect x="44" y="106" width="13" height="23" rx="3" fill="#4a402c" stroke="#1f1a10" stroke-width="2.1"/>
+      <rect x="67" y="106" width="13" height="23" rx="3" fill="#4a402c" stroke="#1f1a10" stroke-width="2.1"/>
+      <path d="M35 60c0-8 7-13 15-13h24c8 0 15 5 15 13l4 48H31l4-48z" fill="#5e6b3d" stroke="#242b16" stroke-width="2.4" stroke-linejoin="round"/>
+      <rect x="43" y="72" width="14" height="12" rx="1.5" fill="#7c5d3a" stroke="#2e2011" stroke-width="1.6"/>
+      <path d="M46 72v12M54 72v12" stroke="#2e2011" stroke-width="1" stroke-dasharray="2 2"/>
+      <path d="M35 96h54" stroke="#8c7a52" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="62" cy="38" r="14.5" fill="#d9bd96" stroke="#473522" stroke-width="2.1"/>
+      <path d="M47 30c2-11 10-16 15-16s13 5 15 16H47z" fill="#4d5c32" stroke="#1e2612" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M49 41c2 10 8 15 13 15s11-5 13-15c-4 2-8 2-13 2s-9 0-13-2z" fill="#63513a" stroke="#2b2116" stroke-width="1.8"/>
+      <circle cx="57" cy="36" r="2" fill="#211810"/><circle cx="68" cy="38" r="2.4" fill="#211810"/>
+      <circle cx="62" cy="40" r="2.8" fill="#c96b6b"/>
+      <rect x="86" y="72" width="12" height="24" rx="3" fill="#468c2e" stroke="#193b0e" stroke-width="2"/>
+      <rect x="89" y="64" width="6" height="9" fill="#387324" stroke="#193b0e" stroke-width="1.6"/>
+      <rect x="88" y="80" width="8" height="7" fill="#e6dcb8"/>
     </svg>`;
   }
 
@@ -478,10 +546,11 @@ export class TavernUI {
       sleepHirnev: document.getElementById('sleep-hirnev'),
       sleepThirdLabel: document.getElementById('sleep-third-label'),
       sleepClock: document.getElementById('sleep-clock'),
-      // Világ-UI: Kocsmáros felirat, Tavern Master szobajelzők, Kingdom Rush körmenü
+      // Világ-UI: Kocsmáros felirat, Törzsvendég felirat, Tavern Master szobajelzők, Kingdom Rush körmenü
       worldUiLayer: document.getElementById('world-ui-layer'),
       heroNameTag: document.getElementById('hero-name-tag'),
       heroWasdHint: document.getElementById('hero-wasd-hint'),
+      regularNameTag: document.getElementById('regular-name-tag'),
       roomBadgeCellar: document.getElementById('room-badge-cellar'),
       roomBadgeVip: document.getElementById('room-badge-vip'),
       iconLockCellar: document.getElementById('icon-lock-cellar'),
@@ -1754,7 +1823,7 @@ export class TavernUI {
       },
       specialis: {
         title: 'Speciális vendégek',
-        text: 'Figyelj az Adóbehajtóra! Ha kijózanodva ér a pulthoz, meglopja a kasszát — itasd le útközben!',
+        text: 'Rendkívüli bajkeverők! Az Adóbehajtó meglopja a kasszát, az Agresszív iszákos magára vonja az összes torony tüzét, a Büdös alkesz pedig pánikszerű futásra kényszeríti az előtte haladókat!',
       },
       bossok: {
         title: 'Bossok csarnoka',
@@ -1943,6 +2012,16 @@ export class TavernUI {
       }
     }
 
+    // 0b. Törzsvendég (szövetséges dumagép) névjelzője, amikor bent tartózkodik a kocsmában
+    if (this.game.regularPatron && this.el.regularNameTag) {
+      const rp = this.game.regularPatron;
+      const rpPos = this.game.projectToScreen(rp.x, 2.2, rp.z);
+      this.el.regularNameTag.classList.remove('hidden');
+      this.el.regularNameTag.style.transform = `translate3d(${Math.round(rpPos.x)}px, ${Math.round(rpPos.y)}px, 0) translate(-50%, -100%)`;
+    } else if (this.el.regularNameTag) {
+      this.el.regularNameTag.classList.add('hidden');
+    }
+
     // 1. Kingdom Rush Körmenü a kiválasztott torony körül
     if (this.game.selectedTower) {
       const pad = this.game.selectedTower.pad;
@@ -2054,8 +2133,16 @@ export class TavernUI {
         el.className = 'guest-bar-wrap';
         if (item.isBoss) el.classList.add('boss');
         if (item.isTaxCollector) el.classList.add('tax');
+        if (item.tauntsTurrets) el.classList.add('taunt');
+        if (item.isStinker) el.classList.add('stinker');
+        const specialPill = item.tauntsTurrets
+          ? '<span class="guest-special-pill taunt-pill">PROVOKÁL!</span>'
+          : item.isStinker
+          ? '<span class="guest-special-pill stinker-pill">BŰZ!</span>'
+          : '';
         el.innerHTML = `
           <div class="plateup-bubble hidden" title="Felfedett italgyengeség"></div>
+          ${specialPill}
           <div class="guest-top-row">
             <div class="weakness-badge" title="Ismeretlen italgyengeség (Rendelésfelvevő pult fedi fel)">?</div>
             <span class="guest-name-tag">${item.name}</span>
@@ -2236,17 +2323,24 @@ export class TavernUI {
     this.el.handbookHirnevVal.textContent = this.storage.getHirnev();
     const byId = Object.fromEntries(SKILL_TREE_NODES.map((n) => [n.id, n]));
 
-    const passiveIds = ['furgeLeptek', 'hazigazdaAura', 'batoritoKialtas'];
+    const passiveIds = ['furgeLeptek', 'hazigazdaAura', 'batoritoKialtas', 'torzsvendeg'];
     const activeIds = ['hazAjandekaPlus', 'zaroraKolompPlus', 'oriashordoPlus'];
 
-    const renderPageChain = (ids, svgEl, nodesEl) => {
+    const leftCoords = [
+      { x: 24, y: 24 },
+      { x: 76, y: 24 },
+      { x: 76, y: 74 },
+      { x: 24, y: 74 },
+    ];
+    const rightCoords = [
+      { x: 18, y: 48 },
+      { x: 50, y: 48 },
+      { x: 82, y: 48 },
+    ];
+
+    const renderPageChain = (ids, svgEl, nodesEl, coords) => {
       svgEl.innerHTML = '';
       nodesEl.innerHTML = '';
-      const coords = [
-        { x: 18, y: 48 },
-        { x: 50, y: 48 },
-        { x: 82, y: 48 },
-      ];
       const svgParts = [
         `<defs><filter id="hbGoldGlow" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`,
       ];
@@ -2319,8 +2413,8 @@ export class TavernUI {
       });
     };
 
-    renderPageChain(passiveIds, this.el.hbSvgLeft, this.el.hbNodesLeft);
-    renderPageChain(activeIds, this.el.hbSvgRight, this.el.hbNodesRight);
+    renderPageChain(passiveIds, this.el.hbSvgLeft, this.el.hbNodesLeft, leftCoords);
+    renderPageChain(activeIds, this.el.hbSvgRight, this.el.hbNodesRight, rightCoords);
 
     const activeNode = byId[this.selectedHandbookSkillId] || byId.furgeLeptek;
     if (activeNode) this.renderHandbookDetail(activeNode);

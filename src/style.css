@@ -1146,6 +1146,27 @@ body {
   transform: translate3d(-999px, -999px, 0);
 }
 
+/* Törzsvendég (szövetséges dumagép) smaragd-arany lebegő címkéje */
+.regular-name-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: linear-gradient(180deg, rgba(30, 82, 52, 0.95), rgba(16, 48, 30, 0.95));
+  border: 1.5px solid #82e89d;
+  border-radius: 6px;
+  padding: 2px 9px;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #e3ffe9;
+  text-shadow: 0 1px 2px #000;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.68), 0 0 10px rgba(102, 232, 138, 0.35);
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+  transform: translate3d(-999px, -999px, 0);
+}
+
 .ability-btn .ab-icon {
   width: 44px;
   height: 44px;
@@ -2304,6 +2325,67 @@ body {
 .guest-bar-wrap.tax .guest-name-tag {
   color: #ff9c9c;
   background: rgba(45, 15, 25, 0.88);
+}
+
+.guest-bar-wrap.taunt .guest-name-tag {
+  color: #ffd0d0;
+  background: rgba(115, 16, 16, 0.92);
+  border: 1px solid #ff4a4a;
+}
+
+.guest-bar-wrap.taunt .dual-bars {
+  border-color: rgba(255, 74, 74, 0.72);
+  box-shadow: 0 0 8px rgba(255, 58, 58, 0.45);
+}
+
+.guest-bar-wrap.stinker .guest-name-tag {
+  color: #d9ffb8;
+  background: rgba(34, 62, 18, 0.92);
+  border: 1px solid #88e044;
+}
+
+.guest-bar-wrap.stinker .dual-bars {
+  border-color: rgba(136, 224, 68, 0.7);
+  box-shadow: 0 0 8px rgba(124, 214, 52, 0.42);
+}
+
+.guest-special-pill {
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  line-height: 1.25;
+  margin-bottom: 1px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+}
+
+.taunt-pill {
+  background: linear-gradient(180deg, #d92626, #8f1111);
+  color: #fff3d1;
+  border: 1px solid #ff9999;
+  box-shadow: 0 0 8px rgba(255, 58, 58, 0.65);
+  animation: tauntPulse 1.1s ease-in-out infinite;
+}
+
+.stinker-pill {
+  background: linear-gradient(180deg, #5da825, #326311);
+  color: #f0ffd9;
+  border: 1px solid #b4f56e;
+  box-shadow: 0 0 8px rgba(132, 224, 60, 0.55);
+}
+
+@keyframes tauntPulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(1.08);
+    filter: brightness(1.2);
+  }
 }
 
 .dual-bars {
@@ -3922,7 +4004,7 @@ body {
 .handbook-tree-wrap {
   position: relative;
   flex: 1;
-  min-height: 210px;
+  min-height: 245px;
   width: 100%;
   margin-top: 8px;
 }

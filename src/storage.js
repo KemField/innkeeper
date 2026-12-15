@@ -49,6 +49,7 @@ const DEFAULT_SAVE = {
     furgeLeptek: 0,
     hazigazdaAura: 0,
     batoritoKialtas: 0,
+    torzsvendeg: 0,
     hazAjandekaPlus: 0,
     zaroraKolompPlus: 0,
     oriashordoPlus: 0,
@@ -347,6 +348,16 @@ export class MetaStorage {
     const speedRank = s.furgeLeptek || 0;
     const auraRank = s.hazigazdaAura || 0;
     const rallyRank = s.batoritoKialtas || 0;
+    const regularRank = s.torzsvendeg || 0;
+
+    // Törzsvendég idősávok (18:00 = 0.0, 20:00 = 0.2, 22:00 = 0.4, 00:00 = 0.6, 02:00 = 0.8, 03:00 = 0.9, 04:00 = 1.0)
+    const regWindows = [
+      null,
+      { start: 0.6, end: 0.8, label: '00:00–02:00', slow: 0.55, radius: 2.75, stopDur: 1.3 },
+      { start: 0.4, end: 0.9, label: '22:00–03:00', slow: 0.5, radius: 3.05, stopDur: 1.55 },
+      { start: 0.2, end: 1.0, label: '20:00–04:00', slow: 0.45, radius: 3.4, stopDur: 1.85 },
+    ];
+    const regCfg = regWindows[Math.min(3, regularRank)] || null;
 
     // 1. rang feloldja az aktív képességet, a 2–3. rang adja a '+' erősítéseket!
     const hazPlus = Math.max(0, (s.hazAjandekaPlus || 0) - 1);
@@ -441,6 +452,8 @@ export class MetaStorage {
       auraRadius: (4.2 + auraRank * 0.85) * slotAuraMult,
       auraReloadBoost: 1.2 + auraRank * 0.15, // +20% alap, +35% / +50% / +65%
       rallyStationMult: 1 + rallyRank * 0.5, // Bátorító kiáltás: +50% / +100% állomás gyorsítás!
+      regularRank,
+      regularCfg: regCfg,
       cooldownMultiplier: 1.0, // általános alap (egyedi képesség-szorzók alább)
       abilityCooldownMult: {
         hazAjandeka: Math.max(0.55, 1 - hazPlus * 0.18),

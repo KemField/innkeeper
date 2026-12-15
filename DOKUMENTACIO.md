@@ -120,6 +120,7 @@ A játék két szervesen összekapcsolt fázisra oszlik: **Esti műszak (`1. NAP
 - **Építés közelség alapján:** távoli padra kattintva a Kocsmáros odasétál és megépíti a tornyot (`[E]` gombbal a közelében is építhető lent).
 - **Házigazda Aura:** dinamikusan méretezett arany padlógyűrű (`4,2 m` alap, max `6,75 m`). Az aurán belüli italtornyok gyorsabban töltenek újra (`+20%` → `+35% / +50% / +65%`).
 - **Bátorító kiáltás (Kézikönyv):** `Rendelésfelvevő pult`, `Darts` vagy `Biliárd` mellett állva `+50% / +100%`-kal gyorsítja azok időzítőit.
+- **Törzsvendég (Kézikönyv, szövetséges dumagép):** Hírnévből feloldható barátságos törzsvendég, aki a megadott éjszakai idősávban besétál a kocsmába, odamegy a vendégekhez, szóval tartja és zaklatja őket — a közelében mindenki lelassul (`-45% / -50% / -55%`), és rövid időre meg is állnak vele dumálni (`1,3–1,85 mp`). Szintekkel nő a bent töltött ideje: **I. szint `00:00–02:00`**, **II. szint `22:00–03:00`**, **III. szint `20:00–04:00`**.
 
 ### Kamera
 - Emelt izometrikus 3/4 dióráma nézet (`FOV 40°`, VSync-szinkronizált sima mozgás).
@@ -192,6 +193,8 @@ Bármely lerakott toronyra kattintva megjelenik a hatótáv-gyűrű és a 3 gomb
 | **Hölgy** | Nemesek | Koktél | `8` (Alacsony) | `85` | `2,35` (Gyors) | `22g` | `-1` Türelem + dühös beszólás. Gyors léptű, Koktélra gyenge. |
 | **Úriember** | Úriemberek | Rum | `12` (Közepes) | `110` | `1,85` (Közepes) | `26g` | `-1` Türelem + dühös beszólás. Kiegyensúlyozott, Rumra gyenge. |
 | **Adóbehajtó** | Speciális | Rum | `11` (Közepes) | `105` | `2,05` (Fürge) | `42g` | `0` Türelem, de józanul a pulthoz érve **`45` Aranyat lop** a kasszából! |
+| **Agresszív iszákos** | Speciális | Rum | `22` (Nagyon magas) | `155` | `1,40` (Lassú) | `38g` | `-2` Türelem. **PROVOKÁL:** amíg hatótávban van, **minden italtorony kizárólag őt támadja**, felülírva a célzási prioritást és az Okos Tüzelést! (2. naptól) |
+| **Büdös alkesz** | Speciális | Koktél | `10` (Közepes) | `95` | `1,95` (Fürge) | `34g` | `-1` Türelem. **BŰZ-KERGETÉS:** zöld bűzfelhője miatt az előtte `5,2 m`-en belül haladó vendégek pánikban **`+55%`-kal felgyorsulnak** és hamarabb otthagyják a Dartsot/Biliárdot! (2. naptól) |
 | **Kocsmatöltelék Bajnok** | Bossok | Pálinka | `45` (Óriási) | `420` | `1,15` (Lomha) | `135g` + **`+25 Hírnév`** | `-5` Türelem + dühös beszólás. Minden **5. napon éjfélkor (`00:00`)** érkezik! |
 
 ### Vendéglista (`VENDÉGLISTA`)
@@ -237,7 +240,7 @@ Minden fejlesztés szigorú előfeltétel-lánchoz kötött, két külön 3D tá
 
 ### B) „Hogyan vezessünk jó kocsmát?” kézikönyv (`[E]` az íróasztalon)
 Illusztrált, kétoldalas bőrkötésű könyv a Kocsmáros és a házirend fejlesztéseihez:
-- **I. Fejezet (Bal oldal — Kocsmáros Mestersége):** `Fürge léptek` (I–III: `12 / 24 / 36 H`) → `Házigazda Aura` (I–III: `16 / 32 / 48 H`) → `Bátorító kiáltás` (I–II: `22 / 42 H`).
+- **I. Fejezet (Bal oldal — Kocsmáros Mestersége):** `Fürge léptek` (I–III: `12 / 24 / 36 H`) → `Házigazda Aura` (I–III: `16 / 32 / 48 H`) → `Bátorító kiáltás` (I–II: `22 / 42 H`) → **`Törzsvendég`** (I–III: `26 / 44 / 62 H` — szövetséges dumagép `00:00–02:00` → `22:00–03:00` → `20:00–04:00`).
 - **II. Fejezet (Jobb oldal — Aktív Házirend Képességek):** `A ház ajándéka` (I–III: `12 / 26 / 40 H`) → `Záróra-kolomp` (I–III: `18 / 34 / 50 H`) → `Óriáshordó` (I–III: `24 / 42 / 60 H`).
 
 ---

@@ -7,6 +7,8 @@ import {
   DRINK_TYPES,
   EARLY_CLOSING_PENALTY,
   GUEST_TYPES,
+  REGULAR_PATRON_QUIPS,
+  SCARED_FLEE_QUIPS,
   SHIFT_CONFIG,
   TAX_COLLECTOR_INSULTS,
   TOWERS,
@@ -24,6 +26,7 @@ import {
   createGuestMesh,
   createInnkeeperMesh,
   createPadBeaconMesh,
+  createRegularPatronMesh,
   createTowerMesh,
   rebuildCobblestonePath,
 } from './meshes.js';
@@ -274,6 +277,8 @@ export class TavernGame {
     this.guests = [];
     this.projectiles = [];
     this.barrels = [];
+    this.regularPatron = null;
+    this.regularPatronDoneToday = false;
     this.nextGuestId = 1;
 
     this.selectedBuildType = null;
@@ -552,6 +557,11 @@ export class TavernGame {
     this.goldDrops = [];
     this.barrelSlams = [];
     this.foamTrails = [];
+    if (this.regularPatron) {
+      this.scene.remove(this.regularPatron.mesh);
+      this.regularPatron = null;
+    }
+    this.regularPatronDoneToday = false;
 
     // Kocsmáros alaphelyzetbe állítása az első építési pont közelében
     this.player.x = -2.2;
@@ -813,6 +823,10 @@ export class TavernGame {
     this.goldDrops = [];
     this.barrelSlams = [];
     this.foamTrails = [];
+    if (this.regularPatron) {
+      this.scene.remove(this.regularPatron.mesh);
+      this.regularPatron = null;
+    }
     this.shiftQueue = [];
     this.cb.onUpdateGuestBars?.([]);
   }
@@ -1284,6 +1298,9 @@ export class TavernGame {
       goldSteal: spec.goldSteal || 0,
       isTaxCollector: !!spec.isTaxCollector,
       isBoss: !!spec.isBoss,
+      tauntsTurrets: !!spec.tauntsTurrets,
+      scaresAheadRadius: spec.scaresAheadRadius || 0,
+      hasteBoost: spec.hasteBoost || 1,
       pathDist: 0,
       mesh,
       state: 'walking', // 'walking' | 'celebrating'
@@ -1292,6 +1309,13 @@ export class TavernGame {
       walkPhase: Math.random() * Math.PI * 2,
       slowTimer: 0,
       slowFactor: 1,
+      regularSlowTimer: 0,
+      regularSlowFactor: 1,
+      regularChatStopTimer: 0,
+      regularStopCooldown: 0,
+      scaredHasteTimer: 0,
+      scaredHasteMult: 1,
+      scaredCalloutCooldown: 0,
       staggerTimer: 0,
       distractedBy: null,
       distractTimer: 0,
@@ -1307,10 +1331,26 @@ export class TavernGame {
     this.guests.push(guest);
   }
 
-  // Célpont választás: támogatja a torony prioritását (Legelőrébb / Gyengeség / Legközelebb / Legerősebb) és az Okos Tüzelés szinergiát!
+  // Célpont választás:
+  // 1) HA van Agresszív iszákos (tauntsTurrets) a hatótávban, MINDEN torony KÖTELEZŐEN őt lövi először!
+  // 2) Különben a torony prioritása (Legelőrébb / Gyengeség / Legközelebb / Legerősebb) és az Okos Tüzelés dönt!
   findBestTarget(tower, range) {
     const spec = TOWERS[tower.typeId];
     const bonuses = this.storage.getBonuses();
+
+    // AGRESSZÍV ISZÁKOS TAUNT — minden tornyot magára ránt!
+    let tauntTarget = null;
+    for (const g of this.guests) {
+      if (g.state !== 'walking' || !g.tauntsTurrets) continue;
+      const dist = Math.hypot(g.mesh.position.x - tower.pad.x, g.mesh.position.z - tower.pad.z);
+      if (dist <= range) {
+        if (!tauntTarget || g.pathDist > tauntTarget.pathDist) {
+          tauntTarget = g;
+        }
+      }
+    }
+    if (tauntTarget) return tauntTarget;
+
     const prio = tower.targetPriority || 'first';
     let best = null;
     let bestScore = -Infinity;
@@ -1729,6 +1769,7 @@ export class TavernGame {
         this.updateAbilities(stepDt);
         this.updateShiftSpawner(stepDt);
         if (this.mode !== 'playing') break;
+        this.updateRegularPatron(stepDt);
         this.updateTowers(stepDt);
         this.updateProjectiles(stepDt);
         this.updateBarrels(stepDt);
@@ -2322,7 +2363,168 @@ export class TavernGame {
     }
   }
 
+  // TÖRZSVENDÉG (Kocsmáros skilltree — a megadott éjszakai idősávban járkál, dumál és feltartja a vendégeket!)
+  updateRegularPatron(dt) {
+    const bonuses = this.storage.getBonuses();
+    const regCfg = bonuses.regularCfg;
+    if (!regCfg) return;
+
+    const progress = Math.max(0, Math.min(1, this.shiftTime / Math.max(1, this.shiftDuration)));
+
+    // Megjelenés az idősáv elején (pl. 1. szint: 00:00, 2. szint: 22:00, 3. szint: 20:00)
+    if (!this.regularPatron && !this.regularPatronDoneToday && this.shiftActive && progress >= regCfg.start && progress < regCfg.end) {
+      const mesh = createRegularPatronMesh();
+      mesh.position.set(-8.0, 0, -7.8);
+      if (mesh.userData.chatterRing) mesh.userData.chatterRing.scale.setScalar(regCfg.radius);
+      if (mesh.userData.chatterFill) mesh.userData.chatterFill.scale.setScalar(regCfg.radius);
+      this.scene.add(mesh);
+      this.regularPatron = {
+        mesh,
+        x: -8.0,
+        z: -7.8,
+        angle: 0,
+        speed: 4.5,
+        walkPhase: 0,
+        state: 'active', // 'active' | 'leaving'
+        quipTimer: 2.2,
+      };
+      this.sfx.playHouseSpecial();
+      this.cb.onBanner(
+        `Megérkezett a Törzsvendég (${regCfg.label})! Dumál és feltartja a vendégeket!`,
+        'gold'
+      );
+      return;
+    }
+
+    const rp = this.regularPatron;
+    if (!rp) return;
+    const u = rp.mesh.userData;
+
+    // Ha lejárt az idősávja (pl. 02:00 / 03:00 / 04:00) -> hazasétál!
+    if (rp.state === 'active' && (progress >= regCfg.end || !this.shiftActive)) {
+      rp.state = 'leaving';
+      this.regularPatronDoneToday = true;
+      this.cb.onFloatingText(rp.x, 2.35, rp.z, 'Na jó éjt, holnap jövök!', 'gold');
+    }
+
+    let targetX = -1.8;
+    let targetZ = -0.6;
+    let focusGuest = null;
+
+    if (rp.state === 'leaving') {
+      targetX = -8.0;
+      targetZ = -8.8;
+    } else {
+      // Keresse meg a legközelebbi / legelőrébb haladó aktív vendéget, akit zaklathat dumával!
+      let bestScore = -Infinity;
+      for (const g of this.guests) {
+        if (g.state !== 'walking') continue;
+        const d = Math.hypot(g.mesh.position.x - rp.x, g.mesh.position.z - rp.z);
+        const sc = g.pathDist * 0.45 - d * 1.4 + (g.regularStopCooldown <= 0 ? 4 : 0);
+        if (sc > bestScore) {
+          bestScore = sc;
+          focusGuest = g;
+        }
+      }
+      if (focusGuest) {
+        targetX = focusGuest.mesh.position.x;
+        targetZ = focusGuest.mesh.position.z;
+      }
+    }
+
+    const dx = targetX - rp.x;
+    const dz = targetZ - rp.z;
+    const dist = Math.hypot(dx, dz);
+
+    if (rp.state === 'leaving' && dist < 0.75) {
+      this.scene.remove(rp.mesh);
+      this.regularPatron = null;
+      return;
+    }
+
+    const stopDist = rp.state === 'leaving' ? 0.1 : focusGuest ? 1.15 : 0.4;
+    const moving = dist > stopDist;
+    if (moving) {
+      const step = Math.min(dist - stopDist, rp.speed * dt);
+      rp.x += (dx / dist) * step;
+      rp.z += (dz / dist) * step;
+      const targetAngle = Math.atan2(dx, dz);
+      let diff = targetAngle - rp.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      rp.angle += diff * Math.min(1, dt * 10);
+      rp.walkPhase += dt * 10;
+    } else if (focusGuest) {
+      rp.angle = Math.atan2(dx, dz);
+    }
+
+    rp.mesh.position.set(rp.x, moving ? Math.abs(Math.sin(rp.walkPhase)) * 0.08 : 0, rp.z);
+    rp.mesh.rotation.y = rp.angle;
+    const stride = moving ? Math.sin(rp.walkPhase) * 0.55 : 0;
+    u.leftLeg.rotation.x = stride;
+    u.rightLeg.rotation.x = -stride;
+    u.leftArm.rotation.x = moving ? -stride * 0.7 : -0.45 + Math.sin(this.elapsed * 7) * 0.35;
+    u.rightArm.rotation.x = -0.35 + Math.sin(this.elapsed * 5.5) * 0.25;
+    u.head.rotation.y = moving ? 0 : Math.sin(this.elapsed * 5) * 0.22;
+
+    if (u.chatterRing) {
+      const pulse = regCfg.radius * (0.97 + Math.sin(this.elapsed * 3.8) * 0.03);
+      u.chatterRing.scale.setScalar(pulse);
+      u.chatterFill.scale.setScalar(pulse);
+    }
+
+    if (rp.state !== 'active') return;
+
+    // Dumálás & zaklatás: minden közelében lévő vendéget erősen lassít, és a közvetlen közelit meg is állítja!
+    rp.quipTimer -= dt;
+    let talkedNow = false;
+    for (const g of this.guests) {
+      if (g.state !== 'walking') continue;
+      const dg = Math.hypot(g.mesh.position.x - rp.x, g.mesh.position.z - rp.z);
+      if (dg <= regCfg.radius) {
+        g.regularSlowTimer = 0.4;
+        g.regularSlowFactor = regCfg.slow;
+
+        if (dg <= 1.75 && g.regularStopCooldown <= 0 && g.regularChatStopTimer <= 0 && !g.distractedBy) {
+          g.regularChatStopTimer = g.isBoss ? regCfg.stopDur * 0.45 : regCfg.stopDur;
+          g.regularStopCooldown = 5.5;
+          talkedNow = true;
+        }
+      }
+    }
+
+    if ((talkedNow || rp.quipTimer <= 0) && focusGuest && dist <= regCfg.radius + 0.6) {
+      rp.quipTimer = 4.2 + Math.random() * 2.5;
+      const quip = REGULAR_PATRON_QUIPS[(Math.random() * REGULAR_PATRON_QUIPS.length) | 0];
+      this.cb.onFloatingText(rp.x, 2.3, rp.z, `„${quip}”`, 'info');
+    }
+  }
+
   updateGuests(dt) {
+    // BÜDÖS ALKESZ KERGETÉS: minden előtte haladó vendég menekül a bűzétől és +55%-kal felgyorsul!
+    const stinkers = this.guests.filter((g) => g.state === 'walking' && g.scaresAheadRadius > 0);
+    if (stinkers.length > 0) {
+      for (const st of stinkers) {
+        for (const other of this.guests) {
+          if (other === st || other.state !== 'walking' || other.scaresAheadRadius > 0) continue;
+          const aheadDist = other.pathDist - st.pathDist;
+          if (aheadDist > 0.2 && aheadDist <= st.scaresAheadRadius) {
+            other.scaredHasteTimer = 0.6;
+            other.scaredHasteMult = Math.max(other.scaredHasteMult, st.hasteBoost);
+            if (other.distractedBy && other.distractTimer > 0) {
+              // A bűztől gyorsabban otthagyják a Darts-ot / Biliárdot is!
+              other.distractTimer = Math.max(0, other.distractTimer - dt * 1.4);
+            }
+            if (other.scaredCalloutCooldown <= 0) {
+              other.scaredCalloutCooldown = 4.8 + Math.random() * 2.2;
+              const q = SCARED_FLEE_QUIPS[(Math.random() * SCARED_FLEE_QUIPS.length) | 0];
+              this.cb.onFloatingText(other.mesh.position.x, 2.35, other.mesh.position.z, q, 'danger');
+            }
+          }
+        }
+      }
+    }
+
     for (let i = this.guests.length - 1; i >= 0; i--) {
       const g = this.guests[i];
       const u = g.mesh.userData;
@@ -2358,8 +2560,44 @@ export class TavernGame {
         g.slowTimer -= dt;
         if (g.slowTimer <= 0) g.slowFactor = 1;
       }
+      if (g.regularSlowTimer > 0) {
+        g.regularSlowTimer -= dt;
+        if (g.regularSlowTimer <= 0) g.regularSlowFactor = 1;
+      }
+      if (g.regularChatStopTimer > 0) {
+        g.regularChatStopTimer = Math.max(0, g.regularChatStopTimer - dt);
+      }
+      if (g.regularStopCooldown > 0) {
+        g.regularStopCooldown = Math.max(0, g.regularStopCooldown - dt);
+      }
+      if (g.scaredHasteTimer > 0) {
+        g.scaredHasteTimer -= dt;
+        if (g.scaredHasteTimer <= 0) g.scaredHasteMult = 1;
+      }
+      if (g.scaredCalloutCooldown > 0) {
+        g.scaredCalloutCooldown = Math.max(0, g.scaredCalloutCooldown - dt);
+      }
       if (g.staggerTimer > 0) {
         g.staggerTimer -= dt;
+      }
+
+      // Egyedi 3D vizuális effektek: Agresszív iszákos provokáló gyűrű + Büdös alkesz bűzfelhő!
+      if (u.tauntRing) {
+        const tp = 0.94 + Math.sin(this.elapsed * 7.5 + g.id) * 0.12;
+        u.tauntRing.scale.setScalar(tp);
+        u.tauntRing.material.opacity = 0.58 + Math.sin(this.elapsed * 7.5 + g.id) * 0.28;
+      }
+      if (u.stinkClouds) {
+        for (let s = 0; s < u.stinkClouds.length; s++) {
+          const sc = u.stinkClouds[s];
+          const ang = sc.phase + this.elapsed * (1.8 + (s % 2) * 0.5);
+          sc.mesh.position.set(
+            Math.cos(ang) * sc.radius,
+            sc.baseY + Math.sin(this.elapsed * 3.2 + s) * 0.16,
+            Math.sin(ang) * sc.radius
+          );
+          sc.mesh.rotation.y += dt * 1.4;
+        }
       }
       if (g.distractCooldown > 0 && !g.distractedBy) {
         g.distractCooldown -= dt;
@@ -2401,15 +2639,21 @@ export class TavernGame {
         continue;
       }
 
-      // Megtántorodott (Záróra-kolomp)
+      // Megtántorodott (Záróra-kolomp) vagy a Törzsvendég épp feltartotta egy sztorival!
       if (g.staggerTimer > 0) {
         u.bodyPivot.rotation.z = Math.sin(this.elapsed * 18 + g.id) * 0.32;
         u.head.rotation.z = Math.cos(this.elapsed * 16) * 0.25;
         continue;
       }
+      if (g.regularChatStopTimer > 0) {
+        u.head.rotation.y = Math.sin(this.elapsed * 5 + g.id) * 0.25;
+        u.leftLeg.rotation.x = 0;
+        u.rightLeg.rotation.x = 0;
+        continue;
+      }
 
       // Normál / részegesen dülöngélő séta a Söntéspult felé
-      // Kandalló felújítás: 15% lassítás minden benti vendégre! + Óriáshordó+ sörhab-ösvény lassítás!
+      // Kandalló (15% lassítás) + Óriáshordó+ sörhab + Törzsvendég lassítás + Büdös alkesz kergetés-gyorsítás!
       const bonuses = this.storage.getBonuses();
       let foamSlow = 1.0;
       for (let f = 0; f < this.foamTrails.length; f++) {
@@ -2420,8 +2664,10 @@ export class TavernGame {
         }
       }
       const drunkRatio = g.intoxication / g.maxIntoxication;
+      const slowCombined = Math.min(g.slowFactor, foamSlow, g.regularSlowFactor);
+      const hasteCombined = g.scaredHasteTimer > 0 ? g.scaredHasteMult : 1.0;
       const moveSpeed =
-        g.baseSpeed * Math.min(g.slowFactor, foamSlow) * bonuses.fireplaceSlowMult * (1 - drunkRatio * 0.18);
+        g.baseSpeed * slowCombined * hasteCombined * bonuses.fireplaceSlowMult * (1 - drunkRatio * 0.18);
       g.pathDist += moveSpeed * dt;
 
       if (g.pathDist >= this.totalPathLength) {
@@ -2512,6 +2758,8 @@ export class TavernGame {
         shieldJustBroke: !!g.shieldJustBroke,
         isBoss: g.isBoss,
         isTaxCollector: g.isTaxCollector,
+        tauntsTurrets: g.tauntsTurrets,
+        isStinker: g.scaresAheadRadius > 0,
       });
       g.shieldJustBroke = false;
     }
