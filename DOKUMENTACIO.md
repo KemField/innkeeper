@@ -199,7 +199,9 @@ Bármely lerakott toronyra kattintva megjelenik a hatótáv-gyűrű és a 3 gomb
 
 ### Vendéglista (`VENDÉGLISTA`)
 - A bal alsó sarok díszes könyv-gombja nyitja meg, automatikusan szünetelteti az esti műszakot.
-- 2 oldalas bőrkötéses pergamen könyv procedurális SVG portrékkal, `Tűréshatár`, `Sebesség`, `Fizetség`, lore leírással, alsó `Gyengeség` sávval és a **mai este (`18:00`–`04:00`) várható vendégszámával**.
+- **Felfedezés-alapú napló:** egy vendégtípus **csak akkor kerül be a Vendéglistába**, ha már legalább egyszer találkoztál vele a kocsmában (az ismeretlen vendégek a napi műszak-előrejelzésben is `Ismeretlen vendég`-ként szerepelnek).
+- **Gyengeség feloldása (`?` → ital ikon):** a Vendéglistában minden vendég gyengesége **`?`** marad (és a leírása sem árulja el), amíg egy **Rendelésfelvevő pult** fel nem fedi a kocsmában **ÉS** úgy ki nem szolgálod `100%`-ra! Amint ez egyszer megtörténik, a gyengesége végleg (még *„Új kocsma nyitása”* után is) rögzül a naplóban.
+- 2 oldalas bőrkötéses pergamen könyv procedurális SVG portrékkal, `Tűréshatár`, `Sebesség`, `Fizetség`, dinamikus leírással és felfedezési számlálóval.
 
 ---
 

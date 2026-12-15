@@ -369,6 +369,7 @@ export const GUEST_TYPES = {
     tavernDamage: 1,
     scale: 1.05,
     callouts: ['Hukk!', 'Még egy kört!', 'Csapos, egy felest!', 'Szomjas vagyok!'],
+    mysteryDescription: 'Egész nap a bányákban és a földeken izzad. Hatalmas a tűréshatára a sima sörrel szemben — egy Rendelésfelvevő pulttal kiderítheted, mi az igazi gyengéje!',
     description: 'Egész nap a bányákban és a földeken izzad. A sörrel szinte leitatatlan (15 korsó), de a tömény házi pálinka az azonnali gyengéje — pár feles után megroggyan és boldogan távozik.',
   },
   holgy: {
@@ -385,7 +386,8 @@ export const GUEST_TYPES = {
     goldReward: 22,
     tavernDamage: 1,
     scale: 0.96,
-    callouts: ['Mily fenséges!', 'Koktélt kérek!', 'Hukk... jaj!', 'Pompás íz!'],
+    callouts: ['Mily fenséges!', 'Valami különlegeset!', 'Hukk... jaj!', 'Pompás íz!'],
+    mysteryDescription: 'Finom ízlésű, gyors léptű nemesi vendég, aki finnyásan méregeti a közönséges sört. Egy Rendelésfelvevő pult segít kideríteni, melyik ital veszi le a lábáról.',
     description: 'Finom ízlésű, gyors léptű nemes, aki messziről elkerüli a keserű sört. A színes, gyümölcsös koktéloktól viszont pillanatok alatt elégedetté válik.',
   },
   uriember: {
@@ -402,7 +404,8 @@ export const GUEST_TYPES = {
     goldReward: 26,
     tavernDamage: 1,
     scale: 1.0,
-    callouts: ['Kitűnő évjárat!', 'Egy rumot, kérem!', 'Hukk!', 'Egészségünkre!'],
+    callouts: ['Kitűnő évjárat!', 'Valami nemeset, kérem!', 'Hukk!', 'Egészségünkre!'],
+    mysteryDescription: 'Cilinderben és monoklival érkezik, méltóságteljesen tartva magát. Közepes a tűréshatára — fedd fel a kedvenc italát a Rendelésfelvevő pulttal!',
     description: 'Cilinderben és monoklival érkezik, méltóságteljesen tartva magát. Közepes a tűréshatára, de az érlelt fűszeres rum azonnal leveszi a lábáról.',
   },
   adobehajto: {
@@ -421,7 +424,8 @@ export const GUEST_TYPES = {
     goldSteal: 45,
     isTaxCollector: true,
     scale: 1.02,
-    callouts: ['Hol az adó?!', 'Hukk... milyen adó?', 'Kasszát ide!', 'Még egy rumot!'],
+    callouts: ['Hol az adó?!', 'Hukk... milyen adó?', 'Kasszát ide!', 'Még egy pohárral!'],
+    mysteryDescription: 'Nem inni jött, hanem beszedni a dézsmát! Ha józanul a Söntéspulthoz ér, 45 Aranyat rabol a kasszából. Ha időben leitatod, elfelejti az adót és boldogan kisétál!',
     description: 'Nem inni jött, hanem beszedni a dézsmát! Ha józanul a Söntéspulthoz ér, 45 Aranyat rabol a kasszából. Ha viszont időben leitatod — főleg Rummal — elfelejti az adót és boldogan kisétál!',
   },
   agressziv: {
@@ -440,6 +444,7 @@ export const GUEST_TYPES = {
     tauntsTurrets: true,
     scale: 1.16,
     callouts: ['ENGEM SZOLGÁLJ KI ELŐSZÖR!', 'IDE A KORSÓT!', 'HOZZÁM BESZÉLSZ?!', 'NEHOGY MÁST NÉZZ!'],
+    mysteryDescription: 'Hangoskodó, izmos kötekedő, aki minden italtorony figyelmét KÖTELEZŐEN magára vonja! Amíg hatótávban van, minden ágyú csak őt lövi. A Rendelésfelvevő pult felfedi a gyengéjét!',
     description: 'Hangoskodó, izmos kötekedő, aki minden italtorony figyelmét KÖTELEZŐEN magára vonja! Amíg a hatótávban van, minden ágyú csak őt lövi, így fedezve a mögötte jövő vendégeket. Erős Rummal gyorsan leszerelhető.',
   },
   budos: {
@@ -459,6 +464,7 @@ export const GUEST_TYPES = {
     hasteBoost: 1.55,
     scale: 0.98,
     callouts: ['Adj má’ egy kortyot!', 'Hehe, ne fussatok!', 'Hová szaladsz, koma?!', 'Büff…!'],
+    mysteryDescription: 'Elviselhetetlen bűzfelhőt áraszt maga körül! Minden előtte haladó vendég pánikba esve menekül előle és +55%-kal felgyorsul. Derítsd ki pulttal, melyik ital csendesíti le!',
     description: 'Elviselhetetlen bűzfelhőt áraszt maga körül! Minden előtte haladó vendég pánikba esve menekül előle és +55%-kal felgyorsul. Egy illatos, gyümölcsös Koktél azonnal elnyomja a szagát és lecsendesíti!',
   },
   boss: {
@@ -477,7 +483,8 @@ export const GUEST_TYPES = {
     tavernDamage: 5,
     isBoss: true,
     scale: 1.65,
-    callouts: ['MÉG EGY HORDÓT!', 'HUKK! KI A BAJNOK?!', 'EZ AZ IGAZI!', 'PÁLINKÁT IDE!'],
+    callouts: ['MÉG EGY HORDÓT!', 'HUKK! KI A BAJNOK?!', 'EZ AZ IGAZI!', 'IDE A LEGJOBBAT!'],
+    mysteryDescription: 'Hatalmas termetű ivóbajnok, aki minden 5. napon (5., 10., 15. nap) éjfél körül teszi próbára a kocsmát. Óriási tűréshatára van, legyőzése +25 extra Hírnevet ad!',
     description: 'Hatalmas termetű ivóbajnok, aki minden 5. napon (5., 10., 15. nap) éjfél körül teszi próbára a kocsmát. Óriási tűréshatárát nehéz áttörni, de erős Pálinka-tűzzel megfékezhető, és legyőzése +25 extra Hírnevet ad!',
   },
 };

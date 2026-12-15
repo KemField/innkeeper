@@ -1622,6 +1622,58 @@ body {
   height: 22px;
 }
 
+.book-weakness-pill.is-unknown {
+  background: rgba(120, 98, 72, 0.25);
+  border-style: dashed;
+  border-color: rgba(110, 78, 42, 0.65);
+  color: #4f351c;
+}
+
+.book-unknown-q {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #5b3b1e;
+  color: #ffe9ad;
+  font-size: 14px;
+  font-weight: 900;
+  border: 1.5px solid #d4a44a;
+  flex-shrink: 0;
+}
+
+.book-unknown-txt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.book-unknown-txt strong {
+  font-size: 12.5px;
+  color: #361f0d;
+}
+
+.book-unknown-txt small {
+  font-size: 10px;
+  font-weight: 700;
+  color: #6b4622;
+}
+
+.book-discovery-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgba(186, 152, 98, 0.28);
+  border: 1px solid rgba(133, 92, 42, 0.4);
+  font-size: 11.5px;
+  color: #4d2e14;
+}
+
 /* Üres jobb oldal (páratlan vendégszám vagy hullám összefoglaló) */
 .book-empty-page {
   flex: 1;

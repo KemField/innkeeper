@@ -1268,7 +1268,7 @@ export class TavernGame {
 
   // Vendég létrehozása
   spawnGuest(spawnEntry) {
-    this.storage.markGuestDiscovered(spawnEntry.type);
+    const newlyDiscovered = this.storage.markGuestDiscovered(spawnEntry.type);
     const spec = GUEST_TYPES[spawnEntry.type];
     const mesh = createGuestMesh(spawnEntry.type);
     mesh.scale.setScalar(spec.scale);
@@ -1286,6 +1286,7 @@ export class TavernGame {
       name: spec.name,
       weakness: spec.weakness,
       weaknessRevealed: false,
+      revealedByCounter: false,
       scanBonus: 1,
       tolerance: maxTol,
       maxTolerance: maxTol,
@@ -1327,8 +1328,10 @@ export class TavernGame {
       calloutTimer: 3.5 + Math.random() * 5.5,
     };
 
-    this.storage.markGuestDiscovered(spawnEntry.type);
     this.guests.push(guest);
+    if (newlyDiscovered) {
+      this.cb.onFloatingText(start.x, 2.55, start.z, `Új vendég a naplóban: ${spec.name}!`, 'info');
+    }
   }
 
   // Célpont választás:
@@ -1580,6 +1583,17 @@ export class TavernGame {
     this.sfx.playCoinChime();
     this.particles.burstCelebration(guest.mesh.position);
     this.particles.burstDrinkSplash(guest.mesh.position, 0xfff6dc, 6);
+
+    // Ha Rendelésfelvevő pult felfedte a gyengeségét ÉS úgy sikerült kiszolgálni, örökre bekerül a Vendéglistába!
+    if (guest.weaknessRevealed && guest.revealedByCounter) {
+      if (this.storage.markWeaknessDiscovered(guest.type)) {
+        const dName = DRINK_TYPES[guest.weakness]?.name || guest.weakness;
+        this.cb.onBanner(
+          `Vendéglista: ${guest.name} gyengesége (${dName}) végleg feljegyezve!`,
+          'gold'
+        );
+      }
+    }
 
     if (guest.isTaxCollector) {
       this.cb.onFloatingText(
@@ -2116,6 +2130,7 @@ export class TavernGame {
             const dist = Math.hypot(g.mesh.position.x - tower.pad.x, g.mesh.position.z - tower.pad.z);
             if (dist <= stats.range) {
               g.scanBonus = Math.max(g.scanBonus, stats.scanBonus);
+              g.revealedByCounter = true;
               if (!g.weaknessRevealed) {
                 g.weaknessRevealed = true;
                 scannedAny = true;

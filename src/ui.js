@@ -1248,10 +1248,8 @@ export class TavernUI {
     for (const tabBtn of this.el.guestBookTabs) {
       tabBtn.addEventListener('click', () => {
         const tabKey = tabBtn.dataset.guestTab || 'melosok';
-        const allGuests = this.getAllGuests();
-        const idx = allGuests.findIndex((g) => g.category === tabKey);
         this.guestBookTab = tabKey;
-        this.guestBookSpread = idx >= 0 ? Math.floor(idx / 2) : 0;
+        this.guestBookSpread = 0;
         this.sfx.playPageFlip();
         this.renderGuestList();
       });
@@ -1260,17 +1258,15 @@ export class TavernUI {
       if (this.guestBookSpread > 0) {
         this.guestBookSpread -= 1;
         this.sfx.playPageFlip();
-        this.syncGuestTabToSpread();
         this.renderGuestList();
       }
     });
     this.el.btnGuestNext.addEventListener('click', () => {
-      const list = this.getAllGuests();
+      const list = this.getTabGuests();
       const maxSpread = Math.max(0, Math.ceil(list.length / 2) - 1);
       if (this.guestBookSpread < maxSpread) {
         this.guestBookSpread += 1;
         this.sfx.playPageFlip();
-        this.syncGuestTabToSpread();
         this.renderGuestList();
       }
     });
@@ -1279,15 +1275,13 @@ export class TavernUI {
       if (e.code === 'ArrowLeft' && this.guestBookSpread > 0) {
         this.guestBookSpread -= 1;
         this.sfx.playPageFlip();
-        this.syncGuestTabToSpread();
         this.renderGuestList();
       } else if (e.code === 'ArrowRight') {
-        const list = this.getAllGuests();
+        const list = this.getTabGuests();
         const maxSpread = Math.max(0, Math.ceil(list.length / 2) - 1);
         if (this.guestBookSpread < maxSpread) {
           this.guestBookSpread += 1;
           this.sfx.playPageFlip();
-          this.syncGuestTabToSpread();
           this.renderGuestList();
         }
       }
@@ -1717,16 +1711,13 @@ export class TavernUI {
     this.updateAbilities(this.game.abilityCooldowns);
   }
 
+  // Csak azok a vendégek jelennek meg a Vendéglistában, akikkel már találkoztál a kocsmában!
   getAllGuests() {
-    return Object.values(GUEST_TYPES);
+    return Object.values(GUEST_TYPES).filter((g) => this.storage.isGuestDiscovered(g.id));
   }
 
-  syncGuestTabToSpread() {
-    const list = this.getAllGuests();
-    const leftGuest = list[this.guestBookSpread * 2];
-    if (leftGuest && leftGuest.category) {
-      this.guestBookTab = leftGuest.category;
-    }
+  getTabGuests(tabKey = this.guestBookTab) {
+    return this.getAllGuests().filter((g) => g.category === tabKey);
   }
 
   openGuestList() {
@@ -1735,7 +1726,14 @@ export class TavernUI {
       this.game.setPaused(true);
     }
     this.sfx.playPageFlip();
-    this.syncGuestTabToSpread();
+    // Ha az aktuális fülön még nincs felfedezett vendég, ugorjunk az első olyan fülre, ahol már van!
+    if (this.getTabGuests(this.guestBookTab).length === 0) {
+      const firstDiscovered = this.getAllGuests()[0];
+      if (firstDiscovered && firstDiscovered.category) {
+        this.guestBookTab = firstDiscovered.category;
+      }
+    }
+    this.guestBookSpread = 0;
     this.renderGuestList();
     this.el.guestListModal.classList.remove('hidden');
     this.refreshHUD();
@@ -1750,6 +1748,7 @@ export class TavernUI {
   }
 
   buildGuestBookPageHtml(spec, waveSpec) {
+    const weakKnown = this.storage.isWeaknessDiscovered(spec.id);
     const weakDrink = DRINK_TYPES[spec.weakness];
     const weakName = weakDrink?.name || spec.weakness;
     const inWaveCount = waveSpec?.counts?.[spec.id] || 0;
@@ -1763,6 +1762,24 @@ export class TavernUI {
     const rewardText = spec.hirnevBonus
       ? `${spec.goldReward} Arany • +${spec.hirnevBonus} Hírnév`
       : `${spec.goldReward} Arany`;
+    const loreText = weakKnown ? spec.description : (spec.mysteryDescription || spec.description);
+
+    const weaknessHtml = weakKnown
+      ? `
+        <div class="book-weakness-pill">
+          ${getSvgIcon(spec.weakness)}
+          <span>Gyengeség: ${weakName}</span>
+        </div>
+      `
+      : `
+        <div class="book-weakness-pill is-unknown" title="Fedd fel a vendég gyengeségét egy Rendelésfelvevő pulttal, majd szolgáld ki 100%-ra!">
+          <span class="book-unknown-q">?</span>
+          <div class="book-unknown-txt">
+            <strong>Gyengeség: ?</strong>
+            <small>Fedd fel pulttal, majd szolgáld ki!</small>
+          </div>
+        </div>
+      `;
 
     return `
       <div class="book-entry-header">
@@ -1798,53 +1815,81 @@ export class TavernUI {
         </div>
       </div>
 
-      <p class="book-entry-lore">${spec.description}</p>
+      <p class="book-entry-lore">${loreText}</p>
 
-      <div class="book-weakness-pill">
-        ${getSvgIcon(spec.weakness)}
-        <span>Gyengeség: ${weakName}</span>
-      </div>
+      ${weaknessHtml}
     `;
   }
 
-  buildGuestEmptyPageHtml(tabKey, waveSpec) {
+  buildGuestEmptyPageHtml(tabKey, waveSpec, isUnmetTab = false) {
+    const totalTypes = Object.keys(GUEST_TYPES).length;
+    const metCount = this.getAllGuests().length;
+    const weakCount = Object.keys(GUEST_TYPES).filter((id) => this.storage.isWeaknessDiscovered(id)).length;
+
     const tabMeta = {
       melosok: {
         title: 'Melósok naplója',
-        text: 'A bányák és műhelyek edzett vendégei. A sört bírják, a pálinkától viszont hamar megtörnek.',
+        text: isUnmetTab
+          ? 'Még egyetlen melós sem lépett be a kocsmádba. Nyisd ki a kaput, és amint betérnek, feljegyezzük őket!'
+          : 'A bányák és műhelyek edzett vendégei. Használj Rendelésfelvevő pultot, hogy feljegyezd a gyengeségüket!',
       },
       nemesek: {
         title: 'Nemesek vendégkönyve',
-        text: 'Fürge, kifinomult vendégek, akik a díszes koktélokért rajonganak.',
+        text: isUnmetTab
+          ? 'Még nem járt nemesi vendég a kocsmában. Amint találkozol velük, megjelennek ezen az oldalon!'
+          : 'Fürge, kényes vendégek. Pulttal felfedve és kiszolgálva örökre rögzül a kedvenc italuk!',
       },
       uriemberek: {
         title: 'Úriemberek társasága',
-        text: 'Mértékletes kocsmai látogatók, akiket a tölgyfahordós rum vesz le a lábukról.',
+        text: isUnmetTab
+          ? 'Még nem tért be úriember a kocsmába. A következő estéken felbukkannak és bekerülnek a naplóba!'
+          : 'Mértékletes városi látogatók. A Rendelésfelvevő pult segítségével kiderítheted a gyengéjüket!',
       },
       specialis: {
         title: 'Speciális vendégek',
-        text: 'Rendkívüli bajkeverők! Az Adóbehajtó meglopja a kasszát, az Agresszív iszákos magára vonja az összes torony tüzét, a Büdös alkesz pedig pánikszerű futásra kényszeríti az előtte haladókat!',
+        text: isUnmetTab
+          ? 'Még nem találkoztál különleges bajkeverőkkel a kocsmában. A 2. naptól fokozatosan feltűnnek az éjszakában!'
+          : 'Különleges kocsmai bajkeverők. Minden új típus bekerül ide, amint először belép a bejáraton!',
       },
       bossok: {
         title: 'Bossok csarnoka',
-        text: 'Minden 5. napon éjfélkor (00:00) megérkezik a Kocsmatöltelék Bajnok! Óriási tűréshatárral bír, de bőséges Hírnevet ad.',
+        text: isUnmetTab
+          ? 'Még nem találkoztál legendás ivóbajnokkal! Élj túl több estét — minden 5. napon éjfélkor próbára tesznek!'
+          : 'A kocsma leghírhedtebb bajnokai, akik éjfél körül teszik próbára a vendéglátásodat.',
       },
-    }[tabKey] || { title: 'Vendéglista', text: 'További bejegyzések a következő estéken érkeznek.' };
+    }[tabKey] || { title: 'Vendéglista', text: 'A betérő vendégek automatikusan bekerülnek a naplóba.' };
 
     let waveHtml = '';
     if (waveSpec) {
       const waveTitle = `Mai műszak (${waveSpec.dayNum}. NAP • 18:00–04:00):`;
-      const parts = Object.entries(waveSpec.counts).map(
-        ([k, cnt]) => `<strong>${cnt}×</strong> ${GUEST_TYPES[k]?.name || k}`
-      );
+      const parts = [];
+      let unknownCnt = 0;
+      for (const [k, cnt] of Object.entries(waveSpec.counts)) {
+        if (this.storage.isGuestDiscovered(k)) {
+          parts.push(`<strong>${cnt}×</strong> ${GUEST_TYPES[k]?.name || k}`);
+        } else {
+          unknownCnt += cnt;
+        }
+      }
+      if (unknownCnt > 0) {
+        parts.push(`<strong>${unknownCnt}×</strong> Ismeretlen vendég`);
+      }
       waveHtml = `<div class="book-wave-note"><strong>${waveTitle}</strong><br/>${parts.join(' • ')}</div>`;
     }
+
+    const progressHtml = `
+      <div class="book-discovery-stats">
+        <span>Felfedezett vendégek: <strong>${metCount} / ${totalTypes}</strong></span>
+        <span>Ismert gyengeségek: <strong>${weakCount} / ${totalTypes}</strong></span>
+      </div>
+    `;
 
     return `
       <div class="book-empty-page">
         <div class="book-empty-emblem">${getSvgIcon('guestBook')}</div>
         <div class="book-empty-title">${tabMeta.title}</div>
         <p class="book-empty-text">${tabMeta.text}</p>
+        ${progressHtml}
         ${waveHtml}
       </div>
     `;
@@ -1857,7 +1902,7 @@ export class TavernUI {
       tabBtn.classList.toggle('active', tabBtn.dataset.guestTab === this.guestBookTab);
     }
 
-    const list = this.getAllGuests();
+    const list = this.getTabGuests(this.guestBookTab);
     const totalSpreads = Math.max(1, Math.ceil(list.length / 2));
     this.guestBookSpread = Math.max(0, Math.min(totalSpreads - 1, this.guestBookSpread));
 
@@ -1865,14 +1910,15 @@ export class TavernUI {
     const rightIdx = leftIdx + 1;
     const leftGuest = list[leftIdx] || null;
     const rightGuest = list[rightIdx] || null;
+    const isUnmetTab = list.length === 0;
 
     this.el.guestPageLeft.innerHTML = leftGuest
       ? this.buildGuestBookPageHtml(leftGuest, waveSpec)
-      : this.buildGuestEmptyPageHtml(this.guestBookTab, waveSpec);
+      : this.buildGuestEmptyPageHtml(this.guestBookTab, waveSpec, isUnmetTab);
 
     this.el.guestPageRight.innerHTML = rightGuest
       ? this.buildGuestBookPageHtml(rightGuest, waveSpec)
-      : this.buildGuestEmptyPageHtml(this.guestBookTab, waveSpec);
+      : this.buildGuestEmptyPageHtml(this.guestBookTab, waveSpec, isUnmetTab);
 
     this.el.guestPageNumLeft.textContent = `${leftIdx + 1}. oldal`;
     this.el.guestPageNumRight.textContent = `${rightIdx + 1}. oldal`;

@@ -6,7 +6,10 @@ const STORAGE_KEY = 'innkeeper_roguelite_v4';
 const DEFAULT_SAVE = {
   hirnev: 0,
   tutorialDone: false,
-  discoveredGuests: ['melos', 'holgy'],
+  // Csak azok a vendégek kerülnek be a Vendéglistába, akikkel már találkoztál a kocsmában!
+  discoveredGuests: [],
+  // Csak azok a gyengeségek jelennek meg a Vendéglistában, akiket pultos felfedett ÉS úgy szolgáltál ki!
+  discoveredWeaknesses: [],
   skills: {
     // 1. FÜL: Söntés és Arzenál (5 oszlop + 6 szinergia-híd)
     sor_t1: 0,
@@ -89,6 +92,8 @@ export class MetaStorage {
         slotBuffs: { ...(parsed.slotBuffs || {}) },
         permanentJackpots: { ...(parsed.permanentJackpots || {}) },
         tavernTowers: Array.isArray(parsed.tavernTowers) ? parsed.tavernTowers : [],
+        discoveredGuests: Array.isArray(parsed.discoveredGuests) ? parsed.discoveredGuests : [],
+        discoveredWeaknesses: Array.isArray(parsed.discoveredWeaknesses) ? parsed.discoveredWeaknesses : [],
       };
       if (!parsed.currentDay) {
         merged.currentDay = Math.max(1, (parsed.runsPlayed || 0) + 1);
@@ -121,12 +126,32 @@ export class MetaStorage {
     this.save();
   }
 
+  isGuestDiscovered(guestId) {
+    return Array.isArray(this.data.discoveredGuests) && this.data.discoveredGuests.includes(guestId);
+  }
+
   markGuestDiscovered(guestId) {
-    if (!this.data.discoveredGuests) this.data.discoveredGuests = [];
+    if (!Array.isArray(this.data.discoveredGuests)) this.data.discoveredGuests = [];
     if (!this.data.discoveredGuests.includes(guestId)) {
       this.data.discoveredGuests.push(guestId);
       this.save();
+      return true;
     }
+    return false;
+  }
+
+  isWeaknessDiscovered(guestId) {
+    return Array.isArray(this.data.discoveredWeaknesses) && this.data.discoveredWeaknesses.includes(guestId);
+  }
+
+  markWeaknessDiscovered(guestId) {
+    if (!Array.isArray(this.data.discoveredWeaknesses)) this.data.discoveredWeaknesses = [];
+    if (!this.data.discoveredWeaknesses.includes(guestId)) {
+      this.data.discoveredWeaknesses.push(guestId);
+      this.save();
+      return true;
+    }
+    return false;
   }
 
   getHirnev() {
