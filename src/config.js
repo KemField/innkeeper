@@ -6,7 +6,7 @@ export const SHIFT_CONFIG = {
   durationSeconds: 110, // ~110 másodperc 1x sebességen
 };
 
-export const STARTING_HIRNEV = 25; // Kezdő Hírnév (egyben a kocsma életben maradásának alapja — 0-nál csőd!)
+export const STARTING_HIRNEV = 20; // Kezdő Hírnév (egyben a kocsma életben maradásának alapja — 0-nál csőd!)
 
 // VIP Szerencseautomata (3 tárcsás nyerőgép — emelkedő pörgetési költség & halmozódó buffok!)
 export const SLOT_MACHINE_CONFIG = {
@@ -257,14 +257,14 @@ export const TOWERS = {
     name: 'Sörágyú',
     shortName: 'Sörágyú',
     drinkType: 'sor',
-    cost: 50,
-    range: 5.8,
-    fireRate: 1.5, // shots per second
-    toleranceDamage: 1.0, // 15 shots strips 15-tolerance Melós
-    intoxicationDamage: 18,
-    projectileSpeed: 15.5,
+    cost: 55,
+    range: 5.3,
+    fireRate: 1.18, // shots per second
+    toleranceDamage: 0.82,
+    intoxicationDamage: 13,
+    projectileSpeed: 15.0,
     splashRadius: 0,
-    upgradeBaseCost: 55,
+    upgradeBaseCost: 65,
     description: 'Padló csapóajtóból felemelkedő korsó-kilövő torony repülő söröskorsókkal és sörhabos lövésekkel. 2. és 3. szintje a Képességfán oldható fel!',
     color: '#d99526',
   },
@@ -274,15 +274,15 @@ export const TOWERS = {
     name: 'Pálinkatapult',
     shortName: 'Pálinkatapult',
     drinkType: 'palinka',
-    cost: 110,
-    range: 7.2,
-    fireRate: 0.58,
-    toleranceDamage: 2.2,
-    intoxicationDamage: 52,
-    projectileSpeed: 11.5,
+    cost: 120,
+    range: 6.6,
+    fireRate: 0.46,
+    toleranceDamage: 1.75,
+    intoxicationDamage: 38,
+    projectileSpeed: 11.2,
     arcHeight: 2.6,
     splashRadius: 0,
-    upgradeBaseCost: 90,
+    upgradeBaseCost: 105,
     description: 'Lassú, nehéz kupicás katapult hatalmas hatással. A Melósok fő gyengesége!',
     color: '#e87826',
   },
@@ -292,15 +292,15 @@ export const TOWERS = {
     name: 'Koktélágyú',
     shortName: 'Koktél',
     drinkType: 'koktel',
-    cost: 90,
-    range: 6.2,
-    fireRate: 0.92,
-    toleranceDamage: 1.4,
-    intoxicationDamage: 32,
-    projectileSpeed: 13.5,
+    cost: 100,
+    range: 5.7,
+    fireRate: 0.74,
+    toleranceDamage: 1.1,
+    intoxicationDamage: 23,
+    projectileSpeed: 13.0,
     arcHeight: 1.4,
-    splashRadius: 2.15,
-    upgradeBaseCost: 75,
+    splashRadius: 1.85,
+    upgradeBaseCost: 85,
     description: 'Színes koktélokat lő rugós katapult-kanállal és területi fröccsenéssel. A Hölgyek fő gyengesége! 2. és 3. szintje a Képességfán oldható fel.',
     color: '#e8488a',
   },
@@ -310,15 +310,15 @@ export const TOWERS = {
     name: 'Rumos-ágyú',
     shortName: 'Rum',
     drinkType: 'rum',
-    cost: 130,
-    range: 6.8,
-    fireRate: 0.78,
-    toleranceDamage: 3.0, // 5 rums strips 15-tolerance Melós
-    intoxicationDamage: 40,
-    projectileSpeed: 14,
+    cost: 145,
+    range: 6.3,
+    fireRate: 0.62,
+    toleranceDamage: 2.35,
+    intoxicationDamage: 29,
+    projectileSpeed: 13.5,
     arcHeight: 1.1,
     splashRadius: 0,
-    upgradeBaseCost: 105,
+    upgradeBaseCost: 120,
     description: 'Nehéz rumosüvegeket lő csapóajtós töltéssel. Hatékonyan töri minden vendég tűréshatárát; az Úriemberek gyengesége!',
     color: '#b04224',
   },
@@ -381,17 +381,17 @@ export const GUEST_TYPES = {
     name: 'Melós',
     subtitle: 'Nehéz fizikai munkás',
     weakness: 'palinka',
-    tolerance: 15, // 15 beers or 5 rums
+    tolerance: 22,
     toleranceLabel: 'Magas',
     speedLabel: 'Lassú',
-    intoxicationMax: 100,
+    intoxicationMax: 165,
     speed: 1.55,
-    goldReward: 20,
+    goldReward: 12,
     hirnevDamage: 4,
     scale: 1.05,
     callouts: ['Hukk!', 'Még egy kört!', 'Csapos, egy felest!', 'Szomjas vagyok!'],
     mysteryDescription: 'Egész nap a bányákban és a földeken izzad. Hatalmas a tűréshatára a sima sörrel szemben — egy Rendelésfelvevő pulttal kiderítheted, mi az igazi gyengéje!',
-    description: 'Egész nap a bányákban és a földeken izzad. A sörrel szinte leitatatlan (15 korsó), de a tömény házi pálinka az azonnali gyengéje — pár feles után megroggyan és boldogan távozik.',
+    description: 'Egész nap a bányákban és a földeken izzad. A sörrel szinte leitatatlan, de a tömény házi pálinka az azonnali gyengéje — pár feles után megroggyan és boldogan távozik.',
   },
   holgy: {
     id: 'holgy',
@@ -399,12 +399,12 @@ export const GUEST_TYPES = {
     name: 'Hölgy',
     subtitle: 'Kényes nemesi vendég',
     weakness: 'koktel',
-    tolerance: 8,
+    tolerance: 13,
     toleranceLabel: 'Alacsony',
     speedLabel: 'Gyors',
-    intoxicationMax: 85,
+    intoxicationMax: 135,
     speed: 2.35,
-    goldReward: 22,
+    goldReward: 13,
     hirnevDamage: 4,
     scale: 0.96,
     callouts: ['Mily fenséges!', 'Valami különlegeset!', 'Hukk... jaj!', 'Pompás íz!'],
@@ -417,12 +417,12 @@ export const GUEST_TYPES = {
     name: 'Úriember',
     subtitle: 'Kimért városi úr',
     weakness: 'rum',
-    tolerance: 12,
+    tolerance: 19,
     toleranceLabel: 'Közepes',
     speedLabel: 'Közepes',
-    intoxicationMax: 110,
+    intoxicationMax: 175,
     speed: 1.85,
-    goldReward: 26,
+    goldReward: 16,
     hirnevDamage: 5,
     scale: 1.0,
     callouts: ['Kitűnő évjárat!', 'Valami nemeset, kérem!', 'Hukk!', 'Egészségünkre!'],
@@ -435,12 +435,12 @@ export const GUEST_TYPES = {
     name: 'Adóbehajtó',
     subtitle: 'Kasszafosztogató hivatalnok',
     weakness: 'rum',
-    tolerance: 11,
+    tolerance: 18,
     toleranceLabel: 'Közepes',
     speedLabel: 'Fürge',
-    intoxicationMax: 105,
+    intoxicationMax: 170,
     speed: 2.05,
-    goldReward: 42,
+    goldReward: 25,
     hirnevDamage: 3,
     goldSteal: 45,
     isTaxCollector: true,
@@ -455,12 +455,12 @@ export const GUEST_TYPES = {
     name: 'Agresszív iszákos',
     subtitle: 'Kötekedő bajkeverő (Taunt)',
     weakness: 'rum',
-    tolerance: 22,
+    tolerance: 34,
     toleranceLabel: 'Nagyon magas',
     speedLabel: 'Lassú',
-    intoxicationMax: 155,
+    intoxicationMax: 250,
     speed: 1.4,
-    goldReward: 38,
+    goldReward: 23,
     hirnevDamage: 7,
     tauntsTurrets: true,
     counterSkill: 'hazirend',
@@ -476,12 +476,12 @@ export const GUEST_TYPES = {
     name: 'Büdös alkesz',
     subtitle: 'Csöves kocsmatöltelék (Gyorsító)',
     weakness: 'koktel',
-    tolerance: 10,
+    tolerance: 16,
     toleranceLabel: 'Közepes',
     speedLabel: 'Fürge',
-    intoxicationMax: 95,
+    intoxicationMax: 155,
     speed: 1.95,
-    goldReward: 34,
+    goldReward: 20,
     hirnevDamage: 5,
     scaresAheadRadius: 5.2,
     hasteBoost: 1.55,
@@ -498,21 +498,21 @@ export const GUEST_TYPES = {
     name: 'Hiú Dandy',
     subtitle: 'Kényes piperkőc (Pletykás)',
     weakness: 'koktel',
-    tolerance: 13,
-    toleranceLabel: 'Közepes',
+    tolerance: 20,
+    toleranceLabel: 'Magas',
     speedLabel: 'Fürge',
-    intoxicationMax: 115,
+    intoxicationMax: 185,
     speed: 2.15,
-    goldReward: 52,
-    hirnevBonus: 2,
+    goldReward: 32,
+    hirnevBonus: 1,
     hirnevDamage: 9,
     admiresMirror: true,
     triggerSkill: 'tukor',
     triggerHintKnown: 'Az Aranykeretes Tükör vonzotta be a kocsmába!',
     scale: 0.99,
     callouts: ['Mily előkelő hely!', 'Hová tűnt a stílus?', 'Jaj, a hajam!', 'Kifinomult ízt kérek!'],
-    mysteryDescription: 'Pávaként lépdelő, kényes piperkőc. Megáll egy pillanatra megcsodálni magát, de ha józanul a pulthoz ér, csúnya pletykával -9 Hírnevet ront! Kiszolgálva bőkezűen fizet (+2 Hírnév).',
-    description: 'Pávaként lépdelő piperkőc, akit az Aranykeretes Tükör csalt be! A tükörnél megáll igazgatni a frizuráját, de ha józanul eléri a pultot, -9 Hírnevet ront pletykával. Koktéllal azonnal elkápráztatható (+2 Hírnév)!',
+    mysteryDescription: 'Pávaként lépdelő, kényes piperkőc. Megáll egy pillanatra megcsodálni magát, de ha józanul a pulthoz ér, csúnya pletykával -9 Hírnevet ront! Kiszolgálva bőkezűen fizet (+1 Hírnév).',
+    description: 'Pávaként lépdelő piperkőc, akit az Aranykeretes Tükör csalt be! A tükörnél megáll igazgatni a frizuráját, de ha józanul eléri a pultot, -9 Hírnevet ront pletykával. Koktéllal azonnal elkápráztatható (+1 Hírnév)!',
   },
   baro: {
     id: 'baro',
@@ -520,21 +520,21 @@ export const GUEST_TYPES = {
     name: 'Főúri Báró',
     subtitle: 'Bársonyszék-kedvelő főnemes',
     weakness: 'rum',
-    tolerance: 26,
-    toleranceLabel: 'Nagyon magas',
+    tolerance: 40,
+    toleranceLabel: 'Óriási',
     speedLabel: 'Lomha',
-    intoxicationMax: 185,
+    intoxicationMax: 300,
     speed: 1.32,
-    goldReward: 68,
-    hirnevBonus: 4,
+    goldReward: 42,
+    hirnevBonus: 2,
     hirnevDamage: 12,
     beerResistMult: 0.5,
     triggerSkill: 'barsonySzek',
     triggerHintKnown: 'A Bársonyos Székek híre csalta be a kocsmába!',
     scale: 1.14,
     callouts: ['Micsoda kényelem!', 'Királyi kiszolgálást!', 'Ez a bársony… fenséges!', 'Csapos, a legjobbat!'],
-    mysteryDescription: 'Tekintélyes főnemes szőrmegalléros köpenyben. A sima sörre csak legyint (feleannyi hatás), és ha józanul a pulthoz ér, lesújtó kritikával -12 Hírnevet visz el — de kiszolgálva fejedelmi jutalmat ad (+4 Hírnév)!',
-    description: 'A Bársonyos Székek hírére érkezett főnemes! A közönséges sört megveti (50% ellenállás), és -12 Hírnevet visz le józanul, viszont érlelt Rummal hamar megpuhul, és 68 Aranyat + 4 Hírnevet hagy hátra!',
+    mysteryDescription: 'Tekintélyes főnemes szőrmegalléros köpenyben. A sima sörre csak legyint (feleannyi hatás), és ha józanul a pulthoz ér, lesújtó kritikával -12 Hírnevet visz el — de kiszolgálva szép jutalmat ad (+2 Hírnév)!',
+    description: 'A Bársonyos Székek hírére érkezett főnemes! A közönséges sört megveti (50% ellenállás), és -12 Hírnevet visz le józanul, viszont érlelt Rummal hamar megpuhul, és 42 Aranyat + 2 Hírnevet hagy hátra!',
   },
   boss: {
     id: 'boss',
@@ -542,19 +542,19 @@ export const GUEST_TYPES = {
     name: 'Kocsmatöltelék Bajnok',
     subtitle: 'Legendás ivóbajnok',
     weakness: 'palinka',
-    tolerance: 45,
-    toleranceLabel: 'Óriási',
+    tolerance: 72,
+    toleranceLabel: 'Gigantikus',
     speedLabel: 'Lomha',
-    intoxicationMax: 420,
+    intoxicationMax: 700,
     speed: 1.15,
-    goldReward: 135,
-    hirnevBonus: 25,
+    goldReward: 80,
+    hirnevBonus: 14,
     hirnevDamage: 20,
     isBoss: true,
     scale: 1.65,
     callouts: ['MÉG EGY HORDÓT!', 'HUKK! KI A BAJNOK?!', 'EZ AZ IGAZI!', 'IDE A LEGJOBBAT!'],
-    mysteryDescription: 'Hatalmas termetű ivóbajnok, aki minden 5. napon (5., 10., 15. nap) éjfél körül teszi próbára a kocsmát. Óriási tűréshatára van, legyőzése +25 extra Hírnevet ad!',
-    description: 'Hatalmas termetű ivóbajnok, aki minden 5. napon (5., 10., 15. nap) éjfél körül teszi próbára a kocsmát. Óriási tűréshatárát nehéz áttörni, de erős Pálinka-tűzzel megfékezhető, és legyőzése +25 extra Hírnevet ad!',
+    mysteryDescription: 'Hatalmas termetű ivóbajnok, aki minden 5. napon (5., 10., 15. nap) éjfél körül teszi próbára a kocsmát. Gigantikus tűréshatára van, legyőzése +14 extra Hírnevet ad!',
+    description: 'Hatalmas termetű ivóbajnok, aki minden 5. napon (5., 10., 15. nap) éjfél körül teszi próbára a kocsmát. Gigantikus tűréshatárát nehéz áttörni, de erős Pálinka-tűzzel megfékezhető, és legyőzése +14 extra Hírnevet ad!',
   },
 };
 
@@ -1172,7 +1172,7 @@ export const SKILL_TREE_NODES = [
     requires: ['furgeLeptek'],
     effectText: (r) => {
       const nextR = Math.min(3, r + 1);
-      return `Az arany Házigazda Aura (${(4.2 + nextR * 0.85).toFixed(1)} m) +${20 + nextR * 15}% újratöltési gyorsítást ad a közeli tornyoknak!`;
+      return `Az arany Házigazda Aura (${(4.2 + nextR * 0.85).toFixed(1)} m) +${15 + nextR * 10}% újratöltési gyorsítást ad a közeli tornyoknak!`;
     },
   },
   {
@@ -1362,21 +1362,21 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
   } = tavernOpts || {};
   const durationSeconds = SHIFT_CONFIG.durationSeconds;
   const isBossDay = dayNum % 5 === 0;
-  const scaleTol = dayNum === 1 ? 0.68 : dayNum === 2 ? 0.85 : 1 + (dayNum - 3) * 0.12;
-  const scaleIntox = dayNum === 1 ? 0.82 : dayNum === 2 ? 0.92 : 1 + (dayNum - 3) * 0.1;
+  const scaleTol = dayNum === 1 ? 0.85 : dayNum === 2 ? 1.05 : 1.15 + (dayNum - 3) * 0.18;
+  const scaleIntox = dayNum === 1 ? 0.90 : dayNum === 2 ? 1.08 : 1.15 + (dayNum - 3) * 0.16;
   const crowdMult = 1 + tableRank * 0.16;
 
-  // Teljes esti vendégszám skálázása napok szerint
+  // Teljes esti vendégszám skálázása napok szerint (keményebb esti roham!)
   const baseTotal =
     dayNum === 1
-      ? 16
+      ? 18
       : dayNum === 2
-      ? 22
+      ? 25
       : dayNum === 3
-      ? 28
+      ? 31
       : dayNum === 4
-      ? 33
-      : 34 + Math.min(36, (dayNum - 4) * 4);
+      ? 36
+      : 38 + Math.min(40, (dayNum - 4) * 5);
   const totalGuests = Math.max(12, Math.round(baseTotal * crowdMult));
 
   // Determinisztikus álvéletlen a kiszámítható, mégis természetes ritmushoz
@@ -1505,8 +1505,8 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
       spawns.push({
         type: 'boss',
         delay: midnightTime + b * 9.5,
-        tolMult: 1 + (dayNum - 5) * 0.08,
-        intoxMult: 1 + (dayNum - 5) * 0.08,
+        tolMult: 1 + (dayNum - 5) * 0.14,
+        intoxMult: 1 + (dayNum - 5) * 0.14,
         isBossSpawn: true,
       });
     }
@@ -1519,14 +1519,14 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
     counts[s.type] = (counts[s.type] || 0) + 1;
   }
 
-  const incomeMult = 1 + tableRank * 0.15;
+  const incomeMult = 1 + tableRank * 0.12;
   return {
     dayNum,
     isBossDay,
     durationSeconds,
     spawns,
     counts,
-    hirnevBase: Math.round((22 + dayNum * 6) * incomeMult),
-    hirnevPerfectBonus: Math.round((12 + Math.floor(dayNum * 3)) * incomeMult),
+    hirnevBase: Math.round((11 + dayNum * 3) * incomeMult),
+    hirnevPerfectBonus: Math.round((6 + Math.floor(dayNum * 1.5)) * incomeMult),
   };
 }

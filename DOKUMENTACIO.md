@@ -76,7 +76,7 @@ A játék két szervesen összekapcsolt fázisra oszlik: **Esti műszak (`1. NAP
    - Nap közben a játékos **Aranyból** épít és fejleszt tornyokat/állomásokat; a Parafatabla és a Kézikönyv kizárólag az Emeleti hálószobában érhető el.
 2. **Nap vége — Sikeres záróra (`04:00`) vs. Elveszett Hírnév (`Hírnév <= 0` — Kötelező újrakezdés):**
    - **Sikeres záróra (`04:00`):** `04:00`-kor leáll az új vendégek érkezése. Ha a **VIP Különterem** nyitva van, az utolsó vendég távozása után egy *záróra utáni* pillanatban még pörgethetsz a **VIP Szerencseautomatán (`[E]`)**, majd a felső gombbal felmehetsz az emeletre; egyébként automatikusan felkerülsz a hálószobába. Teljes napi **Hírnév** bónuszt kapsz (hibátlan este esetén *Tökéletes bónusszal*), a kocsmád lerakott tornyai és megmaradt Aranya megmaradnak, és a naptár tovább lép **`Nap + 1`**-re.
-   - **Elfogyott a Hírnév (`0` vagy alatta) — Csőd és kötelező újrakezdés:** a játékos **`25` kezdő Hírnévvel** (+ örökös Jackpot bónusszal) indul, és nincs külön életerő sáv — maga a **Hírnév** a kocsma életben maradásának alapja! Ha józan vendégek érnek a Söntéspulthoz, a karakterüknek megfelelő **Hírnevet** veszítesz. Amint a Hírneved **`0`-ra vagy az alá csökken**, bezár a kocsma és **kötelező újrakezdeni az `1. NAP`-tól** (lenullázódik a jelenlegi kocsma, tornyai, Aranya és fizikai felújításai, miközben friss kezdő Hírnévvel indulsz újra, és megmarad minden örökös Kocsmáros képesség, Arzenál-tudás, Vendéglista és Arany Jackpot!).
+   - **Elfogyott a Hírnév (`0` vagy alatta) — Csőd és kötelező újrakezdés:** a játékos **`20` kezdő Hírnévvel** (+ örökös Jackpot bónusszal) és szűkös **`125` kezdő Arannyal** indul, és nincs külön életerő sáv — maga a **Hírnév** a kocsma életben maradásának alapja! Ha józan vendégek érnek a Söntéspulthoz, a karakterüknek megfelelő **Hírnevet** veszítesz. Amint a Hírneved **`0`-ra vagy az alá csökken**, bezár a kocsma és **kötelező újrakezdeni az `1. NAP`-tól** (lenullázódik a jelenlegi kocsma, tornyai, Aranya és fizikai felújításai, miközben friss kezdő Hírnévvel indulsz újra, és megmarad minden örökös Kocsmáros képesség, Arzenál-tudás, Vendéglista és Arany Jackpot!).
 3. **3D Emeleti hálószoba (`EMELETI HÁLÓSZOBA`) — `[E]` interakciók & Önkéntes „Új kocsma nyitása”:**
    - A játékos `WASD` (vagy nyilak) segítségével sétál a Kocsmárossal a kocsma fölötti padlástéri szobában (fapadló, ferde tetőgerendák / szarufák, szőnyeg, zöld mezőre néző ablak, éjjeli gyertya, Parafatabla, íróasztal és ágy).
    - A 3 interaktív tárgy bármelyikéhez közel sétálva megjelenik fölötte egy lebegő **`[E]`** jelzés — **kizárólag az `[E]` billentyű megnyomása** indítja az interakciót:
@@ -115,7 +115,7 @@ A játék két szervesen összekapcsolt fázisra oszlik: **Esti műszak (`1. NAP
 ### Játszható 3D Kocsmáros
 - **Irányítás:** `W / A / S / D` sima mozgás lent a kocsmában (feloldott szobahatárokhoz igazítva) és fent az **Emeleti hálószobában** is.
 - **Építés közelség alapján:** távoli padra kattintva a Kocsmáros odasétál és megépíti a tornyot (`[E]` gombbal a közelében is építhető lent).
-- **Házigazda Aura:** dinamikusan méretezett arany padlógyűrű (`4,2 m` alap, max `6,75 m`). Az aurán belüli italtornyok gyorsabban töltenek újra (`+20%` → `+35% / +50% / +65%`).
+- **Házigazda Aura:** dinamikusan méretezett arany padlógyűrű (`4,2 m` alap, max `6,75 m`). Az aurán belüli italtornyok gyorsabban töltenek újra (`+15%` → `+25% / +35% / +45%`).
 - **Bátorító kiáltás (Kézikönyv):** `Rendelésfelvevő pult`, `Darts` vagy `Biliárd` mellett állva `+50% / +100%`-kal gyorsítja azok időzítőit.
 - **Törzsvendég (Kézikönyv, szövetséges dumagép):** Hírnévből feloldható barátságos törzsvendég, aki a megadott éjszakai idősávban besétál a kocsmába, odamegy a vendégekhez, szóval tartja és zaklatja őket — a közelében mindenki lelassul (`-45% / -50% / -55%`), és rövid időre meg is állnak vele dumálni (`1,3–1,85 mp`). Szintekkel nő a bent töltött ideje: **I. szint `00:00–02:00`**, **II. szint `22:00–03:00`**, **III. szint `20:00–04:00`**.
 
@@ -128,7 +128,7 @@ A játék két szervesen összekapcsolt fázisra oszlik: **Esti műszak (`1. NAP
 ### 4 lépéses Oktató Mód (`OKTATÓ MÓD: ÉDESAPÁD HAGYATÉKA`)
 Az első napon automatikusan elindul (a Főmenüből bármikor újrajátszható, és bármikor átugorható a `Kihagyás ✕` gombbal). Az esti műszak órája `18:00`-nál várakozik a bevezető lépések alatt:
 1. **Édesapád hagyatéka (WASD):** a Kocsmáros bemutatja édesapád régi kocsmáját és a Házigazda Aurát; séta a ragyogó padlólaphoz (`main_1`).
-2. **Az első Sörágyú:** a `Sörágyú (50)` kártya kiválasztása és lehelyezése.
+2. **Az első Sörágyú:** a `Sörágyú (55)` kártya kiválasztása és lehelyezése.
 3. **Rendelésfelvevő pult** *(ha már fel van oldva)*: a `Pult (70)` lehelyezése az ösvény mellé.
 4. **Esti nyitás (`18:00`):** a `Kocsma kinyitása (18:00)` gomb megnyomásával elindul a folyamatos `18:00`–`04:00` esti műszak.
 
@@ -141,7 +141,7 @@ Minden vendég feje felett két 2D állapotjelző sáv lebeg:
 2. **Kiszolgáltság (arany/borostyán sáv):** `0% → 100%` telítődéskor a vendég elégedetten kitántorog.
 
 ### Találati és Hírnév-túlélési szabályok
-- **Gyengeség-találat (arany szikra):** a vendég saját italgyengesége **azonnal átlépi a Tűréshatár pajzsot**, és `1,25×` szorzóval közvetlenül a Kiszolgáltság sávot tölti.
+- **Gyengeség-találat (arany szikra):** a vendég saját italgyengesége **azonnal átlépi a Tűréshatár pajzsot**, és `1,15×` szorzóval közvetlenül a Kiszolgáltság sávot tölti.
 - **Nem-gyengeség találat:** először a Tűréshatár pajzsot bontja. `0`-nál **Pajzstörés** animáció + hangeffekt történik, utána minden ital teljes értékkel tölti a Kiszolgáltságot.
 - **Kiszolgálás (`100%`):** a vendég ünnepelve kilép, arany csillag- és habrészecskékkel jutalmaz, **Aranyat** (különleges vendégek és a Boss plusz **Hírnevet** is) ad, és megóvja a kocsma jó hírét.
 - **Józan vendég a Söntéspultnál — Hírnév-veszteség és dühös beszólások:**
@@ -159,10 +159,10 @@ Kezdetben csak a **Sörágyú (1. szint)** érhető el; a többi torony, támoga
 
 | Torony | Költség | Ital | Hatótáv | Tűzgyorsaság | Pajzsbontás | Kiszolgálás | Különlegesség és 3D animáció |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Sörágyú** *(kezdő)* | `50g` | Sör | `5,8 m` | `1,50 /mp` | `1,0` | `18` | Padló csapóajtó felnyílik, ollós emelő megemeli a korsó-ágyút; 1–3. szinten átalakul (2. és 3. szint a Parafatablán oldható fel). |
-| **Pálinkatapult** | `110g` | Pálinka | `7,2 m` | `0,58 /mp` | `2,2` | `52` | Lassú, magas ívű (`2,6 m`) kupicás katapult hatalmas burst hatással. Melósok és a Boss fő gyengesége. |
-| **Koktélágyú** | `90g` | Koktél | `6,2 m` | `0,92 /mp` | `1,4` | `32` | Kristály keverőtartály + két robotkar (citromkarika + koktélernyő) + rugós kanál; **`2,15 m` területi fröccsenés** (`70%`). Hölgyek gyengesége. |
-| **Rumos-ágyú** | `130g` | Rum | `6,8 m` | `0,78 /mp` | `3,0` | `40` | Nehéz réz-tölgy palackágyú csapóajtós töltéssel; kiváló általános pajzsbontó. Úriemberek és Adóbehajtók gyengesége. |
+| **Sörágyú** *(kezdő)* | `55g` | Sör | `5,3 m` | `1,18 /mp` | `0,82` | `13` | Padló csapóajtó felnyílik, ollós emelő megemeli a korsó-ágyút; 1–3. szinten átalakul (2. és 3. szint a Parafatablán oldható fel). |
+| **Pálinkatapult** | `120g` | Pálinka | `6,6 m` | `0,46 /mp` | `1,75` | `38` | Lassú, magas ívű (`2,6 m`) kupicás katapult hatalmas burst hatással. Melósok és a Boss fő gyengesége. |
+| **Koktélágyú** | `100g` | Koktél | `5,7 m` | `0,74 /mp` | `1,10` | `23` | Kristály keverőtartály + két robotkar (citromkarika + koktélernyő) + rugós kanál; **`1,85 m` területi fröccsenés** (`70%`). Hölgyek gyengesége. |
+| **Rumos-ágyú** | `145g` | Rum | `6,3 m` | `0,62 /mp` | `2,35` | `29` | Nehéz réz-tölgy palackágyú csapóajtós töltéssel; kiváló általános pajzsbontó. Úriemberek és Adóbehajtók gyengesége. |
 
 ### Támogató Állomások (sorban feloldhatók az Állomások oszlopban)
 
@@ -174,7 +174,7 @@ Kezdetben csak a **Sörágyú (1. szint)** érhető el; a többi torony, támoga
 
 ### Kingdom Rush-stílusú körmenü (Radial Menu)
 Bármely lerakott toronyra kattintva megjelenik a hatótáv-gyűrű és a 3 gombos körmenü:
-- **Fejlesztés (max. 3. szint):** szintenként **`+35%` erő** és **`+12%` hatótáv** (a 2. és 3. szinthez szükséges a megfelelő Parafatabla csomópont feloldása).
+- **Fejlesztés (max. 3. szint):** szintenként **`+25%` erő**, **`+10%` tűzgyorsaság** és **`+12%` hatótáv** (a 2. és 3. szinthez szükséges a megfelelő Parafatabla csomópont feloldása).
 - **Eladás:** visszatéríti a befektetett Arany **`70%`**-át.
 - **Célzási prioritás váltó:** `Legelőrébb` → `Gyengeség` → `Legerősebb` → `Legközelebb`.
 
@@ -186,15 +186,15 @@ Bármely lerakott toronyra kattintva megjelenik a hatótáv-gyűrű és a 3 gomb
 
 | Vendég | Kategória fül | Gyengeség | Tűréshatár | Kiszolgáltság max | Sebesség | Jutalom | Kiszökés (Hírnév-veszteség) / Különlegesség |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Melós** | Melósok | Pálinka | `15` (Magas) | `100` | `1,55` (Lassú) | `20g` | **`-4 Hírnév`** + dühös beszólás. Sörrel nehezen törik, Pálinkára gyenge. |
-| **Hölgy** | Nemesek | Koktél | `8` (Alacsony) | `85` | `2,35` (Gyors) | `22g` | **`-4 Hírnév`** + dühös beszólás. Gyors léptű, Koktélra gyenge. |
-| **Hiú Dandy** | Nemesek | Koktél | `13` (Közepes) | `115` | `2,15` (Fürge) | `52g` + **`+2 Hírnév`** | **`-9 Hírnév`!** **Rejtett (Aranykeretes Tükör vonzza be!):** megáll `2,4 mp`-re a tükör előtt igazgatni magát, de józanul súlyos pletykát terjeszt! |
-| **Úriember** | Úriemberek | Rum | `12` (Közepes) | `110` | `1,85` (Közepes) | `26g` | **`-5 Hírnév`** + dühös beszólás. Kiegyensúlyozott, Rumra gyenge. |
-| **Főúri Báró** | Úriemberek | Rum | `26` (Nagyon magas) | `185` | `1,32` (Lomha) | `68g` + **`+4 Hírnév`** | **`-12 Hírnév`!** **Rejtett (Bársonyos Székek vonzzák be!):** Sörre `50%` ellenállása van (*„Lőre!”*), lesújtó kritikával rombolja a hírnevet! |
-| **Adóbehajtó** | Speciális | Rum | `11` (Közepes) | `105` | `2,05` (Fürge) | `42g` | **`-3 Hírnév`** és józanul a pulthoz érve **`45` Aranyat is lop** a kasszából! |
-| **Agresszív iszákos** | Speciális | Rum | `22` (Nagyon magas) | `155` | `1,40` (Lassú) | `38g` | **`-7 Hírnév`**. **PROVOKÁL:** amíg hatótávban van, **minden italtorony kizárólag őt támadja**, felülírva a célzási prioritást és az Okos Tüzelést! |
-| **Büdös alkesz** | Speciális | Koktél | `10` (Közepes) | `95` | `1,95` (Fürge) | `34g` | **`-5 Hírnév`**. **BŰZ-KERGETÉS:** zöld bűzfelhője miatt az előtte `5,2 m`-en belül haladó vendégek pánikban **`+55%`-kal felgyorsulnak** és hamarabb otthagyják a Dartsot/Biliárdot! |
-| **Kocsmatöltelék Bajnok** | Bossok | Pálinka | `45` (Óriási) | `420` | `1,15` (Lomha) | `135g` + **`+25 Hírnév`** | **`-20 Hírnév`!** + dühös beszólás. Minden **5. napon éjfélkor (`00:00`)** érkezik! |
+| **Melós** | Melósok | Pálinka | `22` (Magas) | `165` | `1,55` (Lassú) | `12g` | **`-4 Hírnév`** + dühös beszólás. Sörrel nehezen törik, Pálinkára gyenge. |
+| **Hölgy** | Nemesek | Koktél | `13` (Alacsony) | `135` | `2,35` (Gyors) | `13g` | **`-4 Hírnév`** + dühös beszólás. Gyors léptű, Koktélra gyenge. |
+| **Hiú Dandy** | Nemesek | Koktél | `20` (Magas) | `185` | `2,15` (Fürge) | `32g` + **`+1 Hírnév`** | **`-9 Hírnév`!** **Rejtett (Aranykeretes Tükör vonzza be!):** megáll `2,4 mp`-re a tükör előtt igazgatni magát, de józanul súlyos pletykát terjeszt! |
+| **Úriember** | Úriemberek | Rum | `19` (Közepes) | `175` | `1,85` (Közepes) | `16g` | **`-5 Hírnév`** + dühös beszólás. Kiegyensúlyozott, Rumra gyenge. |
+| **Főúri Báró** | Úriemberek | Rum | `40` (Óriási) | `300` | `1,32` (Lomha) | `42g` + **`+2 Hírnév`** | **`-12 Hírnév`!** **Rejtett (Bársonyos Székek vonzzák be!):** Sörre `50%` ellenállása van (*„Lőre!”*), lesújtó kritikával rombolja a hírnevet! |
+| **Adóbehajtó** | Speciális | Rum | `18` (Közepes) | `170` | `2,05` (Fürge) | `25g` | **`-3 Hírnév`** és józanul a pulthoz érve **`45` Aranyat is lop** a kasszából! |
+| **Agresszív iszákos** | Speciális | Rum | `34` (Nagyon magas) | `250` | `1,40` (Lassú) | `23g` | **`-7 Hírnév`**. **PROVOKÁL:** amíg hatótávban van, **minden italtorony kizárólag őt támadja**, felülírva a célzási prioritást és az Okos Tüzelést! |
+| **Büdös alkesz** | Speciális | Koktél | `16` (Közepes) | `155` | `1,95` (Fürge) | `20g` | **`-5 Hírnév`**. **BŰZ-KERGETÉS:** zöld bűzfelhője miatt az előtte `5,2 m`-en belül haladó vendégek pánikban **`+55%`-kal felgyorsulnak** és hamarabb otthagyják a Dartsot/Biliárdot! |
+| **Kocsmatöltelék Bajnok** | Bossok | Pálinka | `72` (Gigantikus) | `700` | `1,15` (Lomha) | `80g` + **`+14 Hírnév`** | **`-20 Hírnév`!** + dühös beszólás. Minden **5. napon éjfélkor (`00:00`)** érkezik! |
 
 ### Vendéglista (`VENDÉGLISTA`)
 - A bal alsó sarok díszes könyv-gombja nyitja meg, automatikusan szünetelteti az esti műszakot.

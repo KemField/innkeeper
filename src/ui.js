@@ -1665,7 +1665,7 @@ export class TavernUI {
       this.el.tutStepBadge.textContent = '2 / 4';
       this.el.tutTitle.textContent = 'OKTATÓ MÓD: AZ ELSŐ SÖRÁGYÚ';
       setChecklist([
-        'Válaszd ki lent a Sörágyú (50) kártyát!',
+        'Válaszd ki lent a Sörágyú (55) kártyát!',
         'Kattints a ragyogó padlólapra az építéshez!',
       ]);
       this.el.tutBody.innerHTML =

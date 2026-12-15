@@ -925,7 +925,7 @@ export class TavernGame {
     if (spec.kind === 'turret') {
       const potency = bonuses.drinkPotency[spec.drinkType] || 1;
       const rateMult = bonuses.fireRateMult[spec.drinkType] || 1;
-      const lvlMult = 1 + (lvl - 1) * 0.35;
+      const lvlMult = 1 + (lvl - 1) * 0.25;
       const splashBase =
         tower.typeId === 'koktel'
           ? spec.splashRadius * bonuses.koktelSplashMult
@@ -934,7 +934,7 @@ export class TavernGame {
           : spec.splashRadius || 0;
       return {
         range: this.getTowerRange(tower),
-        fireRate: spec.fireRate * (1 + (lvl - 1) * 0.14) * rateMult,
+        fireRate: spec.fireRate * (1 + (lvl - 1) * 0.10) * rateMult,
         toleranceDamage: spec.toleranceDamage * lvlMult * potency,
         intoxicationDamage: spec.intoxicationDamage * lvlMult * potency,
         splashRadius: splashBase ? splashBase * (1 + (lvl - 1) * 0.12) : 0,
@@ -1547,7 +1547,7 @@ export class TavernGame {
 
     if (isWeakness) {
       // GYENGESÉG: arany szikrával azonnal átlépi a Tűréshatár pajzsot!
-      const gain = intoxDmg * 1.25 * mult;
+      const gain = intoxDmg * 1.15 * mult;
       guest.intoxication = Math.min(guest.maxIntoxication, guest.intoxication + gain);
       this.particles.burstDrinkSplash(guest.mesh.position, 0xffd740, 6);
       const pctGain = Math.max(1, Math.round((gain / guest.maxIntoxication) * 100));

@@ -472,9 +472,9 @@ export class MetaStorage {
       hirnevLossMult, // Söntéspult I–II (-20% / -40%) és Örökös Jóhírnév (-10%/stack) csökkenti a kiszökő vendégek Hírnév-veszteségét!
       renovationCount,
 
-      startingGold: Math.round((220 + tableRank * 25) * jackpotGoldMult),
-      dailyGoldStipend: Math.round(jpGold * 35), // Örökös Aranyeső extra napi Arany minden új napon!
-      goldRewardMult: (1 + tableRank * 0.15 + bronzeGold * 0.12) * jackpotGoldMult,
+      startingGold: Math.round((125 + tableRank * 18) * jackpotGoldMult),
+      dailyGoldStipend: Math.round(jpGold * 22), // Örökös Aranyeső extra napi Arany minden új napon!
+      goldRewardMult: (1 + tableRank * 0.12 + bronzeGold * 0.10) * jackpotGoldMult,
       globalRangeMult,
 
       // 1. fül: Italtorony és állomás bónuszok (+ Szerencseautomata & Jackpot szorzók)
@@ -520,7 +520,7 @@ export class MetaStorage {
       // 3. fül: Kocsmáros és Házirend
       playerSpeedMult: 1 + speedRank * 0.15,
       auraRadius: (4.2 + auraRank * 0.85) * slotAuraMult,
-      auraReloadBoost: 1.2 + auraRank * 0.15, // +20% alap, +35% / +50% / +65%
+      auraReloadBoost: 1.15 + auraRank * 0.10, // +15% alap, +25% / +35% / +45%
       rallyStationMult: 1 + rallyRank * 0.5, // Bátorító kiáltás: +50% / +100% állomás gyorsítás!
       regularRank,
       regularCfg: regCfg,
