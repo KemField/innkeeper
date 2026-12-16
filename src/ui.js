@@ -847,7 +847,8 @@ export class TavernUI {
           e.clientX,
           e.clientY,
           `${spec.name} (${effCost} Arany)`,
-          spec.description
+          spec.description,
+          id
         );
       });
       btn.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
@@ -927,7 +928,8 @@ export class TavernUI {
             e.clientX,
             e.clientY,
             `${spec.name} — Zárolva`,
-            `${spec.description}<br/><span style="color:#d8a8ff">Oldd fel új kocsma nyitásakor a Kézikönyvben (${cost} Tapasztalat)!</span>`
+            `${spec.description}<br/><span style="color:#d8a8ff">Oldd fel új kocsma nyitásakor a Kézikönyvben (${cost} Tapasztalat)!</span>`,
+            id
           );
           return;
         }
@@ -938,7 +940,8 @@ export class TavernUI {
           e.clientX,
           e.clientY,
           `${spec.name} [${spec.hotkey}]`,
-          `${spec.description} (Újratöltés: ${Math.round(spec.cooldown * cdMult)} mp)`
+          `${spec.description} (Újratöltés: ${Math.round(spec.cooldown * cdMult)} mp)`,
+          id
         );
       });
       btn.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
@@ -1741,7 +1744,8 @@ export class TavernUI {
           e.clientX,
           e.clientY,
           `${spec.name} — Fejlesztés zárolva (${t.level} > ${t.level + 1}. szint)`,
-          `${detail}<br/><span style="color:#d8a8ff">Oldd fel a <strong>${upState.reqSkillName}</strong> csomópontot a Parafatablán Hírnévért!</span>`
+          `${detail}<br/><span style="color:#d8a8ff">Oldd fel a <strong>${upState.reqSkillName}</strong> csomópontot a Parafatablán Hírnévért!</span>`,
+          t.typeId
         );
       } else {
         this.showTooltip(
@@ -1752,7 +1756,8 @@ export class TavernUI {
             : `Fejlesztés: ${t.level}. szint > ${t.level + 1}. szint (${upState.cost}g)`,
           `${detail}<br/><span style="color:#79f298">${
             upState.status === 'max' ? 'Maximális szint elérve!' : '+25% erő, +10% tűzgyorsaság, +12% hatótáv!'
-          }</span>`
+          }</span>`,
+          t.typeId
         );
       }
     });
@@ -3021,31 +3026,60 @@ export class TavernUI {
     const canSpend = this.storage.canSpendXpNow();
     const canBuy = this.storage.canBuySkill(node.id);
 
-    const rankPart = node.maxRank > 1 ? ` [${rank}/${node.maxRank}]` : '';
-    const costPart = isMax ? ' — MAXIMÁLIS ✓' : ` — Költség: ${cost} Tapasztalat (XP)`;
+    const pipsHtml =
+      node.maxRank > 1
+        ? `<div class="si-rank-pips">${Array.from({ length: node.maxRank }, (_, i) => `<span class="si-pip ${i < rank ? 'filled' : i === rank && !isMax ? 'next' : ''}"></span>`).join('')} <span class="si-rank-txt">${rank} / ${node.maxRank}</span></div>`
+        : `<div class="si-rank-pips"><span class="si-rank-txt">${isMax ? 'FELOLDVA ✓' : '1. SZINT'}</span></div>`;
+
+    const categoryLabel = node.isKeystone
+      ? 'MESTER KÉPESSÉG'
+      : node.handbookPage === 'right'
+      ? 'AKTÍV KÉPESSÉG'
+      : 'KOCSMÁROS STAT';
+
     const lockNote =
       !isMax && !canSpend
-        ? '<div class="st-detail-req">🔒 Csak „Új kocsma nyitása” (vagy csőd utáni újrakezdés) során költhetsz Tapasztalatot!</div>'
+        ? '<div class="si-req-box is-locked">🔒 Csak „Új kocsma nyitása” (vagy csőd utáni újrakezdés) során költhetsz Tapasztalatot!</div>'
         : '';
 
     this.el.handbookDetailBar.innerHTML = `
-      <div class="st-detail-inner">
-        <div>
-          <div class="st-detail-title">${node.name}${rankPart}${costPart}</div>
-          <div class="st-detail-desc">${node.effectText(rank)}</div>
-          ${lockNote}
+      <div class="si-card ${node.isKeystone ? 'is-keystone' : ''} ${isMax ? 'is-maxed' : ''}">
+        <div class="si-top-meta">
+          <span class="si-cat-pill">${categoryLabel}</span>
+          <span class="si-cost-pill ${isMax ? 'maxed' : 'xp'}">${isMax ? 'MAX ✓' : `${cost} XP`}</span>
         </div>
-        <button id="btn-buy-handbook-skill" class="iron-btn hirnev-btn small-btn" ${!canBuy ? 'disabled' : ''}>
-          ${
-            isMax
-              ? 'Maximális ✓'
-              : !canSpend
-              ? 'Csak új kocsmánál 🔒'
-              : node.unlocksAbility && rank === 0
-              ? `Feloldás (${cost} XP)`
-              : `Fejlesztés (${cost} XP)`
-          }
-        </button>
+
+        <div class="si-artwork-stage">
+          <div class="si-art-frame">
+            <div class="si-art-svg">${getSvgIcon(node.icon)}</div>
+          </div>
+        </div>
+
+        <div class="si-heading">
+          <h4>${node.name}</h4>
+          ${pipsHtml}
+        </div>
+
+        <div class="si-effect-box">
+          <div class="si-effect-label">${isMax ? 'Jelenlegi (Maximális) hatás' : 'Fejlesztés hatása'}</div>
+          <div class="si-effect-text">${node.effectText(rank)}</div>
+        </div>
+
+        ${lockNote}
+
+        <div class="si-footer">
+          <button id="btn-buy-handbook-skill" class="iron-btn hirnev-btn si-buy-btn" ${!canBuy ? 'disabled' : ''}>
+            ${
+              isMax
+                ? 'Maximális szint ✓'
+                : !canSpend
+                ? 'Csak új kocsmánál 🔒'
+                : node.unlocksAbility && rank === 0
+                ? `Feloldás (${cost} XP)`
+                : `Fejlesztés (${cost} XP)`
+            }
+          </button>
+        </div>
       </div>
     `;
 
@@ -3290,36 +3324,90 @@ export class TavernUI {
     const isMax = rank >= node.maxRank;
     const cost = this.storage.getSkillCost(node.id);
     const canBuy = this.storage.canBuySkill(node.id);
-    const missingReqs = node.requires
+    const reqNodes = node.requires
       .filter((req) => this.storage.getSkillRank(req) <= 0)
-      .map((req) => SKILL_TREE_NODES.find((n) => n.id === req)?.name || req);
+      .map((req) => SKILL_TREE_NODES.find((n) => n.id === req))
+      .filter(Boolean);
 
-    const subtitlePart = node.subtitle ? ` (${node.subtitle})` : '';
-    const rankPart = node.maxRank > 1 ? ` [${rank}/${node.maxRank}]` : '';
-    const costPart = isMax ? ' — FELOLDVA ✓' : ` — Költség: ${cost} Hírnév`;
+    // Szinergia csomópontnál mindkét összekapcsolt ikonját megmutatjuk nagyban!
+    let artHtml = `
+      <div class="si-art-frame">
+        <div class="si-art-svg">${getSvgIcon(node.icon)}</div>
+      </div>
+    `;
+    if (node.branch === 'synergy' && node.requires.length >= 2) {
+      const r1 = SKILL_TREE_NODES.find((n) => n.id === node.requires[0]);
+      const r2 = SKILL_TREE_NODES.find((n) => n.id === node.requires[1]);
+      if (r1 && r2) {
+        artHtml = `
+          <div class="si-syn-pair">
+            <div class="si-art-frame mini"><div class="si-art-svg">${getSvgIcon(r1.icon)}</div></div>
+            <span class="si-syn-plus">+</span>
+            <div class="si-art-frame mini"><div class="si-art-svg">${getSvgIcon(r2.icon)}</div></div>
+          </div>
+        `;
+      }
+    }
+
+    const catLabel =
+      node.branch === 'synergy'
+        ? 'ARANY SZINERGIA'
+        : node.branch === 'tavern'
+        ? 'KOCSMA FELÚJÍTÁS'
+        : 'SÖNTÉS & ARZENÁL';
+
+    const pipsHtml =
+      node.maxRank > 1
+        ? `<div class="si-rank-pips">${Array.from({ length: node.maxRank }, (_, i) => `<span class="si-pip ${i < rank ? 'filled' : i === rank && !isMax ? 'next' : ''}"></span>`).join('')} <span class="si-rank-txt">${rank} / ${node.maxRank}</span></div>`
+        : `<div class="si-rank-pips"><span class="si-rank-txt">${isMax ? 'FELOLDVA ✓' : 'EGYSZERI FELOLDÁS'}</span></div>`;
+
+    const reqHtml =
+      reqNodes.length > 0
+        ? `
+          <div class="si-req-box is-locked">
+            <div class="si-req-title">🔒 Szükséges előfeltétel:</div>
+            <div class="si-req-chips">
+              ${reqNodes.map((rn) => `<span class="si-req-chip"><span class="si-req-ico">${getSvgIcon(rn.icon)}</span>${rn.shortName || rn.name}</span>`).join('')}
+            </div>
+          </div>
+        `
+        : '';
 
     this.el.skillDetailBar.innerHTML = `
-      <div class="st-detail-inner">
-        <div>
-          <div class="st-detail-title">${node.name}${subtitlePart}${rankPart}${costPart}</div>
-          <div class="st-detail-desc">${node.effectText(rank)}</div>
-          ${
-            missingReqs.length > 0
-              ? `<div class="st-detail-req">Szükséges előfeltétel: ${missingReqs.join(' + ')}</div>`
-              : ''
-          }
+      <div class="si-card ${node.branch === 'synergy' ? 'is-synergy' : ''} ${isMax ? 'is-maxed' : ''}">
+        <div class="si-top-meta">
+          <span class="si-cat-pill">${catLabel}</span>
+          <span class="si-cost-pill ${isMax ? 'maxed' : ''}">${isMax ? 'FELOLDVA ✓' : `${cost} Hírnév`}</span>
         </div>
-        <button id="btn-buy-selected-skill" class="iron-btn hirnev-btn small-btn" ${
-          !canBuy ? 'disabled' : ''
-        }>
-          ${
-            isMax
-              ? 'Feloldva ✓'
-              : node.maxRank === 1 || (node.unlocksAbility && rank === 0)
-              ? `Feloldás (${cost} H)`
-              : `Fejlesztés (${cost} H)`
-          }
-        </button>
+
+        <div class="si-artwork-stage">
+          ${artHtml}
+        </div>
+
+        <div class="si-heading">
+          <h4>${node.name}</h4>
+          ${node.subtitle ? `<div class="si-subtitle">${node.subtitle}</div>` : ''}
+          ${pipsHtml}
+        </div>
+
+        <div class="si-effect-box">
+          <div class="si-effect-label">${isMax ? 'Aktív hatás' : 'Fejlesztés hatása'}</div>
+          <div class="si-effect-text">${node.effectText(rank)}</div>
+        </div>
+
+        ${reqHtml}
+
+        <div class="si-footer">
+          <button id="btn-buy-selected-skill" class="iron-btn hirnev-btn si-buy-btn" ${!canBuy ? 'disabled' : ''}>
+            ${
+              isMax
+                ? 'Feloldva ✓'
+                : node.maxRank === 1 || (node.unlocksAbility && rank === 0)
+                ? `Feloldás (${cost} Hírnév)`
+                : `Fejlesztés (${cost} Hírnév)`
+            }
+          </button>
+        </div>
       </div>
     `;
 
@@ -3329,8 +3417,22 @@ export class TavernUI {
     }
   }
 
-  showTooltip(x, y, title, body) {
-    this.el.tooltip.innerHTML = `<strong>${title}</strong>${body}`;
+  showTooltip(x, y, title, body, iconId = null) {
+    if (iconId) {
+      this.el.tooltip.classList.add('has-art');
+      this.el.tooltip.innerHTML = `
+        <div class="tt-art-row">
+          <div class="tt-art-box">${getSvgIcon(iconId)}</div>
+          <div class="tt-art-body">
+            <strong>${title}</strong>
+            <div class="tt-desc">${body}</div>
+          </div>
+        </div>
+      `;
+    } else {
+      this.el.tooltip.classList.remove('has-art');
+      this.el.tooltip.innerHTML = `<strong>${title}</strong>${body}`;
+    }
     this.el.tooltip.classList.remove('hidden');
     this.moveTooltip(x, y);
   }

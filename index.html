@@ -411,19 +411,19 @@
           <button class="st-folder-tab active" data-st-tab="tavern">2. KOCSMA FELÚJÍTÁSA (TERVRAJZOK)</button>
         </nav>
 
-        <!-- Parafatabla felület kitűzött tervrajzokkal és piros/arany fonalakkal -->
-        <div class="st-tab-parchment corkboard-surface">
-          <div id="st-canvas-wrap" class="st-canvas-wrap">
-            <svg id="st-canvas-svg" class="st-connectors-svg" viewBox="0 0 800 420" preserveAspectRatio="none"></svg>
-            <div id="st-canvas-nodes" class="st-arsenal-nodes"></div>
+        <!-- Parafatabla felület + nagy, illusztrált oldalsó részletező kártya egymás mellett! -->
+        <div class="st-body-split">
+          <div class="st-tab-parchment corkboard-surface">
+            <div id="st-canvas-wrap" class="st-canvas-wrap">
+              <svg id="st-canvas-svg" class="st-connectors-svg" viewBox="0 0 800 420" preserveAspectRatio="none"></svg>
+              <div id="st-canvas-nodes" class="st-arsenal-nodes"></div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <!-- Alsó szegecselt pergamen részletező és vásárló sáv -->
-      <div id="skill-detail-bar" class="st-detail-plaque">
-        <div class="st-detail-inner">
-          <div class="st-detail-desc">Kattints bármelyik kitűzött tervrajzra vagy jegyzetre a feloldáshoz!</div>
+          <!-- Jobb oldali nagy, képpel illusztrált részletező és vásárló panel -->
+          <aside id="skill-detail-bar" class="st-side-inspector">
+            <div class="si-empty">Válassz egy tervrajzot vagy jegyzetet a tábláról!</div>
+          </aside>
         </div>
       </div>
     </div>
@@ -457,56 +457,56 @@
         </button>
       </div>
 
-      <div class="guest-book-cover handbook-cover">
-        <div class="book-corner bc-tl"></div>
-        <div class="book-corner bc-tr"></div>
-        <div class="book-corner bc-bl"></div>
-        <div class="book-corner bc-br"></div>
+      <div class="handbook-body-split">
+        <div class="guest-book-cover handbook-cover">
+          <div class="book-corner bc-tl"></div>
+          <div class="book-corner bc-tr"></div>
+          <div class="book-corner bc-bl"></div>
+          <div class="book-corner bc-br"></div>
 
-        <div class="guest-book-spread handbook-spread">
-          <div class="book-spine-crease"></div>
+          <div class="guest-book-spread handbook-spread">
+            <div class="book-spine-crease"></div>
 
-          <!-- Bal oldal: I. Fejezet — 8 egymástól független Kocsmáros Stat (Tapasztalatból!) -->
-          <div class="book-page book-page-left handbook-page">
-            <div class="page-ornament po-tl"></div>
-            <div class="page-ornament po-tr"></div>
-            <div class="page-ornament po-bl"></div>
-            <div class="page-ornament po-br"></div>
-            <div class="handbook-chapter-head">
-              <span class="hb-chapter-num">I. FEJEZET • TAPASZTALAT (XP)</span>
-              <h3>Kocsmáros Statisztikák</h3>
-              <p>8 egymástól független, örökös Kocsmáros stat — csak új kocsma nyitásakor fejleszthetők!</p>
+            <!-- Bal oldal: I. Fejezet — 8 egymástól független Kocsmáros Stat (Tapasztalatból!) -->
+            <div class="book-page book-page-left handbook-page">
+              <div class="page-ornament po-tl"></div>
+              <div class="page-ornament po-tr"></div>
+              <div class="page-ornament po-bl"></div>
+              <div class="page-ornament po-br"></div>
+              <div class="handbook-chapter-head">
+                <span class="hb-chapter-num">I. FEJEZET • TAPASZTALAT (XP)</span>
+                <h3>Kocsmáros Statisztikák</h3>
+                <p>8 egymástól független, örökös Kocsmáros stat — csak új kocsma nyitásakor fejleszthetők!</p>
+              </div>
+              <div class="handbook-grid-wrap">
+                <svg id="hb-svg-left" class="hidden" viewBox="0 0 360 220"></svg>
+                <div id="hb-nodes-left" class="handbook-stats-grid"></div>
+              </div>
             </div>
-            <div class="handbook-grid-wrap">
-              <svg id="hb-svg-left" class="hidden" viewBox="0 0 360 220"></svg>
-              <div id="hb-nodes-left" class="handbook-stats-grid"></div>
-            </div>
-          </div>
 
-          <!-- Jobb oldal: II. Fejezet — 4 egymástól független Aktív & Mester Képesség (Tapasztalatból!) -->
-          <div class="book-page book-page-right handbook-page">
-            <div class="page-ornament po-tl"></div>
-            <div class="page-ornament po-tr"></div>
-            <div class="page-ornament po-bl"></div>
-            <div class="page-ornament po-br"></div>
-            <div class="handbook-chapter-head">
-              <span class="hb-chapter-num">II. FEJEZET • AKTÍV &amp; MESTER</span>
-              <h3>Házirend &amp; Tekintély</h3>
-              <p>Egymástól függetlenül feloldható képességek — a 11. nap utáni töréshez kulcsfontosságú!</p>
-            </div>
-            <div class="handbook-grid-wrap">
-              <svg id="hb-svg-right" class="hidden" viewBox="0 0 360 220"></svg>
-              <div id="hb-nodes-right" class="handbook-abilities-grid"></div>
+            <!-- Jobb oldal: II. Fejezet — 4 egymástól független Aktív & Mester Képesség (Tapasztalatból!) -->
+            <div class="book-page book-page-right handbook-page">
+              <div class="page-ornament po-tl"></div>
+              <div class="page-ornament po-tr"></div>
+              <div class="page-ornament po-bl"></div>
+              <div class="page-ornament po-br"></div>
+              <div class="handbook-chapter-head">
+                <span class="hb-chapter-num">II. FEJEZET • AKTÍV &amp; MESTER</span>
+                <h3>Házirend &amp; Tekintély</h3>
+                <p>Egymástól függetlenül feloldható képességek — a 11. nap utáni töréshez kulcsfontosságú!</p>
+              </div>
+              <div class="handbook-grid-wrap">
+                <svg id="hb-svg-right" class="hidden" viewBox="0 0 360 220"></svg>
+                <div id="hb-nodes-right" class="handbook-abilities-grid"></div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Alsó részletező és vásárló sáv a Kézikönyvhöz -->
-      <div id="handbook-detail-bar" class="st-detail-plaque handbook-detail-plaque">
-        <div class="st-detail-inner">
-          <div class="st-detail-desc">Kattints bármelyik fejezet-képességre a feloldáshoz vagy fejlesztéshez!</div>
-        </div>
+        <!-- Jobb oldali nagy, képpel illusztrált részletező és vásárló panel a Kézikönyvhöz -->
+        <aside id="handbook-detail-bar" class="st-side-inspector hb-side-inspector">
+          <div class="si-empty">Válassz egy fejezet-képességet a könyvből!</div>
+        </aside>
       </div>
     </div>
   </div>
