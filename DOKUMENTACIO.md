@@ -76,7 +76,11 @@ Az **első játék indításakor** és **minden „Új kocsma nyitása” / cső
 | **Törökország** | ★★★ `NEHÉZ` | `~1,4 L/fő/év` — Európában a legalacsonyabb fogyasztás, éjszakai tiltások | `185g` | `+4%` tűréshatár, `+3%` bódulat, `+2%` sebesség | **`+15%`** toronyár, **`-8%`** Arany | **Gyengébb, szélső padlódeszkák** (`45,1 m` — a legjobb U-kanyarok csak a 3. padlójavítással!) | **`+65%` (`1,65×`)** |
 | **Szaúd-Arábia** | ★★★★ `EXTRÉM` | `~0,0 L/fő/év` — teljes alkoholtilalom, globális véglet | `240g` | `+12%` tűréshatár, `+10%` bódulat, `+5%` sebesség | **`+20%`** toronyár, **`-12%`** Arany | **Csak a 4 LEGROSSZABB szélső sarok** épen (`main_4, 5, 10, 11` — `41,1 m`) + korai Adóbehajtó! | **`+125%` (`2,25×`)** |
 
-A kiválasztott ország neve megjelenik a **Főmenüben**, a **felső HUD nap-táblán** és az **Emeleti hálószoba** fejlécében is.
+A kiválasztott ország neve megjelenik a **Főmenüben**, a **felső HUD nap-táblán** és az **Emeleti hálószoba** fejlécében is, emellett **egyedi 3D vizuális tájjal és belső kocsma-hangulattal** jelenik meg:
+- **Magyarország:** üde zöld rét, fenyves-lombos erdő, szénakazlak, piros-fehér-zöld bejárati falizászló.
+- **Norvégia:** havas skandináv táj és hóbuckák, havas csúcsú északi fenyők, fagyos északi égbolt, vörös-kék-fehér zászló.
+- **Törökország:** napégette mediterrán arany-okker dombok, terrakotta sziklák, olajzöld fák, meleg homokkő falárnyalat és bíbor-arany zászló.
+- **Szaúd-Arábia:** arany sivatagi dűnék, türkiz oázis, **3D sivatagi pálmafák** az oázis körül, homokkő belső árnyalat és smaragd-arany zászló!
 
 ---
 

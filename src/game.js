@@ -20,6 +20,8 @@ import {
   getRegionPadFloorTier,
 } from './config.js';
 import {
+  REGION_VISUAL_THEMES,
+  applyRegionVisualTheme,
   buildTavernEnvironment,
   buildUpstairsBedroom,
   createBrokenFloorPitMesh,
@@ -329,6 +331,12 @@ export class TavernGame {
     const cellarOpen = bonuses.unlockCellar;
     const vipOpen = bonuses.unlockVip;
 
+    // 0. Ország-specifikus 3D vizuális táj és kocsma-árnyalat frissítése (Magyar / Norvég / Török / Szaúdi!)
+    if (this._lastVisualRegionId !== bonuses.regionId) {
+      this._lastVisualRegionId = bonuses.regionId;
+      applyRegionVisualTheme(this.env, bonuses.regionId);
+    }
+
     // 1. Kandalló: hideg kőtörmelék vs. lobogó 3D kandalló + kéményfüst
     if (this.env.fireplaceColdGroup) this.env.fireplaceColdGroup.visible = !bonuses.hasFireplace;
     if (this.env.fireplace) {
@@ -488,6 +496,14 @@ export class TavernGame {
     this._sunColor.setHex(a.sun).lerp(new THREE.Color(b.sun), frac);
     this._hemiSkyColor.setHex(a.hemiS).lerp(new THREE.Color(b.hemiS), frac);
     this._hemiGroundColor.setHex(a.hemiG).lerp(new THREE.Color(b.hemiG), frac);
+
+    // Finom ország-specifikus égbolt & köd hangulat (havas észak, mediterrán alkony, arany sivatag!)
+    const regTheme = REGION_VISUAL_THEMES[bonuses.regionId];
+    if (regTheme && regTheme.skyBlend > 0) {
+      const tint = new THREE.Color(regTheme.skyTint);
+      this._skyColor.lerp(tint, regTheme.skyBlend);
+      this._fogColor.lerp(tint, regTheme.skyBlend * 0.85);
+    }
 
     this.scene.background.copy(this._skyColor);
     if (this.scene.fog) this.scene.fog.color.copy(this._fogColor);

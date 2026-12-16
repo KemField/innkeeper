@@ -1157,7 +1157,9 @@ function buildOutdoorSurroundings(scene) {
   g.add(terrain);
 
   // 2. ÉRKEZŐK ÚTJA: kétszínű rétegezett kanyargó földút (sötétebb szegély + világos homokos közép, 2 draw call!)
-  const buildRoadRibbon = (extraWidth, yOffset, colorHex) => {
+  const roadOuterMat = new THREE.MeshLambertMaterial({ color: 0x9b7c52, flatShading: true });
+  const roadInnerMat = new THREE.MeshLambertMaterial({ color: 0xcab082, flatShading: true });
+  const buildRoadRibbon = (extraWidth, yOffset, mat) => {
     const segs = 30;
     const pos = [];
     const idx = [];
@@ -1177,11 +1179,10 @@ function buildOutdoorSurroundings(scene) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, lowMat(colorHex));
-    return m;
+    return new THREE.Mesh(geo, mat);
   };
-  g.add(buildRoadRibbon(0.32, 0.045, 0x9b7c52));
-  g.add(buildRoadRibbon(0.0, 0.07, 0xcab082));
+  g.add(buildRoadRibbon(0.32, 0.045, roadOuterMat));
+  g.add(buildRoadRibbon(0.0, 0.07, roadInnerMat));
 
   // Út menti apró lapos kövek / kavicsok (1 InstancedMesh)
   const dummy = new THREE.Object3D();
@@ -1220,10 +1221,13 @@ function buildOutdoorSurroundings(scene) {
   creekGeo.setAttribute('position', new THREE.Float32BufferAttribute(cPos, 3));
   creekGeo.setIndex(cIdx);
   creekGeo.computeVertexNormals();
-  const creekMesh = new THREE.Mesh(
-    creekGeo,
-    new THREE.MeshLambertMaterial({ color: 0x4ca3d8, emissive: 0x164266, emissiveIntensity: 0.3, flatShading: true })
-  );
+  const creekMat = new THREE.MeshLambertMaterial({
+    color: 0x4ca3d8,
+    emissive: 0x164266,
+    emissiveIntensity: 0.3,
+    flatShading: true,
+  });
+  const creekMesh = new THREE.Mesh(creekGeo, creekMat);
   g.add(creekMesh);
 
   // Fahíd ott, ahol a földút keresztezi a patakot
@@ -1411,10 +1415,13 @@ function buildOutdoorSurroundings(scene) {
     [-42, -19, 1.55], [41, -19, 1.5], [19, -32, 1.45], [-30, -33, 1.5],
     [-10, -32, 1.35], [1, -30, 1.4],
   ];
+  const pineC1Mat = new THREE.MeshLambertMaterial({ color: 0x346630, flatShading: true });
+  const pineC2Mat = new THREE.MeshLambertMaterial({ color: 0x437a39, flatShading: true });
+  const pineC3Mat = new THREE.MeshLambertMaterial({ color: 0x559144, flatShading: true });
   const pineTrunk = new THREE.InstancedMesh(getCylGeo(0.24, 0.36, 1.8, 6), woodDark, pineCoords.length);
-  const pineC1 = new THREE.InstancedMesh(getConeGeo(1.6, 2.5, 7), lowMat(0x346630), pineCoords.length);
-  const pineC2 = new THREE.InstancedMesh(getConeGeo(1.25, 2.3, 7), lowMat(0x437a39), pineCoords.length);
-  const pineC3 = new THREE.InstancedMesh(getConeGeo(0.85, 2.0, 7), lowMat(0x559144), pineCoords.length);
+  const pineC1 = new THREE.InstancedMesh(getConeGeo(1.6, 2.5, 7), pineC1Mat, pineCoords.length);
+  const pineC2 = new THREE.InstancedMesh(getConeGeo(1.25, 2.3, 7), pineC2Mat, pineCoords.length);
+  const pineC3 = new THREE.InstancedMesh(getConeGeo(0.85, 2.0, 7), pineC3Mat, pineCoords.length);
   pineCoords.forEach(([tx, tz, sc], i) => {
     const ty = getLandscapeHeight(tx, tz);
     dummy.rotation.set(0, i * 1.3, 0);
@@ -1448,9 +1455,11 @@ function buildOutdoorSurroundings(scene) {
     [-31, -9, 1.15], [-14, -31, 1.35], [17, -29, 1.3], [36, -3, 1.35],
     [-38, -2, 1.3], [9, -18, 1.05], [-23, -15, 1.1],
   ];
+  const oakC1Mat = new THREE.MeshLambertMaterial({ color: 0x6ea33d, flatShading: true });
+  const oakC2Mat = new THREE.MeshLambertMaterial({ color: 0x84b848, flatShading: true });
   const oakTrunk = new THREE.InstancedMesh(getCylGeo(0.24, 0.38, 2.25, 6), lowMat(0x694222), oakCoords.length);
-  const oakCrown1 = new THREE.InstancedMesh(getDodecaGeo(1.48), lowMat(0x6ea33d), oakCoords.length);
-  const oakCrown2 = new THREE.InstancedMesh(getDodecaGeo(1.08), lowMat(0x84b848), oakCoords.length);
+  const oakCrown1 = new THREE.InstancedMesh(getDodecaGeo(1.48), oakC1Mat, oakCoords.length);
+  const oakCrown2 = new THREE.InstancedMesh(getDodecaGeo(1.08), oakC2Mat, oakCoords.length);
   oakCoords.forEach(([tx, tz, sc], i) => {
     const ty = getLandscapeHeight(tx, tz);
     const a = i * 1.4;
@@ -1506,7 +1515,8 @@ function buildOutdoorSurroundings(scene) {
     [24.8, 7.8, 0.95], [-10.5, 12.6, 0.85], [9.5, 12.6, 0.9], [1.5, -15.2, 1.0],
     [-18.0, -15.5, 0.95], [14.5, -16.2, 1.05],
   ];
-  const bushInst = new THREE.InstancedMesh(getDodecaGeo(0.75), lowMat(0x4b8736), bushCoords.length);
+  const bushMat = new THREE.MeshLambertMaterial({ color: 0x4b8736, flatShading: true });
+  const bushInst = new THREE.InstancedMesh(getDodecaGeo(0.75), bushMat, bushCoords.length);
   bushCoords.forEach(([bx, bz, sc], i) => {
     const by = getLandscapeHeight(bx, bz);
     dummy.position.set(bx, by + 0.36 * sc, bz);
@@ -1524,7 +1534,8 @@ function buildOutdoorSurroundings(scene) {
     [16.8, -15.5, 1.1], [18.2, -15.0, 0.62], [-24.0, -16.5, 1.05], [-25.5, 3.5, 0.85],
     [25.5, 2.2, 0.95], [-12.5, 13.6, 0.85], [10.5, 13.8, 0.95], [-1.5, -19.2, 0.9],
   ];
-  const rockInst = new THREE.InstancedMesh(getDodecaGeo(0.75), lowMat(0x888b90), rockCoords.length);
+  const rockMat = new THREE.MeshLambertMaterial({ color: 0x888b90, flatShading: true });
+  const rockInst = new THREE.InstancedMesh(getDodecaGeo(0.75), rockMat, rockCoords.length);
   rockCoords.forEach(([rx, rz, sc], i) => {
     const ry = getLandscapeHeight(rx, rz);
     dummy.position.set(rx, ry + 0.28 * sc, rz);
@@ -1570,7 +1581,62 @@ function buildOutdoorSurroundings(scene) {
   if (flowerInst.instanceColor) flowerInst.instanceColor.needsUpdate = true;
   g.add(stemInst, flowerInst);
 
+  // 8. SIVATAGI PÁLMAFÁK (Szaúd-Arábia oázis témához — máshol rejtve!)
+  const palmGroup = new THREE.Group();
+  const palmTrunkMat = lowMat(0x8a5d32);
+  const palmLeafMat = lowMat(0x3f8f42);
+  const palmCoords = [
+    [-24, -18, 1.15], [-16, -21, 1.05], [-3, -21, 1.1], [8, -20, 1.2],
+    [18, -19, 1.15], [27, -14, 1.1], [29, -3, 1.05], [-28, -8, 1.1],
+    [-29, 5, 1.0], [28, 7, 1.05], [-19, 14, 0.95], [19, 14, 0.95],
+  ];
+  for (let i = 0; i < palmCoords.length; i++) {
+    const [px, pz, sc] = palmCoords[i];
+    const py = getLandscapeHeight(px, pz);
+    const pg = new THREE.Group();
+    pg.position.set(px, py, pz);
+    pg.rotation.y = i * 1.15;
+    pg.scale.setScalar(sc);
+    for (let s = 0; s < 4; s++) {
+      const seg = new THREE.Mesh(getCylGeo(0.24 - s * 0.03, 0.28 - s * 0.03, 1.05, 6), palmTrunkMat);
+      seg.position.set(s * 0.16, 0.5 + s * 0.95, 0);
+      seg.rotation.z = -0.11 - s * 0.04;
+      pg.add(seg);
+    }
+    const crownX = 0.62;
+    const crownY = 4.1;
+    for (let f = 0; f < 6; f++) {
+      const fa = (f / 6) * Math.PI * 2;
+      const frond = new THREE.Mesh(getBoxGeo(1.85, 0.12, 0.44), palmLeafMat);
+      frond.position.set(crownX + Math.cos(fa) * 0.85, crownY - 0.05, Math.sin(fa) * 0.85);
+      frond.rotation.y = -fa;
+      frond.rotation.z = -0.34;
+      pg.add(frond);
+    }
+    palmGroup.add(pg);
+  }
+  palmGroup.visible = false;
+  g.add(palmGroup);
+
   scene.add(g);
+  return {
+    terrainGeo,
+    roadOuterMat,
+    roadInnerMat,
+    creekMat,
+    pineC1Mat,
+    pineC2Mat,
+    pineC3Mat,
+    oakC1Mat,
+    oakC2Mat,
+    bushMat,
+    rockMat,
+    pineMeshes: [pineTrunk, pineC1, pineC2, pineC3],
+    oakMeshes: [oakTrunk, oakCrown1, oakCrown2],
+    hayMeshes: [hayInst, hayBandInst],
+    flowerMeshes: [stemInst, flowerInst],
+    palmGroup,
+  };
 }
 
 // Kőboltíves BEJÁRAT + lógó "BEJÁRAT" fatábla (2. referencia kép!)
@@ -1850,9 +1916,165 @@ function addTavernWallDecor(scene, timberMat) {
 }
 
 // Teljes 3D kocsma felépítése (Főterem + Pincehelyiség + VIP Különterem + harmonizált mező)
+export const REGION_VISUAL_THEMES = {
+  magyarorszag: {
+    terrain: [0x5e8e38, 0x78ab46, 0x90be56, 0x9ec961], // Üde magyar zöld rét
+    roadOuter: 0x9b7c52,
+    roadInner: 0xcab082,
+    creek: 0x4ca3d8,
+    creekEmissive: 0x164266,
+    pine: [0x346630, 0x437a39, 0x559144],
+    oak: [0x6ea33d, 0x84b848],
+    bush: 0x4b8736,
+    rock: 0x888b90,
+    showPines: true,
+    showOaks: true,
+    showHay: true,
+    showFlowers: true,
+    showPalms: false,
+    wallTint: 0xffffff,
+    floorTint: 0xffffff,
+    plinthTint: 0xffffff,
+    bannerColors: [0xc82b2b, 0xf4f1e8, 0x3b8a42], // Magyar piros-fehér-zöld szalag!
+    skyTint: 0xffe4c4,
+    skyBlend: 0.0,
+  },
+  norvegia: {
+    terrain: [0xa6bdd1, 0xcadbed, 0xe2eef8, 0xf2f8ff], // Havas skandináv fjord & hóbuckák!
+    roadOuter: 0x8c9aa8,
+    roadInner: 0xbcc8d4,
+    creek: 0x59b8dc,
+    creekEmissive: 0x1c4f73,
+    pine: [0x22493b, 0x346252, 0xe6f2fa], // Havas csúcsú északi fenyők!
+    oak: [0x5a7e72, 0xd8e8f5],
+    bush: 0x5e827a,
+    rock: 0x5f6b78,
+    showPines: true,
+    showOaks: false,
+    showHay: false,
+    showFlowers: false,
+    showPalms: false,
+    wallTint: 0xe6f0fa,
+    floorTint: 0xdde7f2,
+    plinthTint: 0xc2d0de,
+    bannerColors: [0xba1c2c, 0x1b3f8c, 0xf5f7fa], // Skandináv vörös-kék-fehér!
+    skyTint: 0x9cc6ed,
+    skyBlend: 0.24,
+  },
+  torokorszag: {
+    terrain: [0x8f8a48, 0xb89c54, 0xcfad64, 0xdcc07c], // Napégette mediterrán anatóliai dombok!
+    roadOuter: 0xa67446,
+    roadInner: 0xd6ad78,
+    creek: 0x389ea8,
+    creekEmissive: 0x144f57,
+    pine: [0x4c6b39, 0x5d7d44, 0x729152],
+    oak: [0x7e8f42, 0x9ca852],
+    bush: 0x6b7d3b,
+    rock: 0xb5825b,
+    showPines: true,
+    showOaks: true,
+    showHay: true,
+    showFlowers: true,
+    showPalms: false,
+    wallTint: 0xffe8cf,
+    floorTint: 0xf7dec0,
+    plinthTint: 0xe8c7a0,
+    bannerColors: [0xc41e2e, 0xf2c249, 0xc41e2e], // Török bíbor-arany bazárszalag!
+    skyTint: 0xf5b076,
+    skyBlend: 0.18,
+  },
+  szaud_arabia: {
+    terrain: [0xb8863d, 0xcfa056, 0xe2ba72, 0xf0cf8d], // Arábiai arany sivatagi dűnék!
+    roadOuter: 0xb88246,
+    roadInner: 0xe3be84,
+    creek: 0x2cb5b0, // Türkiz oázis!
+    creekEmissive: 0x10595c,
+    pine: [0x4c6b39, 0x5d7d44, 0x729152],
+    oak: [0x7e8f42, 0x9ca852],
+    bush: 0x708c46,
+    rock: 0xc2935e,
+    showPines: false,
+    showOaks: false,
+    showHay: false,
+    showFlowers: false,
+    showPalms: true, // Sivatagi pálmafák az oázis körül!
+    wallTint: 0xfff0d4,
+    floorTint: 0xf5dcb0,
+    plinthTint: 0xe6c38c,
+    bannerColors: [0x147a43, 0xf0c954, 0x147a43], // Szaúdi smaragd-arany zászló!
+    skyTint: 0xffc66e,
+    skyBlend: 0.28,
+  },
+};
+
+export function applyRegionVisualTheme(env, regionId = 'magyarorszag') {
+  if (!env) return;
+  const theme = REGION_VISUAL_THEMES[regionId] || REGION_VISUAL_THEMES.magyarorszag;
+  const out = env.outdoor;
+
+  if (out) {
+    // 1. Kültéri domborzat vertex színeinek azonnali átfestése (0.2 ms!)
+    const posAttr = out.terrainGeo.attributes.position;
+    const colAttr = out.terrainGeo.attributes.color;
+    const cDark = new THREE.Color(theme.terrain[0]);
+    const cMid1 = new THREE.Color(theme.terrain[1]);
+    const cMid2 = new THREE.Color(theme.terrain[2]);
+    const cHigh = new THREE.Color(theme.terrain[3]);
+    const cScratch = new THREE.Color();
+    for (let i = 0; i < posAttr.count; i++) {
+      const x = posAttr.getX(i);
+      const y = posAttr.getY(i);
+      const z = posAttr.getZ(i);
+      const n = Math.sin(x * 0.14 + z * 0.11) * 0.5 + 0.5;
+      const n2 = Math.cos(x * 0.24 - z * 0.19) * 0.5 + 0.5;
+      if (y > 2.2) cScratch.copy(cMid2).lerp(cHigh, n2 * 0.55);
+      else if (y > 0.8) cScratch.copy(cMid1).lerp(cMid2, n);
+      else cScratch.copy(cDark).lerp(cMid1, n * 0.75 + n2 * 0.25);
+      colAttr.setXYZ(i, cScratch.r, cScratch.g, cScratch.b);
+    }
+    colAttr.needsUpdate = true;
+
+    // 2. Út, patak/oázis, fák, bokrok, sziklák színei és láthatósága
+    out.roadOuterMat.color.setHex(theme.roadOuter);
+    out.roadInnerMat.color.setHex(theme.roadInner);
+    out.creekMat.color.setHex(theme.creek);
+    out.creekMat.emissive.setHex(theme.creekEmissive);
+    out.pineC1Mat.color.setHex(theme.pine[0]);
+    out.pineC2Mat.color.setHex(theme.pine[1]);
+    out.pineC3Mat.color.setHex(theme.pine[2]);
+    out.oakC1Mat.color.setHex(theme.oak[0]);
+    out.oakC2Mat.color.setHex(theme.oak[1]);
+    out.bushMat.color.setHex(theme.bush);
+    out.rockMat.color.setHex(theme.rock);
+
+    for (const m of out.pineMeshes) m.visible = theme.showPines;
+    for (const m of out.oakMeshes) m.visible = theme.showOaks;
+    for (const m of out.hayMeshes) m.visible = theme.showHay;
+    for (const m of out.flowerMeshes) m.visible = theme.showFlowers;
+    if (out.palmGroup) out.palmGroup.visible = theme.showPalms;
+  }
+
+  // 3. Kocsma fal / padló / lábazat finom árnyalása és bejárati régió-zászló!
+  if (env.mainWallMat) env.mainWallMat.color.setHex(theme.wallTint);
+  if (env.sideWallMat) env.sideWallMat.color.setHex(theme.wallTint);
+  if (env.mainFloorMat) env.mainFloorMat.color.setHex(theme.floorTint);
+  if (env.plinthMat) env.plinthMat.color.setHex(theme.plinthTint);
+  if (env.regionBanner) {
+    env.regionBanner.topMat.color.setHex(theme.bannerColors[0]);
+    env.regionBanner.midMat.color.setHex(theme.bannerColors[1]);
+    env.regionBanner.botMat.color.setHex(theme.bannerColors[2]);
+  }
+}
+
 export function buildTavernEnvironment(scene) {
-  buildOutdoorSurroundings(scene);
+  const outdoor = buildOutdoorSurroundings(scene);
   const env = {
+    outdoor,
+    mainWallMat: null,
+    sideWallMat: null,
+    mainFloorMat: null,
+    plinthMat: null,
+    regionBanner: null,
     torches: [],
     fireplace: null,
     fireplaceColdGroup: null,
@@ -1910,23 +2132,45 @@ export function buildTavernEnvironment(scene) {
   const vipWallMat = new THREE.MeshLambertMaterial({ map: vipWallTex });
   const cellarWallMat = new THREE.MeshLambertMaterial({ map: cellarWallTex });
   const timberMat = lowMat(0x3d2110);
+  env.mainWallMat = mainWallMat;
+  env.sideWallMat = sideWallMat;
 
   // --- 1. FŐTEREM (meleg méz-tölgy padló + vastag kő dióráma-alapzat + fa peremkeret) ---
   const plinthTex = createStoneTexture('#7a746c', '#4a453f');
   plinthTex.repeat.set(6, 1);
   const plinthMat = new THREE.MeshLambertMaterial({ map: plinthTex });
+  env.plinthMat = plinthMat;
 
   const mainPlinth = new THREE.Mesh(new THREE.BoxGeometry(22.8, 0.9, 18.8), plinthMat);
   mainPlinth.position.set(0, -0.67, 0);
   scene.add(mainPlinth);
 
-  const mainFloor = new THREE.Mesh(
-    new THREE.BoxGeometry(22, 0.44, 18),
-    new THREE.MeshLambertMaterial({ map: woodMainTex })
-  );
+  const mainFloorMat = new THREE.MeshLambertMaterial({ map: woodMainTex });
+  env.mainFloorMat = mainFloorMat;
+  const mainFloor = new THREE.Mesh(new THREE.BoxGeometry(22, 0.44, 18), mainFloorMat);
   mainFloor.position.set(0, -0.22, 0);
   mainFloor.receiveShadow = true;
   scene.add(mainFloor);
+
+  // Ország-specifikus falizászló a bejárat melletti északi falon (Magyar / Norvég / Török / Szaúdi színek!)
+  const bannerGroup = new THREE.Group();
+  bannerGroup.position.set(-5.6, 2.38, -8.72);
+  const bRod = new THREE.Mesh(getCylGeo(0.045, 0.045, 1.35, 6), lowMat(0xd4a438));
+  bRod.rotation.z = Math.PI / 2;
+  bRod.position.y = 0.62;
+  bannerGroup.add(bRod);
+  const bTopMat = new THREE.MeshLambertMaterial({ color: 0xc82b2b, flatShading: true });
+  const bMidMat = new THREE.MeshLambertMaterial({ color: 0xf4f1e8, flatShading: true });
+  const bBotMat = new THREE.MeshLambertMaterial({ color: 0x3b8a42, flatShading: true });
+  const bTop = new THREE.Mesh(getBoxGeo(1.06, 0.36, 0.06), bTopMat);
+  bTop.position.y = 0.4;
+  const bMid = new THREE.Mesh(getBoxGeo(1.06, 0.36, 0.06), bMidMat);
+  bMid.position.y = 0.04;
+  const bBot = new THREE.Mesh(getBoxGeo(1.06, 0.36, 0.06), bBotMat);
+  bBot.position.y = -0.32;
+  bannerGroup.add(bTop, bMid, bBot);
+  scene.add(bannerGroup);
+  env.regionBanner = { group: bannerGroup, topMat: bTopMat, midMat: bMidMat, botMat: bBotMat };
 
   // Kőboltíves BEJÁRAT + "BEJÁRAT" tábla + nyitható fa kocsmaajtó ([E] nyitás!)
   const entrance = createEntranceArchway(-8.0, -9.1);
