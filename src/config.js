@@ -1439,6 +1439,106 @@ export const TOWER_UPGRADE_PATHS = {
   },
 };
 
+// Tornyonkénti 3 ágú mikro-buff definíciók (4 apró passzív buff áganként = 48 mikro-node, CSAK a Parafatablán — in-game NEM szerepelnek!)
+const TURRET_PATH_MINORS = {
+  sorcsap: {
+    A: [
+      { key: 'm1', name: 'Tömör Komló', cost: 3, short: '+2% Sör erő', desc: 'Apró passzív buff: +2% Sörágyú kiszolgálási erő minden lerakott Sörágyúnak.', bonus: { tDmgPct: 0.02 } },
+      { key: 'm2', name: 'Vastag Dongák', cost: 5, short: '+2% Sör pajzsbontás', desc: 'Apró passzív buff: +2% Sörágyú pajzsbontás.', bonus: { tTolPct: 0.02 } },
+      { key: 'm3', name: 'Pörkölt Árpa', cost: 6, short: '+3% Sör erő', desc: 'Apró passzív buff: +3% Sörágyú kiszolgálási erő.', bonus: { tDmgPct: 0.03 } },
+      { key: 'm4', name: 'Mester Maláta', cost: 8, short: '+3% erő & +2% pajzs', desc: 'Apró passzív buff: +3% Sörágyú erő és +2% pajzsbontás.', bonus: { tDmgPct: 0.03, tTolPct: 0.02 } },
+    ],
+    B: [
+      { key: 'm1', name: 'Olajozott Szelep', cost: 3, short: '+2% Sör gyorsaság', desc: 'Apró passzív buff: +2% Sörágyú tűzgyorsaság.', bonus: { tRatePct: 0.02 } },
+      { key: 'm2', name: 'Könnyű Korsók', cost: 5, short: '+2% Sör hatótáv', desc: 'Apró passzív buff: +2% Sörágyú hatótáv.', bonus: { tRangePct: 0.02 } },
+      { key: 'm3', name: 'Habos Lendület', cost: 6, short: '+3% Sör gyorsaság', desc: 'Apró passzív buff: +3% Sörágyú tűzgyorsaság.', bonus: { tRatePct: 0.03 } },
+      { key: 'm4', name: 'Pontos Csapolás', cost: 8, short: '+2% Sör krit esély', desc: 'Apró passzív buff: +2% kritikus találati esély Sörágyúnak.', bonus: { tCritPct: 0.02 } },
+    ],
+    C: [
+      { key: 'm1', name: 'Friss Hab', cost: 3, short: '+2% Sör hatótáv', desc: 'Apró passzív buff: +2% Sörágyú hatótáv.', bonus: { tRangePct: 0.02 } },
+      { key: 'm2', name: 'Csúszós Cseppek', cost: 5, short: '+2% Sör Arany', desc: 'Apró passzív buff: +2% extra Arany a Sörágyúval kiszolgált vendégektől.', bonus: { tGoldPct: 0.02 } },
+      { key: 'm3', name: 'Széles Sugár', cost: 6, short: '+3% Sör hatótáv', desc: 'Apró passzív buff: +3% Sörágyú hatótáv.', bonus: { tRangePct: 0.03 } },
+      { key: 'm4', name: 'Arany Habkorona', cost: 8, short: '+3% Sör Arany & +2% erő', desc: 'Apró passzív buff: +3% Sör Arany és +2% Sörágyú erő.', bonus: { tGoldPct: 0.03, tDmgPct: 0.02 } },
+    ],
+  },
+  palinka: {
+    A: [
+      { key: 'm1', name: 'Tiszta Cefre', cost: 4, short: '+2% Pálinka erő', desc: 'Apró passzív buff: +2% Pálinkatapult kiszolgálási erő.', bonus: { tDmgPct: 0.02 } },
+      { key: 'm2', name: 'Éles Szilva', cost: 6, short: '+3% Pálinka pajzs', desc: 'Apró passzív buff: +3% Pálinkatapult pajzsbontás.', bonus: { tTolPct: 0.03 } },
+      { key: 'm3', name: 'Réz Lepárló', cost: 7, short: '+3% Pálinka erő', desc: 'Apró passzív buff: +3% Pálinkatapult kiszolgálási erő.', bonus: { tDmgPct: 0.03 } },
+      { key: 'm4', name: 'Kétszer Főzött', cost: 9, short: '+4% erő & +2% krit', desc: 'Apró passzív buff: +4% Pálinkatapult erő és +2% krit esély.', bonus: { tDmgPct: 0.04, tCritPct: 0.02 } },
+    ],
+    B: [
+      { key: 'm1', name: 'Meleg Üst', cost: 4, short: '+3% Pálinka splash', desc: 'Apró passzív buff: +3% Pálinkatapult területi hatósugár.', bonus: { tSplashPct: 0.03 } },
+      { key: 'm2', name: 'Gőzölgő Kupica', cost: 6, short: '+2% Pálinka pajzs', desc: 'Apró passzív buff: +2% Pálinkatapult pajzsbontás.', bonus: { tTolPct: 0.02 } },
+      { key: 'm3', name: 'Tömény Pára', cost: 7, short: '+4% Pálinka splash', desc: 'Apró passzív buff: +4% Pálinkatapult területi sugár.', bonus: { tSplashPct: 0.04 } },
+      { key: 'm4', name: 'Robbanó Aroma', cost: 9, short: '+3% erő & +3% pajzs', desc: 'Apró passzív buff: +3% Pálinka erő és +3% pajzsbontás.', bonus: { tDmgPct: 0.03, tTolPct: 0.03 } },
+    ],
+    C: [
+      { key: 'm1', name: 'Feszített Kötél', cost: 4, short: '+2% Pálinka táv', desc: 'Apró passzív buff: +2% Pálinkatapult hatótáv.', bonus: { tRangePct: 0.02 } },
+      { key: 'm2', name: 'Gyors Kar', cost: 6, short: '+2% Pálinka gyors', desc: 'Apró passzív buff: +2% Pálinkatapult tűzgyorsaság.', bonus: { tRatePct: 0.02 } },
+      { key: 'm3', name: 'Mester Irányzék', cost: 7, short: '+3% Pálinka táv', desc: 'Apró passzív buff: +3% Pálinkatapult hatótáv.', bonus: { tRangePct: 0.03 } },
+      { key: 'm4', name: 'Villám Újratöltés', cost: 9, short: '+3% gyors & +2% krit', desc: 'Apró passzív buff: +3% Pálinka gyorsaság és +2% krit esély.', bonus: { tRatePct: 0.03, tCritPct: 0.02 } },
+    ],
+  },
+  koktel: {
+    A: [
+      { key: 'm1', name: 'Friss Lime', cost: 4, short: '+2% Koktél erő', desc: 'Apró passzív buff: +2% Koktélágyú kiszolgálási erő.', bonus: { tDmgPct: 0.02 } },
+      { key: 'm2', name: 'Színes Szirup', cost: 6, short: '+3% Koktél splash', desc: 'Apró passzív buff: +3% Koktélágyú fröccsenési sugár.', bonus: { tSplashPct: 0.03 } },
+      { key: 'm3', name: 'Egzotikus Mix', cost: 7, short: '+3% Koktél erő', desc: 'Apró passzív buff: +3% Koktélágyú kiszolgálási erő.', bonus: { tDmgPct: 0.03 } },
+      { key: 'm4', name: 'Mester Shaker', cost: 9, short: '+3% erő & +4% splash', desc: 'Apró passzív buff: +3% Koktél erő és +4% fröccsenési sugár.', bonus: { tDmgPct: 0.03, tSplashPct: 0.04 } },
+    ],
+    B: [
+      { key: 'm1', name: 'Finom Fogaskerék', cost: 4, short: '+2% Koktél gyors', desc: 'Apró passzív buff: +2% Koktélágyú tűzgyorsaság.', bonus: { tRatePct: 0.02 } },
+      { key: 'm2', name: 'Gyors Rázás', cost: 6, short: '+2% Koktél táv', desc: 'Apró passzív buff: +2% Koktélágyú hatótáv.', bonus: { tRangePct: 0.02 } },
+      { key: 'm3', name: 'Turbó Robotkar', cost: 7, short: '+3% Koktél gyors', desc: 'Apró passzív buff: +3% Koktélágyú tűzgyorsaság.', bonus: { tRatePct: 0.03 } },
+      { key: 'm4', name: 'Precíz Koktél', cost: 9, short: '+2% krit & +2% gyors', desc: 'Apró passzív buff: +2% Koktél krit esély és +2% gyorsaság.', bonus: { tCritPct: 0.02, tRatePct: 0.02 } },
+    ],
+    C: [
+      { key: 'm1', name: 'Cukorperem', cost: 4, short: '+2% Koktél Arany', desc: 'Apró passzív buff: +2% extra Arany Koktélágyútól.', bonus: { tGoldPct: 0.02 } },
+      { key: 'm2', name: 'Csillogó Pohár', cost: 6, short: '+2% Koktél táv', desc: 'Apró passzív buff: +2% Koktélágyú hatótáv.', bonus: { tRangePct: 0.02 } },
+      { key: 'm3', name: 'Díszes Szívószál', cost: 7, short: '+3% Koktél pajzs', desc: 'Apró passzív buff: +3% Koktélágyú pajzsbontás.', bonus: { tTolPct: 0.03 } },
+      { key: 'm4', name: 'VIP Szervíz', cost: 9, short: '+3% Arany & +2% erő', desc: 'Apró passzív buff: +3% Koktél Arany és +2% Koktél erő.', bonus: { tGoldPct: 0.03, tDmgPct: 0.02 } },
+    ],
+  },
+  rum: {
+    A: [
+      { key: 'm1', name: 'Égetett Tölgy', cost: 5, short: '+3% Rum pajzs', desc: 'Apró passzív buff: +3% Rumos-ágyú pajzsbontás.', bonus: { tTolPct: 0.03 } },
+      { key: 'm2', name: 'Kalóz Fűszer', cost: 6, short: '+2% Rum erő', desc: 'Apró passzív buff: +2% Rumos-ágyú kiszolgálási erő.', bonus: { tDmgPct: 0.02 } },
+      { key: 'm3', name: 'Nehéz Palack', cost: 8, short: '+4% Rum pajzs', desc: 'Apró passzív buff: +4% Rumos-ágyú pajzsbontás.', bonus: { tTolPct: 0.04 } },
+      { key: 'm4', name: 'Kapitány Csapása', cost: 10, short: '+3% erő & +4% pajzs', desc: 'Apró passzív buff: +3% Rum erő és +4% pajzsbontás.', bonus: { tDmgPct: 0.03, tTolPct: 0.04 } },
+    ],
+    B: [
+      { key: 'm1', name: 'Tengeri Só', cost: 5, short: '+3% Rum splash', desc: 'Apró passzív buff: +3% Rumos-ágyú fröccsenési sugár.', bonus: { tSplashPct: 0.03 } },
+      { key: 'm2', name: 'Hordó Nyomás', cost: 6, short: '+2% Rum pajzs', desc: 'Apró passzív buff: +2% Rumos-ágyú pajzsbontás.', bonus: { tTolPct: 0.02 } },
+      { key: 'm3', name: 'Sűrű Melasz', cost: 8, short: '+4% Rum splash', desc: 'Apró passzív buff: +4% Rumos-ágyú fröccsenési sugár.', bonus: { tSplashPct: 0.04 } },
+      { key: 'm4', name: 'Hullámtörő', cost: 10, short: '+3% erő & +2% gyors', desc: 'Apró passzív buff: +3% Rum erő és +2% gyorsaság.', bonus: { tDmgPct: 0.03, tRatePct: 0.02 } },
+    ],
+    C: [
+      { key: 'm1', name: 'Réz Irányzék', cost: 5, short: '+2% Rum hatótáv', desc: 'Apró passzív buff: +2% Rumos-ágyú hatótáv.', bonus: { tRangePct: 0.02 } },
+      { key: 'm2', name: 'Matróz Kéz', cost: 6, short: '+2% Rum gyors', desc: 'Apró passzív buff: +2% Rumos-ágyú tűzgyorsaság.', bonus: { tRatePct: 0.02 } },
+      { key: 'm3', name: 'Kincses Zsákmány', cost: 8, short: '+3% Rum Arany', desc: 'Apró passzív buff: +3% extra Arany Rumos-ágyútól.', bonus: { tGoldPct: 0.03 } },
+      { key: 'm4', name: 'Admirális Lövés', cost: 10, short: '+3% táv & +2% krit', desc: 'Apró passzív buff: +3% Rum hatótáv és +2% krit esély.', bonus: { tRangePct: 0.03, tCritPct: 0.02 } },
+    ],
+  },
+};
+
+export function getTurretPathSequence(turretId, pathKey) {
+  const pDef = TOWER_UPGRADE_PATHS[turretId]?.[pathKey];
+  const minors = TURRET_PATH_MINORS[turretId]?.[pathKey] || [];
+  if (!pDef) return [];
+  // 7 egymást követő node áganként: m1 -> I. -> m2 -> m3 -> II. -> m4 -> III.
+  return [
+    { kind: 'minor', data: minors[0], slotIndex: 0 },
+    { kind: 'milestone', data: pDef.tiers[0], slotIndex: 1 },
+    { kind: 'minor', data: minors[1], slotIndex: 2 },
+    { kind: 'minor', data: minors[2], slotIndex: 3 },
+    { kind: 'milestone', data: pDef.tiers[1], slotIndex: 4 },
+    { kind: 'minor', data: minors[3], slotIndex: 5 },
+    { kind: 'milestone', data: pDef.tiers[2], slotIndex: 6 },
+  ].filter((x) => x.data);
+}
+
 export function getTurretPathSkillNodeList() {
   const list = [];
   for (const turretId of TURRET_SKILL_IDS) {
@@ -1453,33 +1553,272 @@ export function getTurretPathSkillNodeList() {
         : null;
     for (const pKey of PATH_KEYS) {
       const pDef = paths[pKey];
-      pDef.tiers.forEach((t, idx) => {
+      const seq = getTurretPathSequence(turretId, pKey);
+      let prevId = null;
+      for (const entry of seq) {
         const reqs = [];
-        if (idx === 0 && baseUnlockReq) reqs.push(baseUnlockReq);
-        if (idx > 0) reqs.push(pDef.tiers[idx - 1].id);
-        list.push({
-          id: t.id,
-          branch: 'turretPath',
-          turretId,
-          pathKey: pKey,
-          pathName: pDef.name,
-          tier: t.tier,
-          name: t.name,
-          shortName: t.name,
-          subtitle: `${TOWERS[turretId]?.name || turretId} • ${pKey}${t.tier} (${pDef.name})`,
-          icon: t.icon,
-          maxRank: 1,
-          baseCost: t.hirnevCost,
-          costStep: 0,
-          goldCost: t.goldCost,
-          requires: reqs,
-          effectText: () =>
-            `${t.description}<br/><span style="color:#ffd875">Meccs közbeni ár a jobb oldali fejlesztőben: <strong>${t.goldCost} Arany</strong></span>`,
-        });
-      });
+        if (!prevId && baseUnlockReq) reqs.push(baseUnlockReq);
+        if (prevId) reqs.push(prevId);
+
+        if (entry.kind === 'minor') {
+          const m = entry.data;
+          const id = `tp_${turretId}_${pKey}_${m.key}`;
+          list.push({
+            id,
+            branch: 'turretPath',
+            isMinor: true,
+            turretId,
+            pathKey: pKey,
+            pathName: pDef.name,
+            slotIndex: entry.slotIndex,
+            name: m.name,
+            shortName: m.short,
+            subtitle: `${TOWERS[turretId]?.name || turretId} • Passzív mikro-buff (${pDef.name})`,
+            icon: turretId,
+            maxRank: 1,
+            baseCost: m.cost,
+            costStep: 0,
+            passiveBonus: { turretId, ...m.bonus },
+            requires: reqs,
+            effectText: () =>
+              `${m.desc}<br/><span style="color:#8cf7a6">★ PASSZÍV: Automatikusan érvényesül, NEM foglal helyet a meccs közbeni fejlesztőben!</span>`,
+          });
+          prevId = id;
+        } else {
+          const t = entry.data;
+          list.push({
+            id: t.id,
+            branch: 'turretPath',
+            isMinor: false,
+            turretId,
+            pathKey: pKey,
+            pathName: pDef.name,
+            tier: t.tier,
+            slotIndex: entry.slotIndex,
+            name: t.name,
+            shortName: t.name,
+            subtitle: `${TOWERS[turretId]?.name || turretId} • ${pKey}${t.tier} Mérföldkő (${pDef.name})`,
+            icon: t.icon,
+            maxRank: 1,
+            baseCost: t.hirnevCost,
+            costStep: 0,
+            goldCost: t.goldCost,
+            requires: reqs,
+            effectText: () =>
+              `${t.description}<br/><span style="color:#ffd875">Meccs közbeni ár a jobb oldali fejlesztőben: <strong>${t.goldCost} Arany</strong></span>`,
+          });
+          prevId = t.id;
+        }
+      }
     }
   }
   return list;
+}
+
+// 30 apró passzív Arzenál finomhangolás (5 oszlop × 5 soros mikro-buff + 5 globális mikro-kombó — CSAK Parafatablán!)
+export function getArsenalMinorNodeList() {
+  const cols = [
+    {
+      lane: 0,
+      label: 'Sörágyú',
+      icon: 'sor',
+      req: 'sor_t1',
+      items: [
+        { id: 'am_sor_1', name: 'Hideg Korsó', short: '+2% Sör erő', cost: 3, bonus: { turretId: 'sorcsap', tDmgPct: 0.02 } },
+        { id: 'am_sor_2', name: 'Könnyű Szelep', short: '+2% Sör gyors', cost: 4, bonus: { turretId: 'sorcsap', tRatePct: 0.02 } },
+        { id: 'am_sor_3', name: 'Széles Hab', short: '+2% Sör táv', cost: 5, bonus: { turretId: 'sorcsap', tRangePct: 0.02 } },
+        { id: 'am_sor_4', name: 'Keserű Komló', short: '+3% Sör pajzs', cost: 6, bonus: { turretId: 'sorcsap', tTolPct: 0.03 } },
+        { id: 'am_sor_5', name: 'Sörfőző Fogás', short: '+3% Sör erő', cost: 8, bonus: { turretId: 'sorcsap', tDmgPct: 0.03 } },
+      ],
+    },
+    {
+      lane: 1,
+      label: 'Állomások',
+      icon: 'rendeles',
+      req: 'sta_t1',
+      items: [
+        { id: 'am_sta_1', name: 'Éles Szem', short: '+3% Állomás táv', cost: 3, bonus: { stationRangePct: 0.03 } },
+        { id: 'am_sta_2', name: 'Hegyes Nyilak', short: '+0,2 mp tartás', cost: 4, bonus: { holdBonus: 0.2 } },
+        { id: 'am_sta_3', name: 'Krétázott Dákó', short: '+0,25 mp tartás', cost: 5, bonus: { holdBonus: 0.25 } },
+        { id: 'am_sta_4', name: 'Gyors Jegyzet', short: '+3% Pult bónusz', cost: 6, bonus: { scanBonusPct: 0.03 } },
+        { id: 'am_sta_5', name: 'Mágneses Pult', short: '+4% Állomás táv', cost: 8, bonus: { stationRangePct: 0.04 } },
+      ],
+    },
+    {
+      lane: 2,
+      label: 'Pálinka',
+      icon: 'palinka',
+      req: 'pal_t1',
+      items: [
+        { id: 'am_pal_1', name: 'Érett Barack', short: '+2% Pálinka erő', cost: 4, bonus: { turretId: 'palinka', tDmgPct: 0.02 } },
+        { id: 'am_pal_2', name: 'Rugalmas Kar', short: '+2% Pálinka gyors', cost: 5, bonus: { turretId: 'palinka', tRatePct: 0.02 } },
+        { id: 'am_pal_3', name: 'Pontos Hajítás', short: '+2% Pálinka táv', cost: 6, bonus: { turretId: 'palinka', tRangePct: 0.02 } },
+        { id: 'am_pal_4', name: 'Tömény Feles', short: '+3% Pálinka pajzs', cost: 7, bonus: { turretId: 'palinka', tTolPct: 0.03 } },
+        { id: 'am_pal_5', name: 'Házi Titok', short: '+3% Pálinka erő', cost: 9, bonus: { turretId: 'palinka', tDmgPct: 0.03 } },
+      ],
+    },
+    {
+      lane: 3,
+      label: 'Koktél',
+      icon: 'koktel',
+      req: 'kok_t1',
+      items: [
+        { id: 'am_kok_1', name: 'Friss Menta', short: '+2% Koktél erő', cost: 4, bonus: { turretId: 'koktel', tDmgPct: 0.02 } },
+        { id: 'am_kok_2', name: 'Gyors Keverés', short: '+2% Koktél gyors', cost: 5, bonus: { turretId: 'koktel', tRatePct: 0.02 } },
+        { id: 'am_kok_3', name: 'Széles Fröccs', short: '+3% Koktél splash', cost: 6, bonus: { turretId: 'koktel', tSplashPct: 0.03 } },
+        { id: 'am_kok_4', name: 'Hosszú Dobás', short: '+2% Koktél táv', cost: 7, bonus: { turretId: 'koktel', tRangePct: 0.02 } },
+        { id: 'am_kok_5', name: 'Bárpult Csillag', short: '+3% Koktél erő', cost: 9, bonus: { turretId: 'koktel', tDmgPct: 0.03 } },
+      ],
+    },
+    {
+      lane: 4,
+      label: 'Rum',
+      icon: 'rum',
+      req: 'rum_t1',
+      items: [
+        { id: 'am_rum_1', name: 'Fekete Melasz', short: '+2% Rum erő', cost: 5, bonus: { turretId: 'rum', tDmgPct: 0.02 } },
+        { id: 'am_rum_2', name: 'Gyors Kanóc', short: '+2% Rum gyors', cost: 6, bonus: { turretId: 'rum', tRatePct: 0.02 } },
+        { id: 'am_rum_3', name: 'Nehéz Dugó', short: '+3% Rum pajzs', cost: 7, bonus: { turretId: 'rum', tTolPct: 0.03 } },
+        { id: 'am_rum_4', name: 'Hosszú Cső', cost: 8, short: '+2% Rum táv', bonus: { turretId: 'rum', tRangePct: 0.02 } },
+        { id: 'am_rum_5', name: 'Öreg Évjárat', short: '+3% Rum erő', cost: 10, bonus: { turretId: 'rum', tDmgPct: 0.03 } },
+      ],
+    },
+  ];
+
+  const list = [];
+  for (const col of cols) {
+    let prev = col.req;
+    col.items.forEach((it, idx) => {
+      list.push({
+        id: it.id,
+        branch: 'arsenalMinor',
+        isMinor: true,
+        lane: col.lane,
+        minorRow: idx,
+        name: it.name,
+        shortName: it.short,
+        subtitle: `Arzenál passzív mikro-buff (${col.label})`,
+        icon: col.icon,
+        maxRank: 1,
+        baseCost: it.cost,
+        costStep: 0,
+        passiveBonus: it.bonus,
+        requires: prev ? [prev] : [],
+        effectText: () =>
+          `Passzív finomhangolás: <strong>${it.short}</strong>.<br/><span style="color:#8cf7a6">★ Automatikusan aktív a kocsmában (in-game nem jelenik meg a torony panelen).</span>`,
+      });
+      prev = it.id;
+    });
+  }
+
+  // 5 globális arzenál mikro-kombó buff (minden toronyra hat!)
+  const globals = [
+    { id: 'am_glob_1', name: 'Tiszta Poharak', short: '+1% minden sebzés', cost: 4, icon: 'sorcsap', req: ['sor_t1'], bonus: { dmgPct: 0.01 } },
+    { id: 'am_glob_2', name: 'Olajozott Csapóajtók', short: '+1% minden gyorsaság', cost: 5, icon: 'bronzeGear', req: ['am_glob_1'], bonus: { ratePct: 0.01 } },
+    { id: 'am_glob_3', name: 'Tiszta Rálátás', short: '+2% minden hatótáv', cost: 6, icon: 'chandelier', req: ['am_glob_2'], bonus: { rangePct: 0.02 } },
+    { id: 'am_glob_4', name: 'Szerencsés Kéz', short: '+1% minden krit', cost: 7, icon: 'silverStar', req: ['am_glob_3'], bonus: { critPct: 0.01 } },
+    { id: 'am_glob_5', name: 'Nagybani Beszerzés', short: '-2% torony építési ár', cost: 9, icon: 'gold', req: ['am_glob_4'], bonus: { costRed: 0.02 } },
+  ];
+  globals.forEach((g, idx) => {
+    list.push({
+      id: g.id,
+      branch: 'arsenalMinor',
+      isMinor: true,
+      isGlobalMinor: true,
+      minorRow: idx,
+      name: g.name,
+      shortName: g.short,
+      subtitle: 'Globális passzív mikro-buff',
+      icon: g.icon,
+      maxRank: 1,
+      baseCost: g.cost,
+      costStep: 0,
+      passiveBonus: g.bonus,
+      requires: g.req,
+      effectText: () =>
+        `Globális passzív buff: <strong>${g.short}</strong> minden lerakott toronyra!<br/><span style="color:#8cf7a6">★ Automatikusan aktív a kocsmában.</span>`,
+    });
+  });
+
+  return list;
+}
+
+// 15 apró passzív Kocsma-karbantartás buff (3. fülön a tervrajzok alatt — CSAK Parafatablán!)
+export function getTavernMinorNodeList() {
+  const defs = [
+    { id: 'tm_gyanta', name: 'Fenyőgyanta Lakk', short: '+2% minden sebzés', cost: 4, icon: 'floorPlanks', req: 'padloDeszkak', bonus: { dmgPct: 0.02 } },
+    { id: 'tm_szogeles', name: 'Szoros Szögelés', short: '+2% minden gyorsaság', cost: 5, icon: 'floorPlanks', req: 'padloDeszkak', bonus: { ratePct: 0.02 } },
+    { id: 'tm_sepres', name: 'Tiszta Küszöb', short: '+2% Arany borravaló', cost: 5, icon: 'gold', req: 'padloDeszkak', bonus: { goldPct: 0.02 } },
+    { id: 'tm_szappan', name: 'Illatos Szappan', short: '+3% Állomás táv', cost: 6, icon: 'restroom', req: 'mosdo', bonus: { stationRangePct: 0.03 } },
+    { id: 'tm_torolgetes', name: 'Tükör-Fényesítés', short: '+2% Koktél erő', cost: 6, icon: 'goldMirror', req: 'tukor', bonus: { turretId: 'koktel', tDmgPct: 0.02 } },
+    { id: 'tm_csillogas', name: 'Aranykeret Polír', short: '+2% Hírnév jutalom', cost: 7, icon: 'hirnev', req: 'tukor', bonus: { hirnevPct: 0.02 } },
+    { id: 'tm_gyertyak', name: 'Méhviasz Gyertyák', short: '+2% minden hatótáv', cost: 7, icon: 'chandelier', req: 'csillarok', bonus: { rangePct: 0.02 } },
+    { id: 'tm_viasz', name: 'Kristály Csillogás', short: '+2% minden krit', cost: 8, icon: 'chandelier', req: 'csillarok', bonus: { critPct: 0.02 } },
+    { id: 'tm_abrosz', name: 'Kockás Abroszok', short: '+3% Arany borravaló', cost: 6, icon: 'tavernTable', req: 'asztalok', bonus: { goldPct: 0.03 } },
+    { id: 'tm_szeklab', name: 'Tölgyfa Székláb', short: '+2% Rum erő', cost: 7, icon: 'tavernTable', req: 'asztalok', bonus: { turretId: 'rum', tDmgPct: 0.02 } },
+    { id: 'tm_csapcsisz', name: 'Rézcsap Polír', short: '+2% Sör erő', cost: 6, icon: 'barCounter', req: 'sontespult', bonus: { turretId: 'sorcsap', tDmgPct: 0.02 } },
+    { id: 'tm_torlo', name: 'Kocsmáros Kötény', short: '-3% Hírnév-veszteség', cost: 7, icon: 'barCounter', req: 'sontespult', bonus: { hirnevLossRed: 0.03 } },
+    { id: 'tm_kredenc', name: 'Vasalt Szabályzat', short: '-2% torony építési ár', cost: 8, icon: 'houseRules', req: 'hazirend', bonus: { costRed: 0.02 } },
+    { id: 'tm_parazs', name: 'Izzó Tölgyparázs', short: '+3% Pálinka erő', cost: 9, icon: 'fireplace', req: 'kandallo', bonus: { turretId: 'palinka', tDmgPct: 0.03 } },
+    { id: 'tm_hasab', name: 'Kandalló Melege', short: '+3% minden pajzsbontás', cost: 9, icon: 'fireplace', req: 'kandallo', bonus: { tolPct: 0.03 } },
+  ];
+
+  return defs.map((d) => ({
+    id: d.id,
+    branch: 'tavernMinor',
+    isMinor: true,
+    name: d.name,
+    shortName: d.short,
+    subtitle: 'Apró kocsma-karbantartás (Passzív)',
+    icon: d.icon,
+    maxRank: 1,
+    baseCost: d.cost,
+    costStep: 0,
+    passiveBonus: d.bonus,
+    requires: [d.req],
+    effectText: () =>
+      `Apró karbantartási bónusz: <strong>${d.short}</strong>.<br/><span style="color:#8cf7a6">★ Passzívan érvényesül az egész kocsmában!</span>`,
+  }));
+}
+
+// 14 apró örökös Kocsmáros finomhangolás (1–3 XP a Kézikönyvben — runok között örökre megmarad!)
+export function getBartenderMinorNodeList() {
+  const defs = [
+    // Bal oldal (7 db)
+    { id: 'bm_dmg1', page: 'left', name: 'Biztos Kéz I', short: '+1% örök sebzés', cost: 1, icon: 'sorcsap', bonus: { dmgPct: 0.01 } },
+    { id: 'bm_dmg2', page: 'left', name: 'Biztos Kéz II', short: '+2% örök sebzés', cost: 2, icon: 'palinka', bonus: { dmgPct: 0.02 } },
+    { id: 'bm_rate1', page: 'left', name: 'Ütemes Töltés I', short: '+1% örök gyorsaság', cost: 1, icon: 'bronzeGear', bonus: { ratePct: 0.01 } },
+    { id: 'bm_rate2', page: 'left', name: 'Ütemes Töltés II', short: '+2% örök gyorsaság', cost: 2, icon: 'bronzeGear', bonus: { ratePct: 0.02 } },
+    { id: 'bm_range1', page: 'left', name: 'Sas-tekintet', short: '+2% örök hatótáv', cost: 2, icon: 'chandelier', bonus: { rangePct: 0.02 } },
+    { id: 'bm_tol1', page: 'left', name: 'Kemény Mérés', short: '+2% örök pajzsbontás', cost: 2, icon: 'rum', bonus: { tolPct: 0.02 } },
+    { id: 'bm_move1', page: 'left', name: 'Könnyű Csizma', short: '+3% örök mozgás', cost: 1, icon: 'heroBoots', bonus: { moveSpeedPct: 0.03 } },
+    // Jobb oldal (7 db)
+    { id: 'bm_gold1', page: 'right', name: 'Aprópénz Gyűjtő', short: '+2% örök Arany', cost: 1, icon: 'gold', bonus: { goldPct: 0.02 } },
+    { id: 'bm_sgold1', page: 'right', name: 'Tartalék Kassza', short: '+8 örök kezdő Arany', cost: 2, icon: 'gold', bonus: { startGold: 8 } },
+    { id: 'bm_crit1', page: 'right', name: 'Fortuna Kacsintás', short: '+1% örök krit', cost: 2, icon: 'silverStar', bonus: { critPct: 0.01 } },
+    { id: 'bm_cd1', page: 'right', name: 'Gyors Reflex', short: '-3% aktív CD', cost: 2, icon: 'hazAjandeka', bonus: { cooldownRed: 0.03 } },
+    { id: 'bm_hirnev1', page: 'right', name: 'Jó Szóbeszéd', short: '+2% örök Hírnév', cost: 2, icon: 'hirnev', bonus: { hirnevPct: 0.02 } },
+    { id: 'bm_cost1', page: 'right', name: 'Alkukészség', short: '-2% torony ár', cost: 3, icon: 'gold', bonus: { costRed: 0.02 } },
+    { id: 'bm_hold1', page: 'right', name: 'Barátságos Mosoly', short: '+0,2 mp állomás', cost: 2, icon: 'darts', bonus: { holdBonus: 0.2 } },
+  ];
+
+  return defs.map((d) => ({
+    id: d.id,
+    branch: 'bartender',
+    handbookPage: d.page,
+    currency: 'xp',
+    isMinor: true,
+    name: d.name,
+    shortName: d.short,
+    icon: d.icon,
+    maxRank: 1,
+    baseCost: d.cost,
+    costStep: 0,
+    passiveBonus: d.bonus,
+    requires: [],
+    effectText: () =>
+      `Apró örökös mesterség-buff: <strong>${d.short}</strong> minden új kocsmában örökre!`,
+  }));
 }
 
 // 3 oszlopos Képességfa (Arzenál & Kombók, Torony Skillfák, Kocsma Felújítása, Kocsmáros Tapasztalat)
@@ -2280,6 +2619,9 @@ export const SKILL_TREE_NODES = [
     },
   },
   ...getTurretPathSkillNodeList(),
+  ...getArsenalMinorNodeList(),
+  ...getTavernMinorNodeList(),
+  ...getBartenderMinorNodeList(),
 ];
 
 // Építési pontok (kör alakú padlólapok) koordinátái szobák és padlójavítási szint (floorTier) szerint

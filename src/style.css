@@ -6067,13 +6067,13 @@ body {
   box-shadow: inset 0 0 8px rgba(255, 214, 79, 0.25);
 }
 
-.tud-tier-btn.status-available.can-buy {
+.tud-tier-btn.status-ready.can-buy {
   border-color: #46e074;
   background: linear-gradient(180deg, #256e3a, #174725);
   box-shadow: 0 0 10px rgba(70, 224, 116, 0.4);
 }
 
-.tud-tier-btn.status-available.cant-afford {
+.tud-tier-btn.status-ready.cant-afford {
   border-color: #c98632;
   background: linear-gradient(180deg, #5e3818, #3d220d);
 }
@@ -6136,7 +6136,7 @@ body {
   color: #82f79d;
 }
 
-.tud-tier-btn.status-available.cant-afford .tud-t-price {
+.tud-tier-btn.status-ready.cant-afford .tud-t-price {
   color: #ff9c8a;
 }
 
@@ -6167,6 +6167,318 @@ body {
 
 .tud-sell-btn:hover {
   filter: brightness(1.15);
+}
+
+.tud-passive-summary {
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: rgba(34, 108, 56, 0.28);
+  border: 1px solid rgba(114, 232, 144, 0.45);
+  color: #c8ffd4;
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+.tud-passive-summary strong {
+  color: #8cf7a6;
+}
+
+/* ===== 2× SŰRŰBB PASSZÍV MIKRO-BUFF NODE-OK (PARAFATABLA 1–3. FÜL & KÉZIKÖNYV) ===== */
+.corkboard-surface {
+  overflow-y: auto;
+  max-height: 540px;
+}
+
+.st-tp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: rgba(32, 17, 6, 0.45);
+  border: 1px solid rgba(226, 179, 98, 0.28);
+  font-size: 10px;
+  color: #ebd3aa;
+}
+
+.st-tp-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.leg-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.leg-dot.minor {
+  background: #6ee79c;
+  border: 1.5px solid #166534;
+}
+
+.leg-dot.mile {
+  background: #ffd56b;
+  border-radius: 3px;
+  border: 1.5px solid #8c4b08;
+}
+
+.st-tp-tiers.is-dense-7 {
+  gap: 3px;
+}
+
+.st-tp-tiers.is-dense-7 .st-tp-node {
+  flex: 1.35;
+  padding: 5px 5px;
+}
+
+.st-tp-minor-pill {
+  flex: 0.78;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 3px;
+  border-radius: 10px;
+  border: 1.8px solid #598c64;
+  background: linear-gradient(180deg, #eef7e6, #d4e8c8);
+  color: #1c381f;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.st-tp-minor-pill:hover,
+.st-tp-minor-pill.selected {
+  transform: translateY(-1px);
+  border-color: #f2b824;
+  box-shadow: 0 0 0 2px rgba(255, 224, 117, 0.55);
+}
+
+.st-tp-minor-pill.can-buy {
+  border-color: #25a84e;
+  background: linear-gradient(180deg, #e5ffe8, #b8f2c2);
+  box-shadow: 0 0 8px rgba(72, 224, 118, 0.45);
+}
+
+.st-tp-minor-pill.maxed {
+  border-color: #d99b1e;
+  background: linear-gradient(180deg, #fff2be, #e6c160);
+  color: #3b2206;
+}
+
+.st-tp-minor-pill.locked-req {
+  opacity: 0.54;
+  filter: grayscale(0.5);
+  background: linear-gradient(180deg, #cfc5b4, #b0a38e);
+  border-color: #7d705c;
+  color: #403425;
+}
+
+.st-tpm-stat {
+  font-size: 8.6px;
+  font-weight: 900;
+  line-height: 1.1;
+  word-break: break-word;
+}
+
+.st-tpm-cost {
+  font-size: 8.5px;
+  font-weight: 900;
+  color: #6d28d9;
+}
+
+.st-tp-minor-pill.maxed .st-tpm-cost {
+  color: #166534;
+}
+
+/* 1. és 3. fül alatti passzív mikro-buff szalag (#st-minor-strip) */
+.st-minor-strip {
+  margin-top: 8px;
+  padding: 8px 10px 10px;
+  border-radius: 10px;
+  background: rgba(38, 21, 9, 0.62);
+  border: 1.5px solid rgba(226, 179, 98, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.st-minor-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.st-minor-head strong {
+  font-size: 11.5px;
+  color: #ffe599;
+}
+
+.st-minor-head span {
+  font-size: 9.8px;
+  color: #d4bc94;
+}
+
+.st-minor-cols {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.st-minor-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.st-minor-global-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(226, 179, 98, 0.3);
+}
+
+.st-minor-glob-lbl {
+  font-size: 10px;
+  font-weight: 900;
+  color: #ffd875;
+  margin-right: 2px;
+}
+
+.st-minor-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.st-minor-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  border: 1.5px solid #6b4e2a;
+  background: linear-gradient(180deg, #f3e4c5, #dec395);
+  color: #2c1708;
+  font-size: 9.2px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+  transition: transform 0.1s ease, border-color 0.14s ease;
+}
+
+.st-minor-chip:hover,
+.st-minor-chip.selected {
+  transform: translateY(-1px);
+  border-color: #f2b824;
+  box-shadow: 0 0 0 1.5px rgba(255, 224, 117, 0.55);
+}
+
+.st-minor-chip.can-buy {
+  border-color: #25a84e;
+  background: linear-gradient(180deg, #ebffed, #c6f0cd);
+}
+
+.st-minor-chip.maxed {
+  border-color: #d99b1e;
+  background: linear-gradient(180deg, #fff1b8, #e6be5c);
+}
+
+.st-minor-chip.locked-req {
+  opacity: 0.54;
+  filter: grayscale(0.45);
+  background: linear-gradient(180deg, #c9bda8, #ad9f88);
+}
+
+.st-mc-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-mc-cost {
+  flex-shrink: 0;
+  font-size: 8.8px;
+  font-weight: 900;
+  color: #6d28d9;
+}
+
+.st-minor-chip.maxed .st-mc-cost {
+  color: #166534;
+}
+
+/* Kézikönyv apró örökös XP finomhangolás chipek */
+.hb-minor-heading {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(120, 82, 38, 0.4);
+  font-size: 10px;
+  font-weight: 900;
+  color: #5e3814;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.hb-minor-chips {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.hb-minor-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  border: 1.5px solid #8a6436;
+  background: linear-gradient(180deg, #f5e8cc, #e3cba0);
+  color: #2f1a0a;
+  font-size: 9.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.hb-minor-chip:hover {
+  border-color: #c98618;
+}
+
+.hb-minor-chip.can-buy {
+  border-color: #7c3aed;
+  background: linear-gradient(180deg, #f3e8ff, #dec9ff);
+}
+
+.hb-minor-chip.maxed {
+  border-color: #c98614;
+  background: linear-gradient(180deg, #fff0b8, #e6be5c);
+}
+
+.hb-minor-chip.xp-locked {
+  opacity: 0.65;
+}
+
+.hb-mc-cost {
+  font-size: 8.8px;
+  font-weight: 900;
+  color: #6d28d9;
+}
+
+.hb-minor-chip.maxed .hb-mc-cost {
+  color: #166534;
 }
 
 @media (max-width: 1020px) {

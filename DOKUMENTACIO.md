@@ -255,8 +255,10 @@ Mindhárom aktív képesség zárolva indul, és az Emeleti hálószoba íróasz
 
 Minden fejlesztés szigorú előfeltétel-lánchoz kötött, két külön 3D tárgyra bontva az **Emeleti hálószobában**:
 
-### A) Parafatabla (`[E]` a falon) — 3 fül: Arzenál & Kombók, Torony Skillfák (3 ág), Kocsma Felújítása
-- **1. fül — `1. ARZENÁL & KOMBÓK`:** 5 oszlop (**Sörágyú**, **Állomások**, **Pálinkatapult**, **Koktél**, **Rum**) az alap torony/állomás feloldásokkal, és **6 arany Kombó Szinergia-híd**, amelyek feloldása az **egyéni torony skillfákon elért haladáshoz** (`minTurretUnlocks`) is kötve van:
+### A) Parafatabla (`[E]` a falon) — 3 fül + 107 passzív mikro-buff csomópont (összesen `192` node a teljes játékban!)
+Minden fejlesztési fa több mint **2× akkora** lett: a nagy mérföldkövek mellett **olcsó, apró passzív mikro-buffok (`+1%..+4%` erő, gyorsaság, hatótáv, pajzsbontás, krit, Arany, költségcsökkentés)** is sorakoznak — ezek **automatikusan, passzívan érvényesülnek** és **NEM szerepelnek** a meccs közbeni jobb oldali Arany-fejlesztő panelen!
+
+- **1. fül — `1. ARZENÁL & KOMBÓK` (`56` node):** 5 oszlop (**Sörágyú**, **Állomások**, **Pálinkatapult**, **Koktél**, **Rum**), **6 arany Kombó Szinergia-híd** (az egyéni torony skillfák mérföldkő-haladásához kötve), valamint a tábla alatti **`30` apró passzív Arzenál finomhangolás** (5 oszlop × 5 soros `+2–3%` buff + 5 globális mikro-buff):
 
 | Szinergia-híd | Összekötött elemek | Előfeltétel (+ Torony Skillfa küszöb) | Költség | Effektus |
 | :--- | :--- | :--- | :---: | :--- |
@@ -267,13 +269,14 @@ Minden fejlesztés szigorú előfeltétel-lánchoz kötött, két külön 3D tá
 | **Fényűző Dicsekvés** | Koktél + Pult | `kok_t2` + `sta_t1` • **Koktél fa: 2/9** | `24 H` | A koktéllal eltalált vendégek dicsekedve felfedik a `3,6 m`-en belüli vendégek gyengeségét. |
 | **Tengeralattjáró** | Sörágyú + Rumos-ágyú | `sor_t3` + `rum_t2` • **Sörágyú fa: 3/9 + Rum fa: 2/9** | `30 H` | Rumtól elázott vendégen a sörtalálat azonnal szilánkokra töri a teljes maradék Tűréshatár pajzsát. |
 
-- **2. fül — `2. TORONY SKILLFÁK (3 ÁG)`:** Mind a **4 italtorony** saját, Bloons TD-stílusú **3 ág (`A / B / C`) × 3 szint (`I → II → III`)** = **36 egyedi fejlesztéssel** rendelkezik (Hírnévért sorban feloldva nyílnak meg az in-game jobb oldali Arany fejlesztő panelre):
-  - **Sörágyú:** `A: Sörágyú-Üteg` (nyers erő, Iker-csöves 3. szint) • `B: Gyorstüzelő Csap` (tűzgyorsaság, dupla korsó, 28% krit) • `C: Habfürdő & Bónusz` (lassítás, 1,6 m hab-AoE, +35% Arany).
-  - **Pálinkatapult:** `A: Kerítésszaggató` (brutális burst +40% Boss/Melós ellen) • `B: Pálinka-Gőzfelhő` (1,6→3,1 m robbanó AoE & pajzstörés) • `C: Mesterlövész Katapult` (nagy hatótáv, gyorsaság, 1,1 mp stun).
-  - **Koktélágyú:** `A: Mester Koktélgyár` (óriási területi splash + erő) • `B: Robotkar-Tornádó` (gyorstüzelés, dupla pohár, +50% Nemes/Hölgy/Dandy) • `C: Díszes Esernyő` (lassítás, 3,2 m gyengeség-felfedés, +30% sérülékenység jel).
-  - **Rumos-ágyú:** `A: Kalóz-Ágyú` (páncéltörés & 30% alatti azonnali pajzs-szilánkolás) • `B: Fűszeres Kartács` (1,9→2,7 m kartács-AoE + hátralökés) • `C: Matróz-Gyorstöltő` (hatótáv, tűzgyorsaság, +35% Arany-zsákmány).
+- **2. fül — `2. TORONY SKILLFÁK (3 ÁG)` (`84` node = `4 torony × 3 ág × 7 node`):** Minden ágon **4 olcsó passzív mikro-buff** és **3 nagy in-game BTD6 mérföldkő** váltja egymást sorban (`m1 → I. → m2 → m3 → II. → m4 → III.`):
+  - Az apró mikro-buffok (`3–10 Hírnév`) azonnal, passzívan erősítik a toronytípust és **nem** jelennek meg in-game; csak a `3` nagy mérföldkő (`I–III.`) jelenik meg Arany-fejlesztésként a jobb oldali panelen!
+  - **Sörágyú:** `A: Sörágyú-Üteg` • `B: Gyorstüzelő Csap` • `C: Habfürdő & Bónusz`.
+  - **Pálinkatapult:** `A: Kerítésszaggató` • `B: Pálinka-Gőzfelhő` • `C: Mesterlövész Katapult`.
+  - **Koktélágyú:** `A: Mester Koktélgyár` • `B: Robotkar-Tornádó` • `C: Díszes Esernyő`.
+  - **Rumos-ágyú:** `A: Kalóz-Ágyú` • `B: Fűszeres Kartács` • `C: Matróz-Gyorstöltő`.
 
-- **3. fül — `3. KOCSMA FELÚJÍTÁSA`:** Balról jobbra haladó fizikai 3D felújítási tervrajz-fa + **kocsma-ökoszisztéma** (az új vendégtípusok szigorúan a kocsma állapotához és berendezéseihez kötődnek):
+- **3. fül — `3. KOCSMA FELÚJÍTÁSA` (`26` node):** 11 fizikai 3D felújítási tervrajz + **15 apró passzív karbantartási mikro-buff** (`4–9 Hírnév`, pl. `+2% minden sebzés`, `+2% gyorsaság`, `+2% Arany`, `-3% Hírnév-veszteség`, `-2% torony ár`):
   - **`Padlódeszkák megjavítása I–III`** (`14 / 28 / 42 H`) → elágazik:
     - **`Mosdó és Kézmosó dézsa`** (`22 H`: megépítve visszaszorulnak a *Büdös alkeszek* és feleződik a bűzük!)
     - **`Aranykeretes Tükör`** (`18 H` — előrébb hozva!): megnyitja a **Hölgyek** érkezését (*Pálinkára teljesen immunisak, kiköpik!*) → **`Csillárok felszerelése I–II`** (`22 / 44 H`: `+15% / +30%` hatótáv + megnyitja a **Hiú Dandy** érkezését!)
@@ -282,7 +285,7 @@ Minden fejlesztés szigorú előfeltétel-lánchoz kötött, két külön 3D tá
   - Találkozási pont: **`Kandalló megépítése`** (`40 H`) → elágazik: **`VIP Különterem`** (`50 H`), **`Bársonyos Székek`** (`34 H`: megnyitja a **Főúri Báró** érkezését, aki *Sörre teljesen immunis, kiköpi!*) és **`Pincehelyiség`** (`45 H`).
 
 ### B) „Hogyan vezessünk jó kocsmát?” kézikönyv (`[E]` az íróasztalon) — Tapasztalat (`XP`)
-**12 egymástól teljesen független**, runok között örökre megmaradó Kocsmáros stat & képesség — **KIZÁRÓLAG új kocsma nyitásakor költhető rájuk Tapasztalat!**
+**26 egymástól független**, runok között örökre megmaradó csomópont (`12` fő stat/képesség + **`14` apró `1–3 XP`-s örökös finomhangolás**: `+1–2%` sebzés, gyorsaság, hatótáv, pajzsbontás, krit, Arany, Hírnév, `-2%` torony ár, `-3%` aktív CD) — **KIZÁRÓLAG új kocsma nyitásakor költhető rájuk Tapasztalat!**
 - **I. Fejezet (Bal oldal — 8 független Kocsmáros Statisztika):**
   - `Fürge léptek` (0/5, `2+2r XP`): `+12%`/szint WASD mozgási sebesség.
   - `Házigazda Aura` (0/5, `3+2r XP`): `+0,65 m` aura sugár + `+8%` aura újratöltés.

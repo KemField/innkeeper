@@ -319,14 +319,7 @@ export class MetaStorage {
   }
 
   hasAnyAffordableCorkboardSkill() {
-    return SKILL_TREE_NODES.some(
-      (n) =>
-        (n.branch === 'arsenal' ||
-          n.branch === 'synergy' ||
-          n.branch === 'tavern' ||
-          n.branch === 'turretPath') &&
-        this.canBuySkill(n.id)
-    );
+    return SKILL_TREE_NODES.some((n) => n.branch !== 'bartender' && this.canBuySkill(n.id));
   }
 
   getTurretPathUnlockCount(turretId) {
@@ -334,6 +327,16 @@ export class MetaStorage {
     for (const key of ['A', 'B', 'C']) {
       for (let t = 1; t <= 3; t++) {
         if (this.getSkillRank(`tp_${turretId}_${key}${t}`) > 0) cnt++;
+      }
+    }
+    return cnt;
+  }
+
+  getTurretTreeUnlockedAll(turretId) {
+    let cnt = 0;
+    for (const n of SKILL_TREE_NODES) {
+      if (n.branch === 'turretPath' && n.turretId === turretId && this.getSkillRank(n.id) > 0) {
+        cnt++;
       }
     }
     return cnt;
@@ -623,29 +626,86 @@ export class MetaStorage {
     const jpPotency = jp.jackpot_potency || 0;
     const jpPatience = jp.jackpot_patience || 0;
 
-    const slotPotencyMult = (1 + bronzePotency * 0.15 + jpPotency * 0.10) * (1 + drinkMasteryRank * 0.08);
-    const slotReloadMult = 1 + bronzeReload * 0.12;
+    // Összes passzív mikro-buff node (107 apró +1%..+4% buff!) egységes összegzése
+    const mGlob = {
+      dmgPct: 0,
+      ratePct: 0,
+      rangePct: 0,
+      tolPct: 0,
+      critPct: 0,
+      goldPct: 0,
+      startGold: 0,
+      hirnevPct: 0,
+      hirnevLossRed: 0,
+      costRed: 0,
+      stationRangePct: 0,
+      holdBonus: 0,
+      scanBonusPct: 0,
+      moveSpeedPct: 0,
+      cooldownRed: 0,
+    };
+    const mTurret = {
+      sorcsap: { dmg: 0, rate: 0, range: 0, tol: 0, crit: 0, splash: 0, gold: 0 },
+      palinka: { dmg: 0, rate: 0, range: 0, tol: 0, crit: 0, splash: 0, gold: 0 },
+      koktel: { dmg: 0, rate: 0, range: 0, tol: 0, crit: 0, splash: 0, gold: 0 },
+      rum: { dmg: 0, rate: 0, range: 0, tol: 0, crit: 0, splash: 0, gold: 0 },
+    };
+    for (const node of SKILL_TREE_NODES) {
+      if (!node.passiveBonus) continue;
+      const r = s[node.id] || 0;
+      if (r <= 0) continue;
+      const pb = node.passiveBonus;
+      if (pb.dmgPct) mGlob.dmgPct += pb.dmgPct * r;
+      if (pb.ratePct) mGlob.ratePct += pb.ratePct * r;
+      if (pb.rangePct) mGlob.rangePct += pb.rangePct * r;
+      if (pb.tolPct) mGlob.tolPct += pb.tolPct * r;
+      if (pb.critPct) mGlob.critPct += pb.critPct * r;
+      if (pb.goldPct) mGlob.goldPct += pb.goldPct * r;
+      if (pb.startGold) mGlob.startGold += pb.startGold * r;
+      if (pb.hirnevPct) mGlob.hirnevPct += pb.hirnevPct * r;
+      if (pb.hirnevLossRed) mGlob.hirnevLossRed += pb.hirnevLossRed * r;
+      if (pb.costRed) mGlob.costRed += pb.costRed * r;
+      if (pb.stationRangePct) mGlob.stationRangePct += pb.stationRangePct * r;
+      if (pb.holdBonus) mGlob.holdBonus += pb.holdBonus * r;
+      if (pb.scanBonusPct) mGlob.scanBonusPct += pb.scanBonusPct * r;
+      if (pb.moveSpeedPct) mGlob.moveSpeedPct += pb.moveSpeedPct * r;
+      if (pb.cooldownRed) mGlob.cooldownRed += pb.cooldownRed * r;
+      const tid = pb.turretId;
+      if (tid && mTurret[tid]) {
+        if (pb.tDmgPct) mTurret[tid].dmg += pb.tDmgPct * r;
+        if (pb.tRatePct) mTurret[tid].rate += pb.tRatePct * r;
+        if (pb.tRangePct) mTurret[tid].range += pb.tRangePct * r;
+        if (pb.tTolPct) mTurret[tid].tol += pb.tTolPct * r;
+        if (pb.tCritPct) mTurret[tid].crit += pb.tCritPct * r;
+        if (pb.tSplashPct) mTurret[tid].splash += pb.tSplashPct * r;
+        if (pb.tGoldPct) mTurret[tid].gold += pb.tGoldPct * r;
+      }
+    }
+
+    const slotPotencyMult = (1 + bronzePotency * 0.15 + jpPotency * 0.10) * (1 + drinkMasteryRank * 0.08) * (1 + mGlob.dmgPct);
+    const slotReloadMult = (1 + bronzeReload * 0.12) * (1 + mGlob.ratePct);
     const jackpotGoldMult = 1 + jpGold * 0.15;
-    const slotCritChance = Math.min(1, silverCrit * 0.20);
+    const slotCritChance = Math.min(1, silverCrit * 0.20 + mGlob.critPct);
     const slotCritMult = 1.75 + Math.max(0, silverCrit * 0.20 - 1) * 0.5;
-    const slotHoldBonus = silverHold * 2.5;
+    const slotHoldBonus = silverHold * 2.5 + mGlob.holdBonus;
     const slotAuraMult = 1 + silverAura * 0.30;
     const region = this.getRegion();
     const startingHirnev = STARTING_HIRNEV + hirnevMagnetRank * 4 + jpPatience * 10;
-    const hirnevGainMult = 1 + hirnevMagnetRank * 0.08;
+    const hirnevGainMult = (1 + hirnevMagnetRank * 0.08) * (1 + mGlob.hirnevPct);
     const hirnevLossMult =
-      Math.max(0.35, (1 - barRank * 0.2 - ironNerveRank * 0.08) * Math.pow(0.9, jpPatience)) *
+      Math.max(0.30, (1 - barRank * 0.2 - ironNerveRank * 0.08 - mGlob.hirnevLossRed) * Math.pow(0.9, jpPatience)) *
       (region.hirnevLossMult || 1);
+    const effGlobalRange = globalRangeMult * (1 + mGlob.rangePct);
 
     return {
       // Világtérkép ország / nehézség
       regionId: region.id,
       region,
-      towerCostMult: region.towerCostMult || 1.0,
+      towerCostMult: Math.max(0.75, (region.towerCostMult || 1.0) * (1 - mGlob.costRed)),
       guestSpeedMult: region.speedMult || 1.0,
       xpMult: region.xpMult || 1.0,
 
-      // Kocsma felújítások (2. fül) + 4 rejtett berendezés
+      // Kocsma felújítások (3. fül) + 4 rejtett berendezés
       floorRank,
       chandRank,
       tableRank,
@@ -657,43 +717,69 @@ export class MetaStorage {
       hasVelvetChairs,
       fireplaceSlowMult: hasFireplace ? 0.85 : 1.0, // Kandalló: 15% lassítás minden benti vendégre!
       startingHirnev, // Új kocsma kezdő Hírneve (18 + Híres Vendéglátó +4/szint + Örökös Jóhírnév +10/stack)
-      hirnevGainMult, // Híres Vendéglátó (+8%/szint napi Hírnév-bevétel!)
+      hirnevGainMult, // Híres Vendéglátó (+8%/szint + passzív mikro-buffok!)
       hirnevLossMult, // Söntéspult + Vas-idegzet + Örökös Jóhírnév × régió szorzó!
       renovationCount,
 
-      startingGold: Math.round(((region.startingGold || 155) + tableRank * 20) * (1 + goldSenseRank * 0.10) * jackpotGoldMult),
+      startingGold: Math.round(((region.startingGold || 155) + tableRank * 20 + mGlob.startGold) * (1 + goldSenseRank * 0.10) * jackpotGoldMult),
       dailyGoldStipend: Math.round(jpGold * 22), // Örökös Aranyeső extra napi Arany minden új napon!
       goldRewardMult:
-        (1 + tableRank * 0.12 + goldSenseRank * 0.07 + bronzeGold * 0.10) *
+        (1 + tableRank * 0.12 + goldSenseRank * 0.07 + bronzeGold * 0.10 + mGlob.goldPct) *
         jackpotGoldMult *
         (region.goldMult || 1.0),
-      globalRangeMult,
+      globalRangeMult: effGlobalRange,
 
-      // 1. fül: Italtorony és állomás bónuszok (+ Szerencseautomata & Jackpot szorzók)
+      // 1. & 2. fül: Italtorony és állomás bónuszok (+ Passzív mikro-buffok + Szerencseautomata & Jackpot szorzók)
       drinkPotency: {
-        sor: (1 + (s.sor_t1 ? 0.2 : 0) + (s.sor_t4 ? 0.25 : 0)) * slotPotencyMult,
-        palinka: (1 + (s.pal_t1 ? 0.2 : 0) + (s.pal_t3 ? 0.18 : 0)) * slotPotencyMult,
-        koktel: (1 + (s.kok_t1 ? 0.2 : 0) + (s.kok_t3 ? 0.2 : 0) + (s.kok_t4 ? 0.3 : 0)) * slotPotencyMult,
-        rum: (1 + (s.rum_t1 ? 0.25 : 0) + (s.rum_t3 ? 0.2 : 0)) * slotPotencyMult,
+        sor: (1 + (s.sor_t1 ? 0.2 : 0) + (s.sor_t4 ? 0.25 : 0) + mTurret.sorcsap.dmg) * slotPotencyMult,
+        palinka: (1 + (s.pal_t1 ? 0.2 : 0) + (s.pal_t3 ? 0.18 : 0) + mTurret.palinka.dmg) * slotPotencyMult,
+        koktel: (1 + (s.kok_t1 ? 0.2 : 0) + (s.kok_t3 ? 0.2 : 0) + (s.kok_t4 ? 0.3 : 0) + mTurret.koktel.dmg) * slotPotencyMult,
+        rum: (1 + (s.rum_t1 ? 0.25 : 0) + (s.rum_t3 ? 0.2 : 0) + mTurret.rum.dmg) * slotPotencyMult,
+      },
+      drinkTolMult: {
+        sor: (1 + mGlob.tolPct + mTurret.sorcsap.tol),
+        palinka: (1 + mGlob.tolPct + mTurret.palinka.tol),
+        koktel: (1 + mGlob.tolPct + mTurret.koktel.tol),
+        rum: (1 + mGlob.tolPct + mTurret.rum.tol),
       },
       fireRateMult: {
-        sor: (1 + (s.sor_t2 ? 0.15 : 0) + (s.sor_t3 ? 0.2 : 0)) * slotReloadMult,
-        palinka: (1 + (s.pal_t2 ? 0.18 : 0)) * slotReloadMult,
-        koktel: (1 + (s.kok_t3 ? 0.2 : 0)) * slotReloadMult,
-        rum: (1 + (s.rum_t2 ? 0.15 : 0)) * slotReloadMult,
+        sor: (1 + (s.sor_t2 ? 0.15 : 0) + (s.sor_t3 ? 0.2 : 0) + mTurret.sorcsap.rate) * slotReloadMult,
+        palinka: (1 + (s.pal_t2 ? 0.18 : 0) + mTurret.palinka.rate) * slotReloadMult,
+        koktel: (1 + (s.kok_t3 ? 0.2 : 0) + mTurret.koktel.rate) * slotReloadMult,
+        rum: (1 + (s.rum_t2 ? 0.15 : 0) + mTurret.rum.rate) * slotReloadMult,
       },
       rangeMult: {
-        sor: (1 + (s.sor_t3 ? 0.15 : 0)) * globalRangeMult,
-        palinka: globalRangeMult,
-        koktel: globalRangeMult,
-        rum: (1 + (s.rum_t2 ? 0.15 : 0)) * globalRangeMult,
-        rendeles: (1 + (s.sta_t1 ? 0.22 : 0) + (s.sta_t4 ? 0.2 : 0)) * globalRangeMult,
-        station: (1 + (s.sta_t4 ? 0.2 : 0)) * globalRangeMult,
+        sor: (1 + (s.sor_t3 ? 0.15 : 0) + mTurret.sorcsap.range) * effGlobalRange,
+        palinka: (1 + mTurret.palinka.range) * effGlobalRange,
+        koktel: (1 + mTurret.koktel.range) * effGlobalRange,
+        rum: (1 + (s.rum_t2 ? 0.15 : 0) + mTurret.rum.range) * effGlobalRange,
+        rendeles: (1 + (s.sta_t1 ? 0.22 : 0) + (s.sta_t4 ? 0.2 : 0) + mGlob.stationRangePct) * effGlobalRange,
+        station: (1 + (s.sta_t4 ? 0.2 : 0) + mGlob.stationRangePct) * effGlobalRange,
       },
-      koktelSplashMult: 1 + (s.kok_t2 ? 0.25 : 0),
+      turretSplashMult: {
+        sor: 1 + mTurret.sorcsap.splash,
+        palinka: 1 + mTurret.palinka.splash,
+        koktel: (1 + (s.kok_t2 ? 0.25 : 0)) * (1 + mTurret.koktel.splash),
+        rum: 1 + mTurret.rum.splash,
+      },
+      turretCritAdd: {
+        sor: mTurret.sorcsap.crit,
+        palinka: mTurret.palinka.crit,
+        koktel: mTurret.koktel.crit,
+        rum: mTurret.rum.crit,
+      },
+      turretGoldMult: {
+        sor: 1 + mTurret.sorcsap.gold,
+        palinka: 1 + mTurret.palinka.gold,
+        koktel: 1 + mTurret.koktel.gold,
+        rum: 1 + mTurret.rum.gold,
+      },
+      minorTurretStats: mTurret,
+      minorGlobalStats: mGlob,
+      koktelSplashMult: (1 + (s.kok_t2 ? 0.25 : 0)) * (1 + mTurret.koktel.splash),
       palinkaSplash: (s.pal_t4 || 0) > 0,
       rumSlows: (s.rum_t4 || 0) > 0,
-      stationScanBonusAdd: s.sta_t1 ? 0.15 : 0,
+      stationScanBonusAdd: (s.sta_t1 ? 0.15 : 0) + mGlob.scanBonusPct,
       dartsHoldBonus: (s.sta_t2 ? 1.2 : 0) + slotHoldBonus,
       biliardHoldBonus: (s.sta_t3 ? 1.5 : 0) + slotHoldBonus,
       biliardExtraSlot: s.sta_t3 ? 1 : 0,
@@ -709,8 +795,8 @@ export class MetaStorage {
       synFenyuzoDicsekves: (s.syn_fenyuzo_dicsekves || 0) > 0,
       synTengeralattjaro: (s.syn_tengeralattjaro || 0) > 0,
 
-      // 3. fül / Kézikönyv: Kocsmáros Tapasztalat statok & aktív képességek (12 független!)
-      playerSpeedMult: 1 + speedRank * 0.12,
+      // Kézikönyv: Kocsmáros Tapasztalat statok & aktív képességek
+      playerSpeedMult: (1 + speedRank * 0.12) * (1 + mGlob.moveSpeedPct),
       auraRadius: (4.2 + auraRank * 0.65) * slotAuraMult,
       auraReloadBoost: 1.15 + auraRank * 0.08, // +15% alap, +23% / +31% / +39% / +47% / +55%
       rallyStationMult: 1 + rallyRank * 0.35, // Bátorító kiáltás: +35% / +70% / +105% / +140% állomás gyorsítás!
@@ -718,11 +804,11 @@ export class MetaStorage {
       regularCfg: regCfg,
       bossAuthorityRank, // Főnök Tekintélye (11. nap+ Acélgyomor megtörése!)
       authorityBonusMult: bossAuthorityRank >= 2 ? 1 + (bossAuthorityRank - 1) * 0.15 : 1.0,
-      cooldownMultiplier: 1.0,
+      cooldownMultiplier: Math.max(0.75, 1 - mGlob.cooldownRed),
       abilityCooldownMult: {
-        hazAjandeka: Math.max(0.5, 1 - hazPlus * 0.14),
-        zaroraKolomp: Math.max(0.6, 1 - bellPlus * 0.10),
-        oriashordo: Math.max(0.6, 1 - barrelPlus * 0.10),
+        hazAjandeka: Math.max(0.45, (1 - hazPlus * 0.14) * (1 - mGlob.cooldownRed)),
+        zaroraKolomp: Math.max(0.50, (1 - bellPlus * 0.10) * (1 - mGlob.cooldownRed)),
+        oriashordo: Math.max(0.50, (1 - barrelPlus * 0.10) * (1 - mGlob.cooldownRed)),
       },
       hazVolleyMult: 1 + hazPlus * 0.35,
       hazVolleyCrit: hazPlus > 0,

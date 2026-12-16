@@ -1056,8 +1056,11 @@ export class TavernGame {
     const otherKeys = PATH_KEYS.filter((k) => k !== pathKey);
     const otherActiveCount = otherKeys.filter((k) => (ranks[k] || 0) > 0).length;
     const otherHasTier3 = otherKeys.some((k) => (ranks[k] || 0) >= 3);
-    if ((curRank === 0 && otherActiveCount >= 2) || (otherHasTier3 && tier >= 3)) {
-      return { status: 'locked_crosspath', cost: effCost, tierSpec };
+    if (curRank === 0 && otherActiveCount >= 2) {
+      return { status: 'locked_crosspath', cost: effCost, tierSpec, reason: '✕ Max 2 ág' };
+    }
+    if (otherHasTier3 && tier >= 3) {
+      return { status: 'locked_crosspath', cost: effCost, tierSpec, reason: '✕ Csak 1 db III.' };
     }
 
     if (!this.storage.isTurretPathTierUnlocked(tower.typeId, pathKey, tier)) {
@@ -1150,7 +1153,9 @@ export class TavernGame {
     if (spec.kind === 'turret') {
       const pMods = this.getTowerPathMods(tower);
       const potency = bonuses.drinkPotency[spec.drinkType] || 1;
+      const tolPassive = bonuses.drinkTolMult?.[spec.drinkType] || 1;
       const rateMult = bonuses.fireRateMult[spec.drinkType] || 1;
+      const splashPassive = tower.typeId === 'koktel' ? 1 : (bonuses.turretSplashMult?.[spec.drinkType] || 1);
       const splashBase = Math.max(
         tower.typeId === 'koktel'
           ? spec.splashRadius * bonuses.koktelSplashMult
@@ -1162,9 +1167,9 @@ export class TavernGame {
       return {
         range: this.getTowerRange(tower, lvl),
         fireRate: spec.fireRate * rateMult * pMods.rateMult,
-        toleranceDamage: spec.toleranceDamage * potency * pMods.tolMult,
+        toleranceDamage: spec.toleranceDamage * potency * tolPassive * pMods.tolMult,
         intoxicationDamage: spec.intoxicationDamage * potency * pMods.dmgMult,
-        splashRadius: splashBase ? splashBase * pMods.splashMult : 0,
+        splashRadius: splashBase ? splashBase * splashPassive * pMods.splashMult : 0,
         pathMods: pMods,
       };
     }
@@ -1846,9 +1851,14 @@ export class TavernGame {
 
     const isWeakness = guest.weakness === drinkType;
     const heldMult = guest.distractedBy ? bonuses.heldDamageMult : 1;
-    const isSlotCrit = bonuses.slotCritChance > 0 && Math.random() < bonuses.slotCritChance;
+    const totalSlotCrit = Math.min(1, (bonuses.slotCritChance || 0) + (bonuses.turretCritAdd?.[drinkType] || 0));
+    const isSlotCrit = totalSlotCrit > 0 && Math.random() < totalSlotCrit;
     const isPathCrit = pathMods?.critChance > 0 && Math.random() < pathMods.critChance;
     const critMult = (isSlotCrit ? bonuses.slotCritMult : 1) * (isPathCrit ? pathMods.critMult || 2 : 1);
+    const passiveGoldMult = bonuses.turretGoldMult?.[drinkType] || 1;
+    if (passiveGoldMult > 1) {
+      guest.pathBonusGoldMult = Math.max(guest.pathBonusGoldMult || 1, passiveGoldMult);
+    }
 
     // 3-ágú torony-speciális effektek (lassítás, bénítás, hátralökés, felfedés, arany-jelölés, pajzszúzás!)
     let targetSpecMult = 1;
