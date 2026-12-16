@@ -1571,24 +1571,26 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
   const isBossDay = dayNum % 5 === 0;
   const isBreakpointDay = dayNum >= DAY10_BREAKPOINT_DAY;
   const breakMult = isBreakpointDay ? 1.45 : 1.0;
+  // Meredek, kamatos napi HP- és vendégszám-skálázás: minden egyes napra el kell költeni
+  // az összes Aranyat és Hírnevet — 2 egymást követő nap fejlesztés nélkül matematikailag lehetetlen!
   const scaleTol =
-    (dayNum === 1 ? 0.65 : dayNum === 2 ? 0.88 : 1.08 + (dayNum - 3) * 0.16) * breakMult * region.tolMult;
+    (dayNum === 1 ? 0.78 : 0.78 * Math.pow(1.26, dayNum - 1)) * breakMult * region.tolMult;
   const scaleIntox =
-    (dayNum === 1 ? 0.72 : dayNum === 2 ? 0.92 : 1.08 + (dayNum - 3) * 0.14) * breakMult * region.intoxMult;
+    (dayNum === 1 ? 0.84 : 0.84 * Math.pow(1.22, dayNum - 1)) * breakMult * region.intoxMult;
   const crowdMult = 1 + tableRank * 0.16;
 
-  // Teljes esti vendégszám skálázása napok szerint (1. nap tiszta Melós indulás, 2–5+ nap keményedik!)
+  // Teljes esti vendégszám skálázása (1. nap már megköveteli a kezdő Arany elköltését, utána meredeken nő!)
   const baseTotal =
     dayNum === 1
-      ? 12
+      ? 16
       : dayNum === 2
-      ? 19
+      ? 25
       : dayNum === 3
-      ? 26
+      ? 34
       : dayNum === 4
-      ? 32
-      : 35 + Math.min(38, (dayNum - 4) * 5);
-  const totalGuests = Math.max(10, Math.round(baseTotal * crowdMult));
+      ? 44
+      : Math.min(130, Math.round(54 * Math.pow(1.13, dayNum - 5)));
+  const totalGuests = Math.max(14, Math.min(150, Math.round(baseTotal * crowdMult)));
 
   // Determinisztikus álvéletlen a kiszámítható, mégis természetes ritmushoz
   let seed =
