@@ -320,8 +320,40 @@ export class MetaStorage {
 
   hasAnyAffordableCorkboardSkill() {
     return SKILL_TREE_NODES.some(
-      (n) => (n.branch === 'arsenal' || n.branch === 'synergy' || n.branch === 'tavern') && this.canBuySkill(n.id)
+      (n) =>
+        (n.branch === 'arsenal' ||
+          n.branch === 'synergy' ||
+          n.branch === 'tavern' ||
+          n.branch === 'turretPath') &&
+        this.canBuySkill(n.id)
     );
+  }
+
+  getTurretPathUnlockCount(turretId) {
+    let cnt = 0;
+    for (const key of ['A', 'B', 'C']) {
+      for (let t = 1; t <= 3; t++) {
+        if (this.getSkillRank(`tp_${turretId}_${key}${t}`) > 0) cnt++;
+      }
+    }
+    return cnt;
+  }
+
+  isTurretPathTierUnlocked(turretId, pathKey, tier) {
+    return this.getSkillRank(`tp_${turretId}_${pathKey}${tier}`) > 0;
+  }
+
+  meetsNodeRequirements(node) {
+    if (!node) return false;
+    for (const reqId of node.requires || []) {
+      if (this.getSkillRank(reqId) <= 0) return false;
+    }
+    if (node.minTurretUnlocks) {
+      for (const [tId, minCnt] of Object.entries(node.minTurretUnlocks)) {
+        if (this.getTurretPathUnlockCount(tId) < minCnt) return false;
+      }
+    }
+    return true;
   }
 
   hasAnyAffordableHandbookSkill() {
@@ -341,9 +373,7 @@ export class MetaStorage {
     if (!node) return false;
     const rank = this.getSkillRank(id);
     if (rank >= node.maxRank) return false;
-    for (const reqId of node.requires) {
-      if (this.getSkillRank(reqId) <= 0) return false;
-    }
+    if (!this.meetsNodeRequirements(node)) return false;
     const cost = this.getSkillCost(id);
     if (this.getSkillCurrency(id) === 'xp') {
       // Tapasztalatot KIZÁRÓLAG új kocsma nyitásakor lehet elkölteni!
@@ -397,6 +427,8 @@ export class MetaStorage {
       padId: t.pad?.id || t.padId,
       typeId: t.typeId,
       level: t.level || 1,
+      pathRanks: t.pathRanks ? { A: t.pathRanks.A || 0, B: t.pathRanks.B || 0, C: t.pathRanks.C || 0 } : { A: 0, B: 0, C: 0 },
+      totalSpent: t.totalSpent || 0,
       targetPriority: t.targetPriority || 'first',
     }));
     this.save();

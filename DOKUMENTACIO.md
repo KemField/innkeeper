@@ -197,11 +197,11 @@ Kezdetben csak a **Sörágyú (1. szint)** érhető el; a többi torony, támoga
 | **Darts tábla** | `80g` | `4,5 m` | Megállít és elterel `1` elhaladó vendéget `3,5 mp`-re (`7,0 mp` egyéni újrafogási idő). |
 | **Biliárdasztal** | `140g` | `5,2 m` | Egyszerre akár `2` vendéget (fejlesztve `3`-at) vonz magához és tart fel `5,0 mp`-ig. |
 
-### Kingdom Rush-stílusú körmenü (Radial Menu)
-Bármely lerakott toronyra kattintva megjelenik a hatótáv-gyűrű és a 3 gombos körmenü:
-- **Fejlesztés (max. 3. szint):** szintenként **`+25%` erő**, **`+10%` tűzgyorsaság** és **`+12%` hatótáv** (a 2. és 3. szinthez szükséges a megfelelő Parafatabla csomópont feloldása).
-- **Eladás:** visszatéríti a befektetett Arany **`70%`**-át.
-- **Célzási prioritás váltó:** `Legelőrébb` → `Gyengeség` → `Legerősebb` → `Legközelebb`.
+### In-game Toronyfejlesztés — Jobb oldali Bloons TD-stílusú 3 ágas panel (`#tower-upgrade-drawer`) & Állomás Körmenü
+- **Italtornyok (`Sörágyú`, `Pálinkatapult`, `Koktélágyú`, `Rumos-ágyú`):** Bármely lerakott italtoronyra kattintva a képernyő jobb oldalán nyílik meg a **3 ágas (`A / B / C × I → II → III`) fejlesztő panel**, ahol a Parafatablán már feloldott szintek **Aranyért, sorban (`I → II → III`)** vásárolhatók meg!
+  - **Bloons TD crosspath szabály (`3-2-0` maximum):** egy torony legfeljebb **2 ágon** fejleszthető egyszerre, és csak **1 ágon** érhető el a `III.` (mester) szint — a 3. ág automatikusan lezárul, így minden lerakott torony más szerepre specializálható (pl. `3-2-0` gyorstüzelő habágyú vagy `0-2-3` arany-csapoló sörágyú).
+  - A panel élőben mutatja az aktuális `A-B-C` kódot, a pontos statokat (`Hatótáv`, `Tűzgyorsaság`, `Kiszolgálás`, `Pajzsbontás`), a **Célzási prioritás** váltót (`Legelőrébb` → `Gyengeség` → `Legerősebb` → `Legközelebb`) és az **Eladás (`70%`)** gombot.
+- **Támogató Állomások (`Rendelésfelvevő pult`, `Darts tábla`, `Biliárdasztal`):** Kattintásra továbbra is a **Kingdom Rush-stílusú körmenü (Radial Menu)** nyílik meg a fejlesztéshez (`1–3. szint`) és eladáshoz (`70%`).
 
 ---
 
@@ -255,19 +255,25 @@ Mindhárom aktív képesség zárolva indul, és az Emeleti hálószoba íróasz
 
 Minden fejlesztés szigorú előfeltétel-lánchoz kötött, két külön 3D tárgyra bontva az **Emeleti hálószobában**:
 
-### A) Parafatabla (`[E]` a falon) — Piros és arany fonalakkal összekötött tervrajzok & cetlik
-- **1. fül — `1. SÖNTÉS ÉS ARZENÁL`:** 5 oszlop (**Sörágyú**, **Állomások**, **Pálinkatapult**, **Koktél**, **Rum**), sorban feloldható tornyokkal (`sor_t1` → `sta_t1` → `pal_t1` → `kok_t1` → `rum_t1`), oszloponkénti 2./3. szint feloldásokkal, és **6 arany Szinergia-híddal**:
+### A) Parafatabla (`[E]` a falon) — 3 fül: Arzenál & Kombók, Torony Skillfák (3 ág), Kocsma Felújítása
+- **1. fül — `1. ARZENÁL & KOMBÓK`:** 5 oszlop (**Sörágyú**, **Állomások**, **Pálinkatapult**, **Koktél**, **Rum**) az alap torony/állomás feloldásokkal, és **6 arany Kombó Szinergia-híd**, amelyek feloldása az **egyéni torony skillfákon elért haladáshoz** (`minTurretUnlocks`) is kötve van:
 
-| Szinergia-híd | Összekötött elemek | Előfeltétel | Költség | Effektus |
+| Szinergia-híd | Összekötött elemek | Előfeltétel (+ Torony Skillfa küszöb) | Költség | Effektus |
 | :--- | :--- | :--- | :---: | :--- |
-| **Okos Tüzelés** | Sörágyú + Rendelésfelvevő pult | `sor_t1` + `sta_t1` | `20 H` | Mind a 4 italtorony automatikusan a saját gyengeségű (beolvasott) vagy `0` tűréshatárú vendégeket célozza először. |
-| **Ügyetlen Dákó** | Sörágyú + Biliárdasztal | `sor_t3` + `sta_t3` | `25 H` | A sörrel eltalált vendégek `+50%`-kal tovább maradnak a biliárdasztalnál extra kiszolgáltsággal. |
-| **Kóválygó Célozgatás** | Sörágyú + Darts tábla | `sor_t2` + `sta_t2` | `22 H` | A sörrel eltalált vendégek mellédobnak és `+2,5 mp`-cel tovább maradnak a Darts táblánál. |
-| **Harsány Nóta** | Pálinka + Darts / Biliárd | `pal_t2` + `sta_t2` | `26 H` | A pálinkával eltalált vendégek dalra fakadnak és `+1` közeli (`4 m`) vendéget is megállítanak nézelődni. |
-| **Fényűző Dicsekvés** | Koktél + Pult | `kok_t2` + `sta_t1` | `24 H` | A koktéllal eltalált vendégek dicsekedve felfedik a `3,6 m`-en belüli vendégek gyengeségét. |
-| **Tengeralattjáró** | Sörágyú + Rumos-ágyú | `sor_t3` + `rum_t2` | `30 H` | Rumtól elázott vendégen a sörtalálat azonnal szilánkokra töri a teljes maradék Tűréshatár pajzsát. |
+| **Okos Tüzelés** | Sörágyú + Rendelésfelvevő pult | `sor_t1` + `sta_t1` • **Sörágyú fa: 1/9** | `20 H` | Mind a 4 italtorony automatikusan a saját gyengeségű (beolvasott) vagy `0` tűréshatárú vendégeket célozza először. |
+| **Ügyetlen Dákó** | Sörágyú + Biliárdasztal | `sor_t3` + `sta_t3` • **Sörágyú fa: 3/9** | `25 H` | A sörrel eltalált vendégek `+50%`-kal tovább maradnak a biliárdasztalnál extra kiszolgáltsággal. |
+| **Kóválygó Célozgatás** | Sörágyú + Darts tábla | `sor_t2` + `sta_t2` • **Sörágyú fa: 2/9** | `22 H` | A sörrel eltalált vendégek mellédobnak és `+2,5 mp`-cel tovább maradnak a Darts táblánál. |
+| **Harsány Nóta** | Pálinka + Darts / Biliárd | `pal_t2` + `sta_t2` • **Pálinka fa: 2/9** | `26 H` | A pálinkával eltalált vendégek dalra fakadnak és `+1` közeli (`4 m`) vendéget is megállítanak nézelődni. |
+| **Fényűző Dicsekvés** | Koktél + Pult | `kok_t2` + `sta_t1` • **Koktél fa: 2/9** | `24 H` | A koktéllal eltalált vendégek dicsekedve felfedik a `3,6 m`-en belüli vendégek gyengeségét. |
+| **Tengeralattjáró** | Sörágyú + Rumos-ágyú | `sor_t3` + `rum_t2` • **Sörágyú fa: 3/9 + Rum fa: 2/9** | `30 H` | Rumtól elázott vendégen a sörtalálat azonnal szilánkokra töri a teljes maradék Tűréshatár pajzsát. |
 
-- **2. fül — `2. KOCSMA FELÚJÍTÁSA`:** Balról jobbra haladó fizikai 3D felújítási tervrajz-fa + **kocsma-ökoszisztéma** (az új vendégtípusok szigorúan a kocsma állapotához és berendezéseihez kötődnek):
+- **2. fül — `2. TORONY SKILLFÁK (3 ÁG)`:** Mind a **4 italtorony** saját, Bloons TD-stílusú **3 ág (`A / B / C`) × 3 szint (`I → II → III`)** = **36 egyedi fejlesztéssel** rendelkezik (Hírnévért sorban feloldva nyílnak meg az in-game jobb oldali Arany fejlesztő panelre):
+  - **Sörágyú:** `A: Sörágyú-Üteg` (nyers erő, Iker-csöves 3. szint) • `B: Gyorstüzelő Csap` (tűzgyorsaság, dupla korsó, 28% krit) • `C: Habfürdő & Bónusz` (lassítás, 1,6 m hab-AoE, +35% Arany).
+  - **Pálinkatapult:** `A: Kerítésszaggató` (brutális burst +40% Boss/Melós ellen) • `B: Pálinka-Gőzfelhő` (1,6→3,1 m robbanó AoE & pajzstörés) • `C: Mesterlövész Katapult` (nagy hatótáv, gyorsaság, 1,1 mp stun).
+  - **Koktélágyú:** `A: Mester Koktélgyár` (óriási területi splash + erő) • `B: Robotkar-Tornádó` (gyorstüzelés, dupla pohár, +50% Nemes/Hölgy/Dandy) • `C: Díszes Esernyő` (lassítás, 3,2 m gyengeség-felfedés, +30% sérülékenység jel).
+  - **Rumos-ágyú:** `A: Kalóz-Ágyú` (páncéltörés & 30% alatti azonnali pajzs-szilánkolás) • `B: Fűszeres Kartács` (1,9→2,7 m kartács-AoE + hátralökés) • `C: Matróz-Gyorstöltő` (hatótáv, tűzgyorsaság, +35% Arany-zsákmány).
+
+- **3. fül — `3. KOCSMA FELÚJÍTÁSA`:** Balról jobbra haladó fizikai 3D felújítási tervrajz-fa + **kocsma-ökoszisztéma** (az új vendégtípusok szigorúan a kocsma állapotához és berendezéseihez kötődnek):
   - **`Padlódeszkák megjavítása I–III`** (`14 / 28 / 42 H`) → elágazik:
     - **`Mosdó és Kézmosó dézsa`** (`22 H`: megépítve visszaszorulnak a *Büdös alkeszek* és feleződik a bűzük!)
     - **`Aranykeretes Tükör`** (`18 H` — előrébb hozva!): megnyitja a **Hölgyek** érkezését (*Pálinkára teljesen immunisak, kiköpik!*) → **`Csillárok felszerelése I–II`** (`22 / 44 H`: `+15% / +30%` hatótáv + megnyitja a **Hiú Dandy** érkezését!)

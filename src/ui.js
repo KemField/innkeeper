@@ -3,10 +3,13 @@ import {
   ABILITIES,
   DRINK_TYPES,
   GUEST_TYPES,
+  PATH_KEYS,
   SKILL_TREE_NODES,
   SLOT_REEL_SYMBOLS,
   TOWERS,
   TOWER_ORDER,
+  TOWER_UPGRADE_PATHS,
+  TURRET_SKILL_IDS,
   WORLD_REGIONS,
   WORLD_REGION_ORDER,
   fmtUpgradeJump,
@@ -704,6 +707,7 @@ export class TavernUI {
       radialSellVal: document.getElementById('radial-sell-val'),
       btnRadialPrio: document.getElementById('btn-radial-prio'),
       radialPrioVal: document.getElementById('radial-prio-val'),
+      towerUpgradeDrawer: document.getElementById('tower-upgrade-drawer'),
       guestBarsLayer: document.getElementById('guest-bars-layer'),
       floatingTextLayer: document.getElementById('floating-text-layer'),
       waveBanner: document.getElementById('wave-banner'),
@@ -812,6 +816,7 @@ export class TavernUI {
     this.selectedHandbookSkillId = 'furgeLeptek';
     this.selectedMapRegionId = this.storage.getRegionId();
     this.activeSkillTab = 'tavern';
+    this.activeTurretTreeId = 'sorcsap';
     this.guestBookTab = 'melosok';
     this.guestBookSpread = 0;
 
@@ -1018,6 +1023,7 @@ export class TavernUI {
     this.el.bankruptcyModal.classList.add('hidden');
     this.el.upstairsHud.classList.add('hidden');
     this.el.upstairsWorldLayer.classList.add('hidden');
+    this.el.towerUpgradeDrawer?.classList.add('hidden');
     this.selectedMapRegionId = this.storage.getRegionId();
     this.el.worldMapModal.classList.remove('hidden');
     this.renderWorldMap();
@@ -1172,6 +1178,7 @@ export class TavernUI {
     this.hideTooltip();
     this.el.hud.classList.add('hidden');
     this.el.worldUiLayer.classList.add('hidden');
+    this.el.towerUpgradeDrawer?.classList.add('hidden');
     this.el.pauseMenuModal.classList.add('hidden');
     this.el.guestListModal.classList.add('hidden');
     this.el.slotModal.classList.add('hidden');
@@ -1356,6 +1363,7 @@ export class TavernUI {
     this.hideSleepOverlay();
     this.el.hud.classList.add('hidden');
     this.el.worldUiLayer.classList.add('hidden');
+    this.el.towerUpgradeDrawer?.classList.add('hidden');
     this.el.upstairsHud.classList.add('hidden');
     this.el.upstairsWorldLayer.classList.add('hidden');
     this.el.slotModal.classList.add('hidden');
@@ -1725,17 +1733,25 @@ export class TavernUI {
       if (e.target === this.el.handbookModal) this.closeHandbook();
     });
 
-    // 2 mappa-fül váltása a Parafatablán (1. Söntés és Arzenál / 2. Kocsma Felújítása)
+    // 3 mappa-fül váltása a Parafatablán (1. Arzenál & Kombók / 2. Torony Skillfák / 3. Kocsma Felújítása)
     for (const tabBtn of this.el.stFolderTabs) {
       tabBtn.addEventListener('click', () => {
-        this.activeSkillTab = tabBtn.dataset.stTab === 'arsenal' ? 'arsenal' : 'tavern';
+        const nextTab = tabBtn.dataset.stTab;
+        this.activeSkillTab =
+          nextTab === 'arsenal' || nextTab === 'turrets' || nextTab === 'tavern'
+            ? nextTab
+            : 'tavern';
         this.sfx.playPageFlip();
-        const firstInTab = SKILL_TREE_NODES.find((n) =>
-          this.activeSkillTab === 'arsenal'
-            ? n.branch === 'arsenal' || n.branch === 'synergy'
-            : n.branch === 'tavern'
-        );
-        if (firstInTab) this.selectedSkillId = firstInTab.id;
+        if (this.activeSkillTab === 'turrets') {
+          this.selectedSkillId = `tp_${this.activeTurretTreeId}_A1`;
+        } else {
+          const firstInTab = SKILL_TREE_NODES.find((n) =>
+            this.activeSkillTab === 'arsenal'
+              ? n.branch === 'arsenal' || n.branch === 'synergy'
+              : n.branch === 'tavern'
+          );
+          if (firstInTab) this.selectedSkillId = firstInTab.id;
+        }
         this.renderSkillTree();
       });
     }
@@ -2555,33 +2571,34 @@ export class TavernUI {
     this.el.buildHint.classList.toggle('hidden', !typeId);
   }
 
-  // Kingdom Rush stílusú körmenü megjelenítése / frissítése
+  // Torony / állomás kiválasztó: Italtornyoknak JOBB OLDALI BTD6-stílusú 3 ágas panel, Állomásoknak Körmenü!
   showInspector(tower) {
     if (!tower) {
       this.el.radialMenu.classList.add('hidden');
+      if (this.el.towerUpgradeDrawer) {
+        this.el.towerUpgradeDrawer.classList.add('hidden');
+        this.el.towerUpgradeDrawer.dataset.renderSig = '';
+      }
       this.hideTooltip();
       return;
     }
+
+    if (tower.kind === 'turret' && this.el.towerUpgradeDrawer) {
+      this.el.radialMenu.classList.add('hidden');
+      this.el.towerUpgradeDrawer.classList.remove('hidden');
+      this.renderTowerUpgradeDrawer(tower);
+      this.updateWorldOverlays();
+      return;
+    }
+
+    this.el.towerUpgradeDrawer?.classList.add('hidden');
     const spec = TOWERS[tower.typeId];
     const upState = this.game.getUpgradeStatus(tower);
     const sellVal = this.game.getSellValue(tower);
 
     this.el.radialMenu.classList.remove('hidden');
     this.el.radialName.textContent = spec.name;
-    this.el.radialLevel.textContent =
-      tower.typeId === 'sorcsap'
-        ? tower.level === 1
-          ? '1. szint (Kis Korsó-kilövő)'
-          : tower.level === 2
-          ? '2. szint (Megerősített Korsó-ágyú)'
-          : '3. szint (Mester Korsó-ágyú MAX)'
-        : tower.typeId === 'koktel'
-        ? tower.level === 1
-          ? '1. szint (Alap Koktélkeverő)'
-          : tower.level === 2
-          ? '2. szint (Fejlesztett)'
-          : '3. szint (Mester Koktélgyár)'
-        : `${tower.level}. szint`;
+    this.el.radialLevel.textContent = `${tower.level}. szint`;
 
     if (upState.status === 'max') {
       this.el.radialUpCost.textContent = 'MAX';
@@ -2597,20 +2614,215 @@ export class TavernUI {
       this.el.btnRadialUpgrade.disabled = this.game.gold < upState.cost;
     }
     this.el.radialSellVal.textContent = `+${sellVal}g`;
-
-    const isTurret = tower.kind === 'turret';
-    this.el.btnRadialPrio.classList.toggle('hidden', !isTurret);
-    if (isTurret) {
-      const shortPrio = {
-        first: 'Legelőrébb',
-        weakness: 'Gyengeség',
-        strongest: 'Legerősebb',
-        closest: 'Legközelebb',
-      };
-      this.el.radialPrioVal.textContent = shortPrio[tower.targetPriority] || 'Legelőrébb';
-    }
+    this.el.btnRadialPrio.classList.add('hidden');
 
     this.updateWorldOverlays();
+  }
+
+  // Bloons TD-stílusú jobb oldali 3 ágas (A / B / C × I–III) toronyfejlesztő panel in-game Arany árakkal!
+  renderTowerUpgradeDrawer(tower) {
+    const drawer = this.el.towerUpgradeDrawer;
+    if (!drawer || !this.game || !tower) return;
+
+    const spec = TOWERS[tower.typeId];
+    const pathConfig = TOWER_UPGRADE_PATHS[tower.typeId];
+    if (!spec || !pathConfig) return;
+
+    const ranks = tower.pathRanks || { A: 0, B: 0, C: 0 };
+    const codeStr = `${ranks.A || 0}-${ranks.B || 0}-${ranks.C || 0}`;
+    const stats = this.game.getTowerStats(tower);
+    const sellVal = this.game.getSellValue(tower);
+    const gold = Math.floor(this.game.gold);
+    const activePathsCount = PATH_KEYS.filter((k) => (ranks[k] || 0) > 0).length;
+
+    // Csak akkor építsük újra a DOM-ot, ha a torony állapota vagy valamelyik szint megvehetősége változott (ne törjön meg a kattintás óraticknél!)
+    const tierStatesKey = PATH_KEYS.map((pKey) =>
+      [1, 2, 3]
+        .map((tier) => {
+          const st = this.game.getTowerPathTierStatus(tower, pKey, tier);
+          return `${st.status}:${st.status === 'available' && gold >= st.cost ? 1 : 0}`;
+        })
+        .join(',')
+    ).join('|');
+    const renderSig = `${tower.pad?.id || ''}|${tower.typeId}|${codeStr}|${tower.level}|${tower.targetPriority}|${sellVal}|${stats.range.toFixed(1)}|${stats.fireRate.toFixed(2)}|${Math.round(stats.intoxicationDamage)}|${tierStatesKey}`;
+    if (drawer.dataset.renderSig === renderSig) return;
+    drawer.dataset.renderSig = renderSig;
+
+    const shortPrio = {
+      first: 'Legelőrébb',
+      weakness: 'Gyengeség',
+      strongest: 'Legerősebb',
+      closest: 'Legközelebb',
+    };
+    const prioLabel = shortPrio[tower.targetPriority] || 'Legelőrébb';
+    const roman = ['I', 'II', 'III'];
+
+    drawer.innerHTML = `
+      <div class="tud-header">
+        <div class="tud-portrait">${getSvgIcon(tower.typeId)}</div>
+        <div class="tud-title-wrap">
+          <div class="tud-title-row">
+            <strong>${spec.name}</strong>
+            <span class="tud-code-pill" title="Aktív ágak szintje (A-B-C)">${codeStr}</span>
+          </div>
+          <div class="tud-sub-row">
+            <span class="tud-lvl-pill">${tower.level}. külső szint</span>
+            <span class="tud-rule-pill">${activePathsCount}/2 aktív ág (max 3-2-0)</span>
+          </div>
+        </div>
+        <button id="btn-tud-close" class="tud-close-btn" title="Bezárás (ESC)">✕</button>
+      </div>
+
+      <div class="tud-stats-bar">
+        <div class="tud-stat"><span>Hatótáv</span><strong>${stats.range.toFixed(1)} m</strong></div>
+        <div class="tud-stat"><span>Tűzgyorsaság</span><strong>${stats.fireRate.toFixed(2)}/s</strong></div>
+        <div class="tud-stat"><span>Kiszolgálás</span><strong>${Math.round(stats.intoxicationDamage)}%</strong></div>
+        <div class="tud-stat"><span>Pajzsbontás</span><strong>${stats.toleranceDamage.toFixed(1)}</strong></div>
+      </div>
+
+      <div class="tud-prio-row">
+        <span class="tud-prio-lbl">Célzási prioritás:</span>
+        <button id="btn-tud-prio" class="tud-prio-btn" title="Célzási prioritás váltása">
+          <span>${prioLabel}</span>
+          <span class="tud-prio-swap">↻</span>
+        </button>
+      </div>
+
+      <div class="tud-paths-list">
+        ${PATH_KEYS.map((pKey) => {
+          const pDef = pathConfig[pKey];
+          const curRank = ranks[pKey] || 0;
+          const isPathDead = curRank === 0 && activePathsCount >= 2;
+          return `
+            <div class="tud-path-row ${isPathDead ? 'is-closed-path' : ''}" style="--path-accent:${pDef.color}">
+              <div class="tud-path-head">
+                <span class="tud-path-badge">${pKey} ÁG</span>
+                <strong class="tud-path-name">${pDef.name}</strong>
+                <span class="tud-path-rank">${curRank}/3</span>
+              </div>
+              <div class="tud-tiers-row">
+                ${[1, 2, 3]
+                  .map((tier) => {
+                    const st = this.game.getTowerPathTierStatus(tower, pKey, tier);
+                    const tierSpec = pDef.tiers[tier - 1];
+                    const canAfford = st.status === 'available' && gold >= st.cost;
+                    let cls = `tud-tier-btn status-${st.status}`;
+                    if (st.status === 'available') cls += canAfford ? ' can-buy' : ' cant-afford';
+                    let badge = '';
+                    if (st.status === 'owned') badge = '✓ AKTÍV';
+                    else if (st.status === 'available') badge = `${st.cost} Arany`;
+                    else if (st.status === 'locked_prev') badge = `Előbb: ${roman[tier - 2]}. • ${st.cost}g`;
+                    else if (st.status === 'locked_tree') badge = `🔒 Parafatabla`;
+                    else badge = st.reason || '✕ Zárolva';
+
+                    return `
+                      <button
+                        class="${cls}"
+                        data-path="${pKey}"
+                        data-tier="${tier}"
+                        ${st.status !== 'available' ? 'data-locked="1"' : ''}
+                      >
+                        <span class="tud-t-num">${roman[tier - 1]}.</span>
+                        <span class="tud-t-name">${tierSpec.name}</span>
+                        <span class="tud-t-short">${tierSpec.shortEffect}</span>
+                        <span class="tud-t-price">${badge}</span>
+                      </button>
+                    `;
+                  })
+                  .join('<span class="tud-t-arrow">➔</span>')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <div class="tud-footer">
+        <button id="btn-tud-sell" class="tud-sell-btn">
+          <span>Eladás (+${sellVal} Arany)</span>
+        </button>
+      </div>
+    `;
+
+    const closeBtn = drawer.querySelector('#btn-tud-close');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.hideTooltip();
+        this.game.selectTower(null);
+      });
+    }
+
+    const prioBtn = drawer.querySelector('#btn-tud-prio');
+    if (prioBtn) {
+      prioBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.game.cycleSelectedTowerPriority();
+      });
+    }
+
+    const sellBtn = drawer.querySelector('#btn-tud-sell');
+    if (sellBtn) {
+      sellBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.hideTooltip();
+        this.game.sellSelectedTower();
+      });
+    }
+
+    const tierBtns = drawer.querySelectorAll('.tud-tier-btn');
+    for (const btn of tierBtns) {
+      const pKey = btn.dataset.path;
+      const tier = Number(btn.dataset.tier);
+      const pDef = pathConfig[pKey];
+      const tierSpec = pDef?.tiers?.[tier - 1];
+      if (!tierSpec) continue;
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const st = this.game.getTowerPathTierStatus(tower, pKey, tier);
+        if (st.status === 'available') {
+          this.hideTooltip();
+          this.game.upgradeTowerPath(tower, pKey);
+        } else if (st.status === 'locked_tree') {
+          this.showBanner(
+            `Előbb oldd fel a(z) „${tierSpec.name}” fejlesztést az Emeleti Parafatabla 2. fülén (${tierSpec.hirnevCost} Hírnév)!`,
+            'warn'
+          );
+        } else if (st.status === 'locked_prev') {
+          this.showBanner(`Előbb vedd meg a(z) ${pKey} ág ${tier - 1}. szintjét Aranyért!`, 'warn');
+        } else if (st.status === 'locked_crosspath') {
+          this.showBanner(`Bloons TD crosspath szabály: ${st.reason || 'Max 2 ág (3-2-0)'}!`, 'warn');
+        }
+      });
+
+      btn.addEventListener('mouseenter', (e) => {
+        const st = this.game.getTowerPathTierStatus(tower, pKey, tier);
+        let statusLine = '';
+        if (st.status === 'owned') {
+          statusLine = '<span style="color:#7ef59b">✓ Ez a fejlesztés aktív ezen a tornyon!</span>';
+        } else if (st.status === 'available') {
+          statusLine =
+            gold >= st.cost
+              ? `<span style="color:#ffd866">Kattints a vásárláshoz: ${st.cost} Arany!</span>`
+              : `<span style="color:#ff8a8a">Nincs elég Arany! Kell: ${st.cost}g (jelenleg: ${gold}g)</span>`;
+        } else if (st.status === 'locked_prev') {
+          statusLine = `<span style="color:#f5c882">Sorban kell megvenni! Előbb vedd meg az előző szintet (${pKey}-${tier - 1}), majd ez ${st.cost} Arany.</span>`;
+        } else if (st.status === 'locked_tree') {
+          statusLine = `<span style="color:#d8a8ff">🔒 Zárolva! Oldd fel az Emeleti Parafatabla „Torony Skillfák” fülén (${tierSpec.hirnevCost} Hírnév)!</span>`;
+        } else {
+          statusLine = `<span style="color:#ff9494">✕ ${st.reason || 'Crosspath korlát (max 3-2-0)'}</span>`;
+        }
+        this.showTooltip(
+          e.clientX,
+          e.clientY,
+          `${spec.shortName} • ${pKey}-${tier}: ${tierSpec.name}`,
+          `${tierSpec.description}<br/>${statusLine}`,
+          tierSpec.icon || tower.typeId
+        );
+      });
+      btn.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
+      btn.addEventListener('mouseleave', () => this.hideTooltip());
+    }
   }
 
   // Világ-térhez kötött 2D UI pozicionálása minden frame-ben (Körmenü, Bejárati hullámjelző, szobajelzők + Emeleti szoba címkék)
@@ -2672,8 +2884,8 @@ export class TavernUI {
       this.el.regularNameTag.classList.add('hidden');
     }
 
-    // 1. Kingdom Rush Körmenü a kiválasztott torony körül
-    if (this.game.selectedTower) {
+    // 1. Kingdom Rush Körmenü a kiválasztott támogató állomás körül (italtornyok a jobb oldali BTD6 panelen nyílnak!)
+    if (this.game.selectedTower && this.game.selectedTower.kind !== 'turret') {
       const pad = this.game.selectedTower.pad;
       const p = this.game.projectToScreen(pad.x, 0.9, pad.z);
       this.el.radialMenu.style.transform = `translate3d(${Math.round(p.x - 76)}px, ${Math.round(p.y - 76)}px, 0)`;
@@ -2949,7 +3161,11 @@ export class TavernUI {
       this.showBanner('A Parafatabla és a Kézikönyv az Emeleti hálószobában, a napok között nyitható meg [E] gombbal!', 'warn');
       return;
     }
-    if (this.activeSkillTab !== 'arsenal' && this.activeSkillTab !== 'tavern') {
+    if (
+      this.activeSkillTab !== 'arsenal' &&
+      this.activeSkillTab !== 'turrets' &&
+      this.activeSkillTab !== 'tavern'
+    ) {
       this.activeSkillTab = 'tavern';
     }
     if (this.game && this.game.mode === 'upstairs') {
@@ -3198,7 +3414,10 @@ export class TavernUI {
       );
     };
 
-    // ===== 1. FÜL: SÖNTÉS ÉS ARZENÁL (5 függőleges oszlop, sorban feloldható tornyokkal + 6 szinergia-híd) =====
+    // ===== 1. FÜL: ARZENÁL & KOMBÓK (5 oszlop torony-alapok + 6 szinergia-kombó a torony skillfák haladásához kötve!) =====
+    this.el.stCanvasNodes.classList.toggle('is-turrets-mode', this.activeSkillTab === 'turrets');
+    this.el.stCanvasSvg.classList.toggle('hidden', this.activeSkillTab === 'turrets');
+
     if (this.activeSkillTab === 'arsenal') {
       const LANES_X = [10, 30, 50, 70, 90];
       const LANE_LABELS = ['Sörágyú', 'Állomások', 'Pálinkatapult', 'Koktél', 'Rum'];
@@ -3241,15 +3460,15 @@ export class TavernUI {
             addPipe(`M ${x1} ${y1} L ${x2} ${y2}`, active, !active, 7.2, true);
           }
         } else {
-          const bothMet = node.requires.every((r) => this.storage.getSkillRank(r) > 0);
+          const allMet = this.storage.meetsNodeRequirements(node);
           for (const reqId of node.requires) {
             const parent = byId[reqId];
             if (!parent) continue;
             const pp = getArsenalPos(parent);
             const x1 = pp.x * 8;
             const y1 = pp.y * 4.2;
-            const active = bothMet || this.storage.getSkillRank(node.id) > 0;
-            addPipe(`M ${x1} ${y1} L ${x1} ${y2} L ${x2} ${y2}`, active, !bothMet, 6.4, false);
+            const active = allMet || this.storage.getSkillRank(node.id) > 0;
+            addPipe(`M ${x1} ${y1} L ${x1} ${y2} L ${x2} ${y2}`, active, !allMet, 6.4, false);
           }
         }
       }
@@ -3260,7 +3479,7 @@ export class TavernUI {
         const cost = this.storage.getSkillCost(node.id);
         const isMax = rank >= node.maxRank;
         const canBuy = this.storage.canBuySkill(node.id);
-        const missingReq = node.requires.find((req) => this.storage.getSkillRank(req) <= 0);
+        const meetsReqs = this.storage.meetsNodeRequirements(node);
         const pos = getArsenalPos(node);
 
         const btn = document.createElement('button');
@@ -3268,15 +3487,16 @@ export class TavernUI {
         if (node.unlocksTower) btn.classList.add('st-unlock-node');
         if (isMax) btn.classList.add('maxed');
         else if (canBuy) btn.classList.add('can-buy');
-        if (missingReq) btn.classList.add('locked-req');
+        if (!meetsReqs) btn.classList.add('locked-req');
         btn.style.left = `${pos.x}%`;
         btn.style.top = `${pos.y}%`;
         btn.dataset.skillId = node.id;
 
         if (node.branch === 'synergy') {
-          btn.innerHTML = `<div>${node.name}</div><div style="font-size:8.5px;opacity:0.86">${isMax ? '✓ Aktív' : `${cost} H`}</div>`;
+          let subLine = isMax ? '✓ Aktív' : !meetsReqs ? `🔒 ${cost} H` : `${cost} H`;
+          btn.innerHTML = `<div>${node.name}</div><div style="font-size:8.5px;opacity:0.86">${subLine}</div>`;
         } else {
-          const priceLabel = isMax ? '✓' : missingReq ? '🔒' : node.unlocksTower ? `🔓 ${cost}H` : `${cost} H`;
+          const priceLabel = isMax ? '✓' : !meetsReqs ? '🔒' : node.unlocksTower ? `🔓 ${cost}H` : `${cost} H`;
           btn.innerHTML = `
             <div class="st-sq-inner">${getSvgIcon(node.icon)}</div>
             <span class="st-node-price-tag">${priceLabel}</span>
@@ -3294,6 +3514,147 @@ export class TavernUI {
         });
         this.el.stCanvasNodes.appendChild(btn);
       }
+    }
+
+    // ===== 2. FÜL: TORONY SKILLFÁK (BLOONS TD-STÍLUSÚ 3 ÁG × 3 SZINT MINDEN ITALTORONYHOZ!) =====
+    if (this.activeSkillTab === 'turrets') {
+      const activeTid = TURRET_SKILL_IDS.includes(this.activeTurretTreeId)
+        ? this.activeTurretTreeId
+        : 'sorcsap';
+      this.activeTurretTreeId = activeTid;
+
+      const picker = document.createElement('div');
+      picker.className = 'st-turret-picker';
+      for (const tid of TURRET_SKILL_IDS) {
+        const tSpec = TOWERS[tid];
+        const unlockedBase = this.storage.isTowerUnlocked(tid);
+        const count = this.storage.getTurretPathUnlockCount(tid);
+        const pBtn = document.createElement('button');
+        pBtn.className = `st-turret-pick-btn ${tid === activeTid ? 'active' : ''} ${!unlockedBase ? 'base-locked' : ''}`;
+        pBtn.innerHTML = `
+          <span class="st-tp-pick-ico">${getSvgIcon(tid)}</span>
+          <span class="st-tp-pick-meta">
+            <strong>${tSpec.shortName}</strong>
+            <small>${unlockedBase ? `${count} / 9 fejlesztés` : '🔒 Zárolva (1. fül)'}</small>
+          </span>
+        `;
+        pBtn.addEventListener('click', () => {
+          this.sfx.playPageFlip();
+          this.activeTurretTreeId = tid;
+          this.selectedSkillId = `tp_${tid}_A1`;
+          this.renderSkillTree();
+        });
+        picker.appendChild(pBtn);
+      }
+      this.el.stCanvasNodes.appendChild(picker);
+
+      const baseUnlocked = this.storage.isTowerUnlocked(activeTid);
+      if (!baseUnlocked) {
+        const warn = document.createElement('div');
+        warn.className = 'st-tp-lock-banner';
+        warn.innerHTML = `
+          <span>🔒 A(z) <strong>${TOWERS[activeTid].name}</strong> alap tornyát előbb fel kell oldanod az <strong>1. ARZENÁL &amp; KOMBÓK</strong> fülön!</span>
+          <button type="button" class="st-tp-jump-btn">Ugrás az 1. fülre ➔</button>
+        `;
+        warn.querySelector('.st-tp-jump-btn')?.addEventListener('click', () => {
+          this.sfx.playPageFlip();
+          this.activeSkillTab = 'arsenal';
+          this.selectedSkillId =
+            activeTid === 'palinka'
+              ? 'unlock_palinka'
+              : activeTid === 'koktel'
+              ? 'unlock_koktel'
+              : 'unlock_rum';
+          this.renderSkillTree();
+        });
+        this.el.stCanvasNodes.appendChild(warn);
+      }
+
+      const board = document.createElement('div');
+      board.className = 'st-tp-board';
+      const pathSet = TOWER_UPGRADE_PATHS[activeTid];
+      const roman = ['I', 'II', 'III'];
+
+      for (const pKey of PATH_KEYS) {
+        const pDef = pathSet[pKey];
+        const unlockedInPath = [1, 2, 3].filter((t) =>
+          this.storage.isTurretPathTierUnlocked(activeTid, pKey, t)
+        ).length;
+
+        const row = document.createElement('div');
+        row.className = 'st-tp-row';
+        row.style.setProperty('--path-accent', pDef.color);
+
+        const labelCol = document.createElement('div');
+        labelCol.className = 'st-tp-label';
+        labelCol.innerHTML = `
+          <span class="st-tp-path-badge">${pKey} ÁG • ${unlockedInPath}/3</span>
+          <strong>${pDef.name}</strong>
+          <small>${pDef.subtitle}</small>
+        `;
+        row.appendChild(labelCol);
+
+        const tiersWrap = document.createElement('div');
+        tiersWrap.className = 'st-tp-tiers';
+
+        pDef.tiers.forEach((tierSpec, idx) => {
+          const node = byId[tierSpec.id];
+          if (!node) return;
+          const rank = this.storage.getSkillRank(node.id);
+          const isMax = rank >= node.maxRank;
+          const canBuy = this.storage.canBuySkill(node.id);
+          const meetsReqs = this.storage.meetsNodeRequirements(node);
+          const isSelected = this.selectedSkillId === node.id;
+
+          const card = document.createElement('button');
+          card.className = 'st-tp-node';
+          if (isMax) card.classList.add('maxed');
+          else if (canBuy) card.classList.add('can-buy');
+          if (!meetsReqs) card.classList.add('locked-req');
+          if (isSelected) card.classList.add('selected');
+          card.dataset.skillId = node.id;
+
+          const priceHtml = isMax
+            ? '<span class="st-tp-cost maxed">✓ FELOLDVA</span>'
+            : !meetsReqs
+            ? `<span class="st-tp-cost locked">🔒 ${tierSpec.hirnevCost} H</span>`
+            : `<span class="st-tp-cost">${tierSpec.hirnevCost} Hírnév</span>`;
+
+          card.innerHTML = `
+            <div class="st-tp-node-top">
+              <span class="st-tp-roman">${roman[idx]}.</span>
+              <span class="st-tp-ico">${getSvgIcon(tierSpec.icon || activeTid)}</span>
+              <span class="st-tp-gold-pill" title="Ennyi Aranyba kerül in-game a megvétele a torony jobb oldali panelén">${tierSpec.goldCost}g</span>
+            </div>
+            <div class="st-tp-node-name">${tierSpec.name}</div>
+            <div class="st-tp-node-short">${tierSpec.shortEffect}</div>
+            ${priceHtml}
+          `;
+
+          card.addEventListener('click', () => {
+            this.selectedSkillId = node.id;
+            if (this.storage.canBuySkill(node.id)) this.buySkillAndRefresh(node);
+            else this.renderSkillDetail(node);
+          });
+          card.addEventListener('mouseenter', () => {
+            this.selectedSkillId = node.id;
+            this.renderSkillDetail(node);
+          });
+
+          tiersWrap.appendChild(card);
+          if (idx < 2) {
+            const arr = document.createElement('span');
+            arr.className = `st-tp-arrow ${isMax ? 'lit' : ''}`;
+            arr.textContent = '➔';
+            tiersWrap.appendChild(arr);
+          }
+        });
+
+        row.appendChild(tiersWrap);
+        board.appendChild(row);
+      }
+
+      this.el.stCanvasNodes.appendChild(board);
     }
 
     // ===== 2. FÜL: KOCSMA FELÚJÍTÁSA (balról jobbra ágazó 3D felújítási lánc, pontosan a tervrajz szerint!) =====
@@ -3431,7 +3792,9 @@ export class TavernUI {
 
     const catLabel =
       node.branch === 'synergy'
-        ? 'ARANY SZINERGIA'
+        ? 'ARANY KOMBÓ SZINERGIA'
+        : node.branch === 'turretPath'
+        ? 'TORONY SKILLFA (3 ÁG)'
         : node.branch === 'tavern'
         ? 'KOCSMA FELÚJÍTÁS'
         : 'SÖNTÉS & ARZENÁL';
@@ -3441,14 +3804,40 @@ export class TavernUI {
         ? `<div class="si-rank-pips">${Array.from({ length: node.maxRank }, (_, i) => `<span class="si-pip ${i < rank ? 'filled' : i === rank && !isMax ? 'next' : ''}"></span>`).join('')} <span class="si-rank-txt">${rank} / ${node.maxRank}</span></div>`
         : `<div class="si-rank-pips"><span class="si-rank-txt">${isMax ? 'FELOLDVA ✓' : 'EGYSZERI FELOLDÁS'}</span></div>`;
 
+    const turretUnlockReqs = node.minTurretUnlocks
+      ? Object.entries(node.minTurretUnlocks).map(([tid, need]) => ({
+          tid,
+          need,
+          have: this.storage.getTurretPathUnlockCount(tid),
+          name: TOWERS[tid]?.shortName || tid,
+        }))
+      : [];
+    const hasMissingTurretReq = turretUnlockReqs.some((r) => r.have < r.need);
+
+    const reqChips = [
+      ...reqNodes.map(
+        (rn) =>
+          `<span class="si-req-chip"><span class="si-req-ico">${getSvgIcon(rn.icon)}</span>${rn.shortName || rn.name}</span>`
+      ),
+      ...turretUnlockReqs.map(
+        (tr) =>
+          `<span class="si-req-chip ${tr.have >= tr.need ? 'is-met' : ''}"><span class="si-req-ico">${getSvgIcon(tr.tid)}</span>${tr.name} fa: ${tr.have}/${tr.need} ${tr.have >= tr.need ? '✓' : '🔒'}</span>`
+      ),
+    ];
+
     const reqHtml =
-      reqNodes.length > 0
+      reqNodes.length > 0 || turretUnlockReqs.length > 0
         ? `
-          <div class="si-req-box is-locked">
-            <div class="si-req-title">🔒 Szükséges előfeltétel:</div>
+          <div class="si-req-box ${reqNodes.length > 0 || hasMissingTurretReq ? 'is-locked' : 'is-met'}">
+            <div class="si-req-title">${reqNodes.length > 0 || hasMissingTurretReq ? '🔒 Szükséges előfeltétel:' : '✓ Előfeltételek teljesítve:'}</div>
             <div class="si-req-chips">
-              ${reqNodes.map((rn) => `<span class="si-req-chip"><span class="si-req-ico">${getSvgIcon(rn.icon)}</span>${rn.shortName || rn.name}</span>`).join('')}
+              ${reqChips.join('')}
             </div>
+            ${
+              hasMissingTurretReq
+                ? `<button type="button" id="btn-si-jump-turrets" class="si-jump-turrets-btn">Ugrás a Torony Skillfákra ➔</button>`
+                : ''
+            }
           </div>
         `
         : '';
@@ -3494,6 +3883,19 @@ export class TavernUI {
     const buyBtn = document.getElementById('btn-buy-selected-skill');
     if (buyBtn && canBuy) {
       buyBtn.addEventListener('click', () => this.buySkillAndRefresh(node));
+    }
+    const jumpTurretBtn = document.getElementById('btn-si-jump-turrets');
+    if (jumpTurretBtn && node.minTurretUnlocks) {
+      jumpTurretBtn.addEventListener('click', () => {
+        this.sfx.playPageFlip();
+        const firstMissing = Object.entries(node.minTurretUnlocks).find(
+          ([tid, need]) => this.storage.getTurretPathUnlockCount(tid) < need
+        );
+        if (firstMissing) this.activeTurretTreeId = firstMissing[0];
+        this.activeSkillTab = 'turrets';
+        this.selectedSkillId = `tp_${this.activeTurretTreeId}_A1`;
+        this.renderSkillTree();
+      });
     }
   }
 

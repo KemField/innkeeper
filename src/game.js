@@ -10,11 +10,13 @@ import {
   GUEST_TYPES,
   NO_RESTROOM_QUIPS,
   NO_RULES_QUIPS,
+  PATH_KEYS,
   REGULAR_PATRON_QUIPS,
   SCARED_FLEE_QUIPS,
   SHIFT_CONFIG,
   TAX_COLLECTOR_INSULTS,
   TOWERS,
+  TOWER_UPGRADE_PATHS,
   buildPathWaypoints,
   generateDayShift,
   getRegionPadFloorTier,
@@ -716,6 +718,9 @@ export class TavernGame {
       for (let l = 1; l < lvl; l++) {
         spent += Math.round(spec.upgradeBaseCost * Math.pow(1.55, l - 1));
       }
+      const savedPaths = item.pathRanks
+        ? { A: item.pathRanks.A || 0, B: item.pathRanks.B || 0, C: item.pathRanks.C || 0 }
+        : { A: 0, B: 0, C: 0 };
       const tower = {
         id: `tw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         typeId: item.typeId,
@@ -723,7 +728,8 @@ export class TavernGame {
         pad,
         mesh,
         level: lvl,
-        totalSpent: spent,
+        pathRanks: savedPaths,
+        totalSpent: item.totalSpent || spent,
         cooldown: 0.1,
         reloadAnim: 0,
         reloadDuration: 0.52,
@@ -968,6 +974,155 @@ export class TavernGame {
     this.rangeFill.visible = false;
   }
 
+  // Bloons TD-stílusú 3 ágú torony-fejlesztések összesítése
+  getTowerPathMods(tower) {
+    const out = {
+      dmgMult: 1,
+      tolMult: 1,
+      rateMult: 1,
+      rangeMult: 1,
+      splashMult: 1,
+      splashRadius: 0,
+      multiShot: 1,
+      critChance: 0,
+      critMult: 1,
+      slowFactor: 1,
+      slowDuration: 0,
+      stunDuration: 0,
+      knockback: 0,
+      revealRadius: 0,
+      bonusGoldMult: 1,
+      markVulnMult: 1,
+      shatterThreshold: 0,
+      bossMelosMult: 1,
+      nobleBonusMult: 1,
+      visualLevel: 1,
+    };
+    const paths = TOWER_UPGRADE_PATHS[tower?.typeId];
+    const ranks = tower?.pathRanks;
+    if (!paths || !ranks) return out;
+
+    for (const pKey of PATH_KEYS) {
+      const r = ranks[pKey] || 0;
+      const tiers = paths[pKey]?.tiers || [];
+      for (let i = 0; i < Math.min(r, tiers.length); i++) {
+        const m = tiers[i].mods || {};
+        if (m.dmgMult) out.dmgMult *= m.dmgMult;
+        if (m.tolMult) out.tolMult *= m.tolMult;
+        if (m.rateMult) out.rateMult *= m.rateMult;
+        if (m.rangeMult) out.rangeMult *= m.rangeMult;
+        if (m.splashMult) out.splashMult *= m.splashMult;
+        if (m.splashRadius) out.splashRadius = Math.max(out.splashRadius, m.splashRadius);
+        if (m.multiShot) out.multiShot = Math.max(out.multiShot, m.multiShot);
+        if (m.critChance) {
+          out.critChance = Math.max(out.critChance, m.critChance);
+          out.critMult = Math.max(out.critMult, m.critMult || 2);
+        }
+        if (m.slowFactor) {
+          out.slowFactor = Math.min(out.slowFactor, m.slowFactor);
+          out.slowDuration = Math.max(out.slowDuration, m.slowDuration || 2.2);
+        }
+        if (m.stunDuration) out.stunDuration = Math.max(out.stunDuration, m.stunDuration);
+        if (m.knockback) out.knockback = Math.max(out.knockback, m.knockback);
+        if (m.revealRadius) out.revealRadius = Math.max(out.revealRadius, m.revealRadius);
+        if (m.bonusGoldMult) out.bonusGoldMult = Math.max(out.bonusGoldMult, m.bonusGoldMult);
+        if (m.markVulnMult) out.markVulnMult = Math.max(out.markVulnMult, m.markVulnMult);
+        if (m.shatterThreshold) out.shatterThreshold = Math.max(out.shatterThreshold, m.shatterThreshold);
+        if (m.bossMelosMult) out.bossMelosMult = Math.max(out.bossMelosMult, m.bossMelosMult);
+        if (m.nobleBonusMult) out.nobleBonusMult = Math.max(out.nobleBonusMult, m.nobleBonusMult);
+        if (m.visualLevel) out.visualLevel = Math.max(out.visualLevel, m.visualLevel);
+      }
+    }
+    return out;
+  }
+
+  // BTD6 crosspath szabály (max 3-2-0) + Parafatabla feloldás + sorrendiség ellenőrzése!
+  getTowerPathTierStatus(tower, pathKey, tier) {
+    const paths = TOWER_UPGRADE_PATHS[tower?.typeId];
+    if (!paths || !paths[pathKey]) return { status: 'invalid', cost: null, tierSpec: null };
+    const tierSpec = paths[pathKey].tiers[tier - 1];
+    if (!tierSpec) return { status: 'invalid', cost: null, tierSpec: null };
+
+    const ranks = tower.pathRanks || { A: 0, B: 0, C: 0 };
+    const curRank = ranks[pathKey] || 0;
+    const costMult = this.storage.getBonuses().towerCostMult || 1;
+    const effCost = Math.round((tierSpec.goldCost * costMult) / 5) * 5;
+
+    if (curRank >= tier) {
+      return { status: 'owned', cost: effCost, tierSpec };
+    }
+
+    // BTD6 crosspathing: max 2 ág indítható, és ha egy másik ág már 3-as szintű, ez legfeljebb 2-es lehet!
+    const otherKeys = PATH_KEYS.filter((k) => k !== pathKey);
+    const otherActiveCount = otherKeys.filter((k) => (ranks[k] || 0) > 0).length;
+    const otherHasTier3 = otherKeys.some((k) => (ranks[k] || 0) >= 3);
+    if ((curRank === 0 && otherActiveCount >= 2) || (otherHasTier3 && tier >= 3)) {
+      return { status: 'locked_crosspath', cost: effCost, tierSpec };
+    }
+
+    if (!this.storage.isTurretPathTierUnlocked(tower.typeId, pathKey, tier)) {
+      return { status: 'locked_tree', cost: effCost, tierSpec };
+    }
+
+    if (tier > curRank + 1) {
+      return { status: 'locked_prev', cost: effCost, tierSpec };
+    }
+
+    return { status: 'ready', cost: effCost, tierSpec };
+  }
+
+  applyTowerVisualLevel(tower, targetLvl) {
+    const clamped = Math.max(1, Math.min(3, targetLvl));
+    if (clamped <= tower.level) return;
+    tower.level = clamped;
+    if (tower.typeId === 'sorcsap' || tower.typeId === 'koktel') {
+      const prevRotY = tower.mesh.userData.head ? tower.mesh.userData.head.rotation.y : 0;
+      this.scene.remove(tower.mesh);
+      const nextMesh = createTowerMesh(tower.typeId, tower.level);
+      nextMesh.position.set(tower.pad.x, 0.1, tower.pad.z);
+      if (nextMesh.userData.head) nextMesh.userData.head.rotation.y = prevRotY;
+      this.scene.add(nextMesh);
+      tower.mesh = nextMesh;
+    } else {
+      const trim = tower.mesh.userData.trimRing;
+      if (trim) {
+        trim.material.color.setHex(tower.level === 2 ? 0xdca83b : 0xffe066);
+        trim.material.emissive.setHex(tower.level === 2 ? 0x4a3105 : 0x7a5108);
+        trim.material.emissiveIntensity = 0.45;
+      }
+      tower.mesh.scale.setScalar(1 + (tower.level - 1) * 0.06);
+    }
+  }
+
+  upgradeTowerPath(tower, pathKey) {
+    if (!tower || tower.kind !== 'turret') return false;
+    if (!tower.pathRanks) tower.pathRanks = { A: 0, B: 0, C: 0 };
+    const nextTier = (tower.pathRanks[pathKey] || 0) + 1;
+    const st = this.getTowerPathTierStatus(tower, pathKey, nextTier);
+    if (st.status !== 'ready') return false;
+    if (this.gold < st.cost) {
+      this.cb.onFloatingText(tower.pad.x, 1.8, tower.pad.z, 'Nincs elég Arany!', 'warn');
+      return false;
+    }
+
+    this.gold -= st.cost;
+    tower.pathRanks[pathKey] = nextTier;
+    tower.totalSpent += st.cost;
+
+    const pMods = this.getTowerPathMods(tower);
+    this.applyTowerVisualLevel(tower, pMods.visualLevel);
+
+    this.sfx.playUpgrade();
+    this.particles.burstCelebration(new THREE.Vector3(tower.pad.x, 0.55, tower.pad.z));
+    this.cb.onFloatingText(tower.pad.x, 2.0, tower.pad.z, `${st.tierSpec.name}!`, 'gold');
+
+    this.showRange(tower.pad.x, tower.pad.z, this.getTowerRange(tower));
+    this.storage.saveTavernSnapshot(this.gold, this.towers);
+    this.cb.onSelectTower(tower);
+    this.cb.onStateChange();
+    return true;
+  }
+
   getTowerRange(tower, overrideLevel = null) {
     const spec = TOWERS[tower.typeId];
     const lvl = overrideLevel ?? tower.level;
@@ -980,6 +1135,10 @@ export class TavernGame {
     else if (tower.typeId === 'rendeles') mult = bonuses.rangeMult.rendeles;
     else if (spec.kind === 'station') mult = bonuses.rangeMult.station;
     const evRangeMult = this.activeEvent?.rangeMult || 1;
+    if (spec.kind === 'turret') {
+      const pMods = this.getTowerPathMods(tower);
+      return spec.range * mult * pMods.rangeMult * evRangeMult;
+    }
     return spec.range * (1 + (lvl - 1) * 0.12) * mult * evRangeMult;
   }
 
@@ -989,21 +1148,24 @@ export class TavernGame {
     const bonuses = this.storage.getBonuses();
 
     if (spec.kind === 'turret') {
+      const pMods = this.getTowerPathMods(tower);
       const potency = bonuses.drinkPotency[spec.drinkType] || 1;
       const rateMult = bonuses.fireRateMult[spec.drinkType] || 1;
-      const lvlMult = 1 + (lvl - 1) * 0.25;
-      const splashBase =
+      const splashBase = Math.max(
         tower.typeId === 'koktel'
           ? spec.splashRadius * bonuses.koktelSplashMult
           : tower.typeId === 'palinka' && bonuses.palinkaSplash
           ? 2.2
-          : spec.splashRadius || 0;
+          : spec.splashRadius || 0,
+        pMods.splashRadius || 0
+      );
       return {
         range: this.getTowerRange(tower, lvl),
-        fireRate: spec.fireRate * (1 + (lvl - 1) * 0.10) * rateMult,
-        toleranceDamage: spec.toleranceDamage * lvlMult * potency,
-        intoxicationDamage: spec.intoxicationDamage * lvlMult * potency,
-        splashRadius: splashBase ? splashBase * (1 + (lvl - 1) * 0.12) : 0,
+        fireRate: spec.fireRate * rateMult * pMods.rateMult,
+        toleranceDamage: spec.toleranceDamage * potency * pMods.tolMult,
+        intoxicationDamage: spec.intoxicationDamage * potency * pMods.dmgMult,
+        splashRadius: splashBase ? splashBase * pMods.splashMult : 0,
+        pathMods: pMods,
       };
     }
 
@@ -1125,6 +1287,7 @@ export class TavernGame {
       pad,
       mesh,
       level: 1,
+      pathRanks: { A: 0, B: 0, C: 0 },
       totalSpent: effCost,
       cooldown: 0.1,
       reloadAnim: 0, // >0: csapóajtó nyitási animáció folyamatban
@@ -1573,39 +1736,57 @@ export class TavernGame {
       setTimeout(() => this.sfx.playTrapdoorPop(), 90);
     }
 
-    const pMesh = this.acquireProjectileMesh(spec.drinkType);
-    const spawnFwd = tower.typeId === 'sorcsap' ? (tower.level >= 3 ? 0.68 : tower.level === 2 ? 0.52 : 0.42) : 0;
-    const spawnY = tower.typeId === 'sorcsap' ? (tower.level === 1 ? 1.08 : tower.level === 2 ? 1.26 : 1.32) : 1.35;
-    const startPos = new THREE.Vector3(
-      tower.pad.x + Math.sin(aimAngle) * spawnFwd,
-      spawnY,
-      tower.pad.z + Math.cos(aimAngle) * spawnFwd
-    );
-    pMesh.position.copy(startPos);
-    pMesh.rotation.set(0, 0, 0);
-    pMesh.visible = true;
+    const spawnProjectileAt = (tgt, offsetAngle = 0) => {
+      const pMesh = this.acquireProjectileMesh(spec.drinkType);
+      const spawnFwd = tower.typeId === 'sorcsap' ? (tower.level >= 3 ? 0.68 : tower.level === 2 ? 0.52 : 0.42) : 0;
+      const spawnY = tower.typeId === 'sorcsap' ? (tower.level === 1 ? 1.08 : tower.level === 2 ? 1.26 : 1.32) : 1.35;
+      const startPos = new THREE.Vector3(
+        tower.pad.x + Math.sin(aimAngle + offsetAngle) * spawnFwd,
+        spawnY,
+        tower.pad.z + Math.cos(aimAngle + offsetAngle) * spawnFwd
+      );
+      pMesh.position.copy(startPos);
+      pMesh.rotation.set(0, 0, 0);
+      pMesh.visible = true;
 
-    const endPos = target.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0));
-    const dist = startPos.distanceTo(endPos);
-    const travelTime = Math.max(0.14, dist / spec.projectileSpeed);
+      const endPos = tgt.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0));
+      const dist = startPos.distanceTo(endPos);
+      const travelTime = Math.max(0.14, dist / spec.projectileSpeed);
 
-    this.projectiles.push({
-      mesh: pMesh,
-      drinkType: spec.drinkType,
-      target,
-      startPos,
-      lastTargetPos: endPos,
-      elapsed: 0,
-      duration: travelTime,
-      arcHeight: spec.arcHeight || 0.75,
-      toleranceDamage: stats.toleranceDamage * powerMult,
-      intoxicationDamage: stats.intoxicationDamage * powerMult,
-      splashRadius: stats.splashRadius,
-    });
+      this.projectiles.push({
+        mesh: pMesh,
+        drinkType: spec.drinkType,
+        target: tgt,
+        startPos,
+        lastTargetPos: endPos,
+        elapsed: 0,
+        duration: travelTime,
+        arcHeight: spec.arcHeight || 0.75,
+        toleranceDamage: stats.toleranceDamage * powerMult,
+        intoxicationDamage: stats.intoxicationDamage * powerMult,
+        splashRadius: stats.splashRadius,
+        pathMods: stats.pathMods || null,
+      });
+    };
+
+    spawnProjectileAt(target, 0);
+
+    // BTD6 Dupla lövés (Sör-Géppuska B3 / Koktél-Zivatar B3): 2. lövedék egy másik közeli vendégre!
+    if ((stats.pathMods?.multiShot || 1) >= 2) {
+      let second = null;
+      for (const g of this.guests) {
+        if (g.state !== 'walking' || g === target) continue;
+        const d = Math.hypot(g.mesh.position.x - tower.pad.x, g.mesh.position.z - tower.pad.z);
+        if (d <= stats.range && (!second || g.pathDist > second.pathDist)) {
+          second = g;
+        }
+      }
+      spawnProjectileAt(second || target, 0.22);
+    }
   }
 
-  // Ital hatásának alkalmazása a Tűréshatár -> Kiszolgáltság / Gyengeség + 6 Szinergia-híd szabályai szerint!
-  applyDrinkHit(guest, drinkType, tolDmg, intoxDmg) {
+  // Ital hatásának alkalmazása a Tűréshatár -> Kiszolgáltság / Gyengeség + 6 Szinergia-híd + 3-ágú toronymódosítók szerint!
+  applyDrinkHit(guest, drinkType, tolDmg, intoxDmg, pathMods = null) {
     if (guest.state !== 'walking') return;
     const bonuses = this.storage.getBonuses();
 
@@ -1666,7 +1847,47 @@ export class TavernGame {
     const isWeakness = guest.weakness === drinkType;
     const heldMult = guest.distractedBy ? bonuses.heldDamageMult : 1;
     const isSlotCrit = bonuses.slotCritChance > 0 && Math.random() < bonuses.slotCritChance;
-    const critMult = isSlotCrit ? bonuses.slotCritMult : 1;
+    const isPathCrit = pathMods?.critChance > 0 && Math.random() < pathMods.critChance;
+    const critMult = (isSlotCrit ? bonuses.slotCritMult : 1) * (isPathCrit ? pathMods.critMult || 2 : 1);
+
+    // 3-ágú torony-speciális effektek (lassítás, bénítás, hátralökés, felfedés, arany-jelölés, pajzszúzás!)
+    let targetSpecMult = 1;
+    if (pathMods) {
+      if (pathMods.bossMelosMult > 1 && (guest.type === 'melos' || guest.isBoss)) {
+        targetSpecMult *= pathMods.bossMelosMult;
+      }
+      if (pathMods.nobleBonusMult > 1 && (guest.type === 'uriember' || guest.isTaxCollector || guest.type === 'baro')) {
+        targetSpecMult *= pathMods.nobleBonusMult;
+      }
+      if (pathMods.slowFactor < 1 && pathMods.slowDuration > 0) {
+        guest.slowTimer = Math.max(guest.slowTimer, pathMods.slowDuration);
+        guest.slowFactor = Math.min(guest.slowFactor, pathMods.slowFactor);
+      }
+      if (pathMods.stunDuration > 0 && guest.staggerTimer <= 0.1) {
+        guest.staggerTimer = Math.max(guest.staggerTimer, pathMods.stunDuration);
+      }
+      if (pathMods.knockback > 0) {
+        guest.pathDist = Math.max(0, guest.pathDist - pathMods.knockback);
+      }
+      if (pathMods.revealRadius > 0) {
+        for (const other of this.guests) {
+          if (other.state !== 'walking' || other.weaknessRevealed) continue;
+          const d = Math.hypot(other.mesh.position.x - guest.mesh.position.x, other.mesh.position.z - guest.mesh.position.z);
+          if (d <= pathMods.revealRadius) other.weaknessRevealed = true;
+        }
+      }
+      if (pathMods.bonusGoldMult > 1) {
+        guest.pathBonusGoldMult = Math.max(guest.pathBonusGoldMult || 1, pathMods.bonusGoldMult);
+      }
+      if (pathMods.markVulnMult > 1) {
+        guest.pathVulnMult = Math.max(guest.pathVulnMult || 1, pathMods.markVulnMult);
+      }
+      if (pathMods.shatterThreshold > 0 && guest.tolerance > 0 && guest.tolerance / Math.max(1, guest.maxTolerance) <= pathMods.shatterThreshold) {
+        guest.tolerance = 0;
+        this.triggerShieldShatter(guest);
+      }
+    }
+    const vulnMult = guest.pathVulnMult || 1;
     // SÖR-MEGSZOKÁS (3 naponta nő a visszatérő vendégek sör-rezisztenciája — „Már meg se kottyan ez a sör!”)
     let beerAdaptMult = 1;
     if (drinkType === 'sor' && guest.beerAdaptPct > 0 && guest.beerAdaptMult < 1) {
@@ -1695,12 +1916,12 @@ export class TavernGame {
       ironMult = bonuses.authorityBonusMult || 1;
     }
 
-    const mult = (guest.scanBonus || 1) * heldMult * critMult * beerAdaptMult * ironMult;
-    const effTolDmg = tolDmg * beerAdaptMult * ironMult;
+    const mult = (guest.scanBonus || 1) * heldMult * critMult * targetSpecMult * vulnMult * beerAdaptMult * ironMult;
+    const effTolDmg = tolDmg * targetSpecMult * vulnMult * beerAdaptMult * ironMult;
 
-    if (isSlotCrit) {
+    if (isSlotCrit || isPathCrit) {
       this.particles.burstDrinkSplash(guest.mesh.position, 0xffe478, 5);
-      this.cb.onFloatingText(guest.mesh.position.x, 2.45, guest.mesh.position.z, 'KRITIKUS BÓDULAT!', 'gold');
+      this.cb.onFloatingText(guest.mesh.position.x, 2.45, guest.mesh.position.z, isPathCrit ? 'HABROBBANÁS 2×!' : 'KRITIKUS BÓDULAT!', 'gold');
     }
 
     if (isWeakness && !ironWillActive) {
@@ -1797,7 +2018,7 @@ export class TavernGame {
     if (guest.type === 'budos' && this.activeEvent?.budosGoldMult) {
       evGoldMult *= this.activeEvent.budosGoldMult;
     }
-    const reward = Math.round(guest.goldReward * bonuses.goldRewardMult * evGoldMult);
+    const reward = Math.round(guest.goldReward * bonuses.goldRewardMult * evGoldMult * (guest.pathBonusGoldMult || 1));
     this.servedCount += 1;
     this.gold += reward;
     const evHirnevBonus =
@@ -2663,11 +2884,11 @@ export class TavernGame {
             const d = Math.hypot(g.mesh.position.x - p.lastTargetPos.x, g.mesh.position.z - p.lastTargetPos.z);
             if (d <= p.splashRadius) {
               const factor = g === p.target ? 1 : 0.7;
-              this.applyDrinkHit(g, p.drinkType, p.toleranceDamage * factor, p.intoxicationDamage * factor);
+              this.applyDrinkHit(g, p.drinkType, p.toleranceDamage * factor, p.intoxicationDamage * factor, p.pathMods);
             }
           }
         } else if (p.target && p.target.state === 'walking') {
-          this.applyDrinkHit(p.target, p.drinkType, p.toleranceDamage, p.intoxicationDamage);
+          this.applyDrinkHit(p.target, p.drinkType, p.toleranceDamage, p.intoxicationDamage, p.pathMods);
         }
 
         this.releaseProjectileMesh(p.drinkType, p.mesh);
