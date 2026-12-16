@@ -18,6 +18,7 @@ import {
   buildPathWaypoints,
   generateDayShift,
   getRegionPadFloorTier,
+  rollDailyEvent,
 } from './config.js';
 import {
   REGION_VISUAL_THEMES,
@@ -33,7 +34,9 @@ import {
   createInnkeeperMesh,
   createPadBeaconMesh,
   createRegularPatronMesh,
+  createSabotageWarningMesh,
   createTowerMesh,
+  createWeatherSystem,
   rebuildCobblestonePath,
 } from './meshes.js';
 import { ParticleSystem } from './particles.js';
@@ -239,12 +242,17 @@ export class TavernGame {
       tutorialPadReached: false,
       nearSlotMachine: false,
       nearFrontDoor: false,
+      nearBrokenTower: null,
     };
 
-    // Felszedhető elhagyott aranyérmék, hordó-csapások és Óriáshordó+ hab-ösvény tócsák
+    // Felszedhető elhagyott aranyérmék, hordó-csapások, hab-ösvény és 3D időjárás-részecskék
     this.goldDrops = [];
     this.barrelSlams = [];
     this.foamTrails = [];
+    this.weather = createWeatherSystem(this.scene);
+    this.activeEvent = null;
+    this.sabotageTimer = 0;
+    this.eventFxAcc = 0;
 
     // Játék állapot
     const initBonuses = this.storage.getBonuses();
@@ -623,7 +631,12 @@ export class TavernGame {
       this.gold = savedGold + (bonuses.dailyGoldStipend || 0);
     }
 
-    this.shiftSpec = generateDayShift(this.currentDay, bonuses.tableRank, bonuses);
+    // 3. naptól véletlenszerű napi esemény (a Világtérkép nehézsége alapján durvulva!)
+    this.activeEvent = rollDailyEvent(this.currentDay, bonuses.regionId, this.storage.getLastEventId());
+    this.sabotageTimer = this.activeEvent?.id === 'torony_szabotazs' ? Math.max(8, (this.activeEvent.sabotageInterval || 22) * 0.55) : 0;
+    this.configureWeather(this.activeEvent?.weatherKind || null);
+
+    this.shiftSpec = generateDayShift(this.currentDay, bonuses.tableRank, bonuses, this.activeEvent);
     this.shiftDuration = this.shiftSpec.durationSeconds;
     this.shiftTime = 0;
     this.shiftQueue = this.shiftSpec.spawns.map((s) => ({ ...s }));
@@ -667,6 +680,11 @@ export class TavernGame {
 
     if (this.waitingTutorialStart) {
       this.cb.onTutorialEvent?.('run_start');
+    } else if (this.activeEvent) {
+      this.cb.onBanner(
+        `MAI HÍRLAP (${this.activeEvent.diffLabel}): ${this.activeEvent.icon} ${this.activeEvent.title} — ${this.activeEvent.description}`,
+        this.activeEvent.lvl >= 2 ? 'boss' : 'warn'
+      );
     } else {
       const stipendNote =
         savedGold !== null && bonuses.dailyGoldStipend > 0
@@ -961,7 +979,8 @@ export class TavernGame {
     else if (tower.typeId === 'rum') mult = bonuses.rangeMult.rum;
     else if (tower.typeId === 'rendeles') mult = bonuses.rangeMult.rendeles;
     else if (spec.kind === 'station') mult = bonuses.rangeMult.station;
-    return spec.range * (1 + (lvl - 1) * 0.12) * mult;
+    const evRangeMult = this.activeEvent?.rangeMult || 1;
+    return spec.range * (1 + (lvl - 1) * 0.12) * mult * evRangeMult;
   }
 
   getTowerStats(tower, overrideLevel = null) {
@@ -1143,7 +1162,11 @@ export class TavernGame {
     if (tower.typeId === 'sorcsap' || tower.typeId === 'koktel') {
       // A Sörágyú és a Koktélágyú 3D modellje látványosan átalakul 2. és 3. szintre!
       const prevRotY = tower.mesh.userData.head ? tower.mesh.userData.head.rotation.y : 0;
-      this.scene.remove(tower.mesh);
+      if (tower.sabotageMesh) {
+      this.scene.remove(tower.sabotageMesh);
+      tower.sabotageMesh = null;
+    }
+    this.scene.remove(tower.mesh);
       const nextMesh = createTowerMesh(tower.typeId, tower.level);
       nextMesh.position.set(tower.pad.x, 0.1, tower.pad.z);
       if (nextMesh.userData.head) nextMesh.userData.head.rotation.y = prevRotY;
@@ -1185,6 +1208,10 @@ export class TavernGame {
       }
     }
 
+    if (tower.sabotageMesh) {
+      this.scene.remove(tower.sabotageMesh);
+      tower.sabotageMesh = null;
+    }
     this.scene.remove(tower.mesh);
     tower.pad.tower = null;
     this.towers = this.towers.filter((t) => t !== tower);
@@ -1405,6 +1432,11 @@ export class TavernGame {
       tauntsTurrets: !!spec.tauntsTurrets,
       scaresAheadRadius: scaresRadius,
       hasteBoost: spec.hasteBoost || 1,
+      drumAuraRadius: spec.drumAuraRadius || 0,
+      drumHasteBoost: this.activeEvent?.drumHasteBoost || 1.32,
+      drumPulseCd: 0.6,
+      drumHasteTimer: 0,
+      drumHasteMult: 1,
       admiresMirror: !!spec.admiresMirror,
       admiredMirrorDone: false,
       mirrorAdmireTimer: 0,
@@ -1761,9 +1793,18 @@ export class TavernGame {
     guest.distractTimer = 0;
 
     const bonuses = this.storage.getBonuses();
-    const reward = Math.round(guest.goldReward * bonuses.goldRewardMult);
+    let evGoldMult = this.activeEvent?.goldMult || 1;
+    if (guest.type === 'budos' && this.activeEvent?.budosGoldMult) {
+      evGoldMult *= this.activeEvent.budosGoldMult;
+    }
+    const reward = Math.round(guest.goldReward * bonuses.goldRewardMult * evGoldMult);
     this.servedCount += 1;
     this.gold += reward;
+    const evHirnevBonus =
+      guest.type === 'agressziv' && this.activeEvent?.agresszivHirnevBonus
+        ? this.activeEvent.agresszivHirnevBonus
+        : 0;
+    const totalHirnevBonus = (guest.hirnevBonus || 0) + evHirnevBonus;
     this.sfx.playCoinChime();
     this.particles.burstCelebration(guest.mesh.position);
     this.particles.burstDrinkSplash(guest.mesh.position, 0xfff6dc, 6);
@@ -1787,15 +1828,15 @@ export class TavernGame {
         `Elfelejtette az adót! +${reward} Arany`,
         'gold'
       );
-    } else if (guest.hirnevBonus > 0) {
-      this.storage.addHirnev(guest.hirnevBonus);
-      this.runHirnevEarned += guest.hirnevBonus;
+    } else if (totalHirnevBonus > 0) {
+      this.storage.addHirnev(totalHirnevBonus);
+      this.runHirnevEarned += totalHirnevBonus;
       const prefix = guest.isBoss ? 'Bajnok kiszolgálva! ' : '';
       this.cb.onFloatingText(
         guest.mesh.position.x,
         guest.isBoss ? 2.6 : 2.3,
         guest.mesh.position.z,
-        `${prefix}+${reward} Arany, +${guest.hirnevBonus} Hírnév`,
+        `${prefix}+${reward} Arany, +${totalHirnevBonus} Hírnév`,
         'gold'
       );
     } else {
@@ -1899,21 +1940,34 @@ export class TavernGame {
     let closingBonus = 0;
     let xpEarned = 0;
     if (survived) {
-      closingBonus = Math.round((spec.hirnevBase + (perfect ? spec.hirnevPerfectBonus : 0)) * (bonuses.hirnevGainMult || 1));
+      const evClearBonus = this.activeEvent?.hirnevClearBonus || 0;
+      closingBonus =
+        Math.round((spec.hirnevBase + (perfect ? spec.hirnevPerfectBonus : 0)) * (bonuses.hirnevGainMult || 1)) +
+        evClearBonus;
       this.storage.addHirnev(closingBonus);
       this.runHirnevEarned += closingBonus;
       xpEarned = (spec.xpReward || 2) + (perfect ? 1 : 0);
       this.storage.addXp(xpEarned);
       this.sfx.playUpgrade();
+      const evNote = evClearBonus > 0 ? ` (ebből +${evClearBonus} Hírnév event-bónusz!)` : '';
       this.cb.onBanner(
         perfect
-          ? `${this.currentDay}. NAP hibátlanul lezárva (04:00)! +${closingBonus} Hírnév • +${xpEarned} Tapasztalat`
-          : `${this.currentDay}. NAP teljesítve (04:00)! +${closingBonus} Hírnév • +${xpEarned} Tapasztalat`,
+          ? `${this.currentDay}. NAP hibátlanul lezárva (04:00)! +${closingBonus} Hírnév${evNote} • +${xpEarned} Tapasztalat`
+          : `${this.currentDay}. NAP teljesítve (04:00)! +${closingBonus} Hírnév${evNote} • +${xpEarned} Tapasztalat`,
         'gold'
       );
     }
 
-    // Jelenlegi kocsma Arany + tornyok mentése a következő napra + vendégek sör-megszokásának léptetése!
+    // Jelenlegi kocsma Arany + tornyok mentése + esemény & sör-megszokás rögzítése!
+    this.storage.setLastEventId(this.activeEvent?.id || null);
+    this.configureWeather(null);
+    for (const tw of this.towers) {
+      if (tw.sabotageMesh) {
+        this.scene.remove(tw.sabotageMesh);
+        tw.sabotageMesh = null;
+      }
+      tw.sabotagedTimer = 0;
+    }
     this.storage.saveTavernSnapshot(this.gold, this.towers);
     const newlyAdapted = this.storage.recordGuestTypesSeenToday(Object.keys(spec?.counts || {}));
     if (survived && newlyAdapted.length > 0) {
@@ -2111,6 +2165,33 @@ export class TavernGame {
       }
     }
 
+    // Időjárás 3D részecske-animáció (Eső / Hóvihar / Homokvihar) és megrongált budi bűz-effekt!
+    if (this.weather && this.weather.points.visible) {
+      const w = this.weather;
+      const pos = w.positions;
+      const speedY = w.kind === 'rain' ? 24 : w.kind === 'snow' ? 4.2 : 5.5;
+      const driftX = w.kind === 'sand' ? 18 : w.kind === 'snow' ? 2.2 : 3.2;
+      for (let i = 0; i < w.count; i++) {
+        const idx = i * 3;
+        pos[idx] += (driftX + Math.sin(this.elapsed * 2 + w.seeds[i]) * (w.kind === 'snow' ? 1.8 : 0.4)) * dt;
+        pos[idx + 1] -= speedY * dt;
+        if (pos[idx + 1] < 0) {
+          pos[idx + 1] = 17.5 + Math.random() * 2;
+          pos[idx] = (Math.random() - 0.5) * 52;
+          pos[idx + 2] = (Math.random() - 0.5) * 44;
+        }
+        if (pos[idx] > 26) pos[idx] -= 52;
+      }
+      w.geo.attributes.position.needsUpdate = true;
+    }
+    if (this.activeEvent?.id === 'megrongalt_budi' && this.mode === 'playing') {
+      this.eventFxAcc += dt;
+      if (this.eventFxAcc >= 0.9) {
+        this.eventFxAcc = 0;
+        this.particles.burstDrinkSplash(new THREE.Vector3(-9.4, 1.1, -6.2), 0x86c949, 4);
+      }
+    }
+
     // Üres padok enyhe pulzálása építési módban
     for (const pad of this.pads) {
       if (!pad.unlocked) continue;
@@ -2195,8 +2276,97 @@ export class TavernGame {
     }
   }
 
+  configureWeather(kind) {
+    if (!this.weather) return;
+    this.weather.kind = kind || null;
+    if (!kind) {
+      this.weather.points.visible = false;
+      return;
+    }
+    this.weather.points.visible = true;
+    if (kind === 'rain') {
+      this.weather.mat.color.setHex(0x9ed4ff);
+      this.weather.mat.size = 0.34;
+      this.weather.mat.opacity = 0.78;
+    } else if (kind === 'snow') {
+      this.weather.mat.color.setHex(0xf4f9ff);
+      this.weather.mat.size = 0.48;
+      this.weather.mat.opacity = 0.9;
+    } else if (kind === 'sand') {
+      this.weather.mat.color.setHex(0xe8be74);
+      this.weather.mat.size = 0.46;
+      this.weather.mat.opacity = 0.72;
+    }
+  }
+
+  sabotageRandomTower() {
+    const candidates = this.towers.filter((t) => !(t.sabotagedTimer > 0));
+    if (candidates.length === 0) return;
+    const chosen = candidates[(Math.random() * candidates.length) | 0];
+    chosen.sabotagedTimer = this.activeEvent?.sabotageAutoFix || 18;
+    if (!chosen.sabotageMesh) {
+      chosen.sabotageMesh = createSabotageWarningMesh();
+      chosen.sabotageMesh.position.set(chosen.pad.x, 0.1, chosen.pad.z);
+      this.scene.add(chosen.sabotageMesh);
+    }
+    this.sfx.playShieldBreak();
+    this.particles.burstDrinkSplash(new THREE.Vector3(chosen.pad.x, 1.3, chosen.pad.z), 0xff4d4d, 8);
+    const tName = TOWERS[chosen.typeId]?.shortName || 'Torony';
+    this.cb.onFloatingText(chosen.pad.x, 2.5, chosen.pad.z, `${tName} tönkretették! [E] Javítás!`, 'danger');
+    this.cb.onBanner(`SZABOTÁZS! Egy ${tName} leállt — sétálj oda a Kocsmárossal és nyomj [E]-t a javításhoz!`, 'warn');
+  }
+
+  repairBrokenTower(tower) {
+    if (!tower || !(tower.sabotagedTimer > 0)) return false;
+    tower.sabotagedTimer = 0;
+    if (tower.sabotageMesh) {
+      this.scene.remove(tower.sabotageMesh);
+      tower.sabotageMesh = null;
+    }
+    if (tower.mesh?.userData?.head) {
+      tower.mesh.userData.head.rotation.z = 0;
+    }
+    this.player.actionAnim = 0.45;
+    this.sfx.playBuild();
+    this.particles.burstCelebration(new THREE.Vector3(tower.pad.x, 1.0, tower.pad.z));
+    this.cb.onFloatingText(tower.pad.x, 2.35, tower.pad.z, 'Megjavítva! 🔧', 'gold');
+    return true;
+  }
+
   updateTowers(dt) {
+    // Torony-szabotázs napi esemény időzítője (csak aktív esti műszak közben!)
+    if (this.shiftActive && this.activeEvent?.id === 'torony_szabotazs' && this.towers.length > 0) {
+      this.sabotageTimer -= dt;
+      if (this.sabotageTimer <= 0) {
+        this.sabotageTimer = this.activeEvent.sabotageInterval || 22;
+        const curBroken = this.towers.filter((t) => t.sabotagedTimer > 0).length;
+        const maxBroken = this.activeEvent.sabotageMaxBroken || 1;
+        if (curBroken < maxBroken) {
+          this.sabotageRandomTower();
+        }
+      }
+    }
+
     for (const tower of this.towers) {
+      // Ha szabotálva / tönkretéve van a torony: nem lő, villog a piros X, [E]-vel azonnal javítható!
+      if (tower.sabotagedTimer > 0) {
+        tower.sabotagedTimer -= dt;
+        if (tower.sabotageMesh) {
+          const ud = tower.sabotageMesh.userData;
+          const p = 0.92 + Math.sin(this.elapsed * 8) * 0.14;
+          ud.ring.scale.setScalar(p);
+          ud.xGroup.rotation.y += dt * 3.2;
+          ud.xGroup.position.y = 2.05 + Math.sin(this.elapsed * 6) * 0.14;
+        }
+        if (tower.mesh?.userData?.head) {
+          tower.mesh.userData.head.rotation.z = 0.34;
+        }
+        if (tower.sabotagedTimer <= 0) {
+          this.repairBrokenTower(tower);
+        }
+        continue;
+      }
+
       const stats = this.getTowerStats(tower);
 
       if (tower.kind === 'turret') {
@@ -2812,6 +2982,35 @@ export class TavernGame {
         g.scaredHasteTimer -= dt;
         if (g.scaredHasteTimer <= 0) g.scaredHasteMult = 1;
       }
+      if (g.drumHasteTimer > 0) {
+        g.drumHasteTimer -= dt;
+        if (g.drumHasteTimer <= 0) g.drumHasteMult = 1;
+      }
+      if (g.drumAuraRadius > 0) {
+        if (u.drumRing) {
+          const dp = 0.92 + Math.sin(this.elapsed * 8.5 + g.id) * 0.14;
+          u.drumRing.scale.setScalar(dp);
+        }
+        g.drumPulseCd -= dt;
+        if (g.drumPulseCd <= 0) {
+          g.drumPulseCd = 1.15;
+          this.particles.spawnRing(g.mesh.position.clone(), 0xffb732, g.drumAuraRadius * 0.72, 0.45);
+          for (const other of this.guests) {
+            if (other.state !== 'walking' || other === g) continue;
+            const d = Math.hypot(
+              other.mesh.position.x - g.mesh.position.x,
+              other.mesh.position.z - g.mesh.position.z
+            );
+            if (d <= g.drumAuraRadius) {
+              other.drumHasteTimer = Math.max(other.drumHasteTimer, 1.5);
+              other.drumHasteMult = Math.max(other.drumHasteMult || 1, g.drumHasteBoost || 1.32);
+              if (other.distractedBy && other.distractTimer > 0.6) {
+                other.distractTimer = Math.max(0.4, other.distractTimer - 0.85);
+              }
+            }
+          }
+        }
+      }
       if (g.scaredCalloutCooldown > 0) {
         g.scaredCalloutCooldown = Math.max(0, g.scaredCalloutCooldown - dt);
       }
@@ -2950,7 +3149,10 @@ export class TavernGame {
       const drunkRatio = g.intoxication / g.maxIntoxication;
       const slowCombined = Math.min(g.slowFactor, foamSlow, g.regularSlowFactor);
       const hasteCombined =
-        (g.scaredHasteTimer > 0 ? g.scaredHasteMult : 1.0) * (g.ironWill && !g.ironWillBroken ? 1.25 : 1.0);
+        Math.max(
+          g.scaredHasteTimer > 0 ? g.scaredHasteMult : 1.0,
+          g.drumHasteTimer > 0 ? g.drumHasteMult : 1.0
+        ) * (g.ironWill && !g.ironWillBroken ? 1.25 : 1.0);
       const moveSpeed =
         g.baseSpeed * slowCombined * hasteCombined * bonuses.fireplaceSlowMult * (1 - drunkRatio * 0.18);
       g.pathDist += moveSpeed * dt;
@@ -3045,6 +3247,7 @@ export class TavernGame {
         isTaxCollector: g.isTaxCollector,
         tauntsTurrets: g.tauntsTurrets,
         isStinker: g.scaresAheadRadius > 0,
+        isDrummer: g.drumAuraRadius > 0,
         ironWill: !!(g.ironWill && !g.ironWillBroken),
         beerAdaptPct: g.beerAdaptPct || 0,
       });
@@ -3244,6 +3447,19 @@ export class TavernGame {
         p.nearFrontDoor = false;
       }
     }
+
+    // Szabotált / tönkretett torony közelségének ellenőrzése ([E] azonnali javítás!)
+    let nearBroken = null;
+    let bestBrokenD = 2.85;
+    for (const tw of this.towers) {
+      if (!(tw.sabotagedTimer > 0)) continue;
+      const d = Math.hypot(p.x - tw.pad.x, p.z - tw.pad.z);
+      if (d <= bestBrokenD) {
+        bestBrokenD = d;
+        nearBroken = tw;
+      }
+    }
+    p.nearBrokenTower = nearBroken;
 
     // VIP Szerencseautomata közelség ellenőrzése (ha a VIP Különterem fel van oldva)
     const slot = this.env.vipSlotMachine;
@@ -3554,6 +3770,11 @@ export class TavernGame {
         this.selectTower(null);
         this.cb.onSelectBuild(null);
       } else if (e.code === 'KeyE' && !e.repeat) {
+        // 0. Ha a Kocsmáros szabotált/tönkretett torony mellett áll -> AZONNALI JAVÍTÁS!
+        if (this.player?.nearBrokenTower && !this.slotModalOpen) {
+          this.repairBrokenTower(this.player.nearBrokenTower);
+          return;
+        }
         // 1. Ha a kocsma még zárva van (előkészületi fázis) és a Kocsmáros az ajtónál áll -> NYITÁS!
         if (this.waitingDoorOpen && this.player?.nearFrontDoor && !this.slotModalOpen) {
           this.beginNightShift();

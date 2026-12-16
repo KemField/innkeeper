@@ -728,7 +728,172 @@ export const GUEST_TYPES = {
     mysteryDescription: 'Hatalmas termetű ivóbajnok, aki minden 5. napon (5., 10., 15. nap) éjfél körül teszi próbára a kocsmát. Gigantikus tűréshatára van, legyőzése +14 extra Hírnevet ad!',
     description: 'Hatalmas termetű ivóbajnok, aki minden 5. napon (5., 10., 15. nap) éjfél körül teszi próbára a kocsmát. Gigantikus tűréshatárát nehéz áttörni, de erős Pálinka-tűzzel megfékezhető, és legyőzése +14 extra Hírnevet ad!',
   },
+  szurkolo: {
+    id: 'szurkolo',
+    category: 'specialis',
+    name: 'Fociszurkoló',
+    subtitle: 'Dobos meccs-rajongó (Event)',
+    weakness: 'sor',
+    tolerance: 16,
+    toleranceLabel: 'Közepes',
+    speedLabel: 'Fürge',
+    intoxicationMax: 155,
+    speed: 2.02,
+    goldReward: 24,
+    hirnevDamage: 6,
+    drumAuraRadius: 4.6,
+    scale: 1.04,
+    callouts: ['RIA-RIA!', 'GÓÓÓL! SÖRT IDE!', 'BUMM-BUMM-BUMM!', 'HAJRÁ FIÚK!'],
+    mysteryDescription: 'A Focimeccs esemény alatt özönlenek be sálban és nagy fa dobbal! Dobszavuk felpörgeti a körülöttük lévő vendégeket (gyorsabbak lesznek és lerázzák az állomásokat). Fedd fel pulttal a gyengéjét!',
+    description: 'A Focimeccs esemény dobos szurkolója! Dobszava felpörgeti a 4,6 m-en belüli vendégeket. Meccs után egy hideg SÖR azonnal leveszi a lábáról (és nem hat rá a Sör-megszokás)!',
+  },
 };
+
+// VÉLETLENSZERŰ NAPI ESEMÉNYEK (3. NAPTÓL — A VILÁGTÉRKÉP NEHÉZSÉGE ALAPJÁN DURVULNAK!)
+export const DAILY_EVENT_ORDER = [
+  'vihar',
+  'megrongalt_budi',
+  'kocsmai_bunyo',
+  'focimeccs',
+  'torony_szabotazs',
+  'fizetesnap',
+];
+
+export function rollDailyEvent(dayNum, regionId = 'magyarorszag', lastEventId = null) {
+  if (dayNum < 3) return null;
+  // 82% esély véletlen eseményre a 3. naptól minden este (soha nem ismétli pontosan az előzőt)
+  if (Math.random() > 0.82) return null;
+
+  const reg = WORLD_REGIONS[regionId] || WORLD_REGIONS.magyarorszag;
+  const lvl = Math.max(0, Math.min(3, (reg.stars || 1) - 1)); // 0: Könnyű, 1: Közepes, 2: Nehéz, 3: Extrém
+  const diffTags = ['ENYHE', 'KÖZEPES', 'KEMÉNY', 'BRUTÁLIS'];
+  const diffLabel = diffTags[lvl];
+
+  const pool = DAILY_EVENT_ORDER.filter((id) => id !== lastEventId);
+  const pickedId = pool[(Math.random() * pool.length) | 0];
+
+  if (pickedId === 'vihar') {
+    const crowdMult = [1.35, 1.48, 1.65, 1.85][lvl];
+    const crowdPct = Math.round((crowdMult - 1) * 100);
+    const isSnow = regionId === 'norvegia';
+    const isSand = regionId === 'szaud_arabia';
+    const weatherKind = isSnow ? 'snow' : isSand ? 'sand' : 'rain';
+    const title = isSnow
+      ? 'Északi Hóvihar!'
+      : isSand
+      ? 'Sivatagi Homokvihar!'
+      : 'Szakad az eső!';
+    const rangePenalty = isSand ? 0.88 : 1.0;
+    return {
+      id: 'vihar',
+      weatherKind,
+      icon: isSnow ? '❄' : isSand ? '🌪' : '🌧',
+      title,
+      shortTitle: `${title} (+${crowdPct}% vendég)`,
+      diffLabel,
+      lvl,
+      crowdMult,
+      tolMult: 0.9,
+      goldMult: 1.25,
+      rangeMult: rangePenalty,
+      hirnevClearBonus: [4, 6, 8, 11][lvl],
+      description: isSand
+        ? `Homokvihar tombol odakint! Mindenki betér (+${crowdPct}% vendég), a por miatt -12% torony-hatótáv, de +25% Arany és +${[4, 6, 8, 11][lvl]} Hírnév zárórakor!`
+        : `${isSnow ? 'Hóvihar' : 'Felhőszakadás'} odakint! Mindenki fedél alá menekül (+${crowdPct}% vendég, -10% tűréshatár), de +25% Arany és +${[4, 6, 8, 11][lvl]} Hírnév zárórakor!`,
+    };
+  }
+
+  if (pickedId === 'megrongalt_budi') {
+    const extraBudos = [3, 5, 7, 9][lvl];
+    return {
+      id: 'megrongalt_budi',
+      icon: '🚽',
+      title: 'Megrongálták a budit!',
+      shortTitle: `Megrongált budi (+${extraBudos} Büdös)`,
+      diffLabel,
+      lvl,
+      disableRestroom: true,
+      extraGuests: { budos: extraBudos },
+      budosGoldMult: 1.4,
+      hirnevClearBonus: [4, 6, 8, 10][lvl],
+      description: `Valaki szétverte a mosdót! Ma este nem véd a Mosdó, +${extraBudos} extra Büdös alkesz özönlik be (felgyorsítják a többieket) — de +40% Arany jár értük és +${[4, 6, 8, 10][lvl]} Hírnév zárórakor!`,
+    };
+  }
+
+  if (pickedId === 'kocsmai_bunyo') {
+    const extraAgr = [3, 5, 7, 9][lvl];
+    return {
+      id: 'kocsmai_bunyo',
+      icon: '🥊',
+      title: 'Kocsmai bunyó este!',
+      shortTitle: `Kocsmai bunyó (+${extraAgr} Agresszív)`,
+      diffLabel,
+      lvl,
+      disableHouseRules: true,
+      extraGuests: { agressziv: extraAgr },
+      agresszivHirnevBonus: 1,
+      hirnevClearBonus: [4, 6, 8, 12][lvl],
+      description: `Elszabadultak az indulatok! +${extraAgr} extra Agresszív iszákos provokálja a tornyaidat — de minden kiszolgált kötekedő +1 Hírnevet ad (+${[4, 6, 8, 12][lvl]} Hírnév zárórakor)!`,
+    };
+  }
+
+  if (pickedId === 'focimeccs') {
+    const fanCount = [4, 6, 8, 11][lvl];
+    const drumBoost = [1.28, 1.36, 1.44, 1.52][lvl];
+    const boostPct = Math.round((drumBoost - 1) * 100);
+    return {
+      id: 'focimeccs',
+      icon: '⚽',
+      title: 'Focimeccs utáni roham!',
+      shortTitle: `Focimeccs! (+${fanCount} Szurkoló)`,
+      diffLabel,
+      lvl,
+      crowdMult: 1.18,
+      extraGuests: { szurkolo: fanCount },
+      drumHasteBoost: drumBoost,
+      hirnevClearBonus: [6, 8, 11, 15][lvl],
+      description: `Vége a meccsnek! ${fanCount} dobos Fociszurkoló rohanja meg a kocsmát — dobszavuk +${boostPct}%-kal felpörgeti a körülöttük lévő vendégeket! Túlélésért +${[6, 8, 11, 15][lvl]} Hírnév!`,
+    };
+  }
+
+  if (pickedId === 'torony_szabotazs') {
+    const interval = [26, 22, 18, 15][lvl];
+    const maxBroken = [1, 1, 2, 2][lvl];
+    const autoFix = [14, 18, 22, 26][lvl];
+    return {
+      id: 'torony_szabotazs',
+      icon: '🔧',
+      title: 'Torony-szabotázs!',
+      shortTitle: `Torony-szabotázs ([E] javítás!)`,
+      diffLabel,
+      lvl,
+      sabotageInterval: interval,
+      sabotageMaxBroken: maxBroken,
+      sabotageAutoFix: autoFix,
+      goldMult: 1.3,
+      hirnevClearBonus: [5, 7, 10, 14][lvl],
+      description: `Randalírozók rongálják a tornyaidat (${interval} mp-enként akár ${maxBroken} torony leáll)! Sétálj oda a Kocsmárossal és nyomj [E]-t az azonnali javításhoz! Bónusz: +30% Arany és +${[5, 7, 10, 14][lvl]} Hírnév!`,
+    };
+  }
+
+  // fizetesnap — Adórazzia & Fizetésnap
+  const extraTax = [2, 3, 5, 7][lvl];
+  const tolMult = [1.12, 1.18, 1.24, 1.32][lvl];
+  const tolPct = Math.round((tolMult - 1) * 100);
+  return {
+    id: 'fizetesnap',
+    icon: '💰',
+    title: 'Adórazzia & Fizetésnap!',
+    shortTitle: `Fizetésnap (+45% Arany, +${extraTax} Adó)`,
+    diffLabel,
+    lvl,
+    tolMult,
+    goldMult: 1.45,
+    extraGuests: { adobehajto: extraTax },
+    hirnevClearBonus: [4, 6, 8, 10][lvl],
+    description: `Fizetésnap van (+45% Arany minden vendégtől!), de a vendégek +${tolPct}%-kal szívósabbak, és +${extraTax} extra Adóbehajtó vadászik a kasszádra!`,
+  };
+}
 
 export const ABILITIES = {
   hazAjandeka: {
@@ -1650,7 +1815,7 @@ export function buildPathWaypoints(unlockedCellar, unlockedVip) {
 // - Házirend hiánya (3–4+ nap): Agresszív iszákosok elszaporodnak; Házirend visszaszorítja őket!
 // - Aranykeretes Tükör: Hiú Dandyk érkeznek!
 // - Bársonyos Székek: Főúri Bárók érkeznek!
-export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
+export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}, dailyEvent = null) {
   const {
     hasRestroom = false,
     hasHouseRules = false,
@@ -1659,6 +1824,8 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
     hasVelvetChairs = false,
     regionId = 'magyarorszag',
   } = tavernOpts || {};
+  const effHasRestroom = hasRestroom && !dailyEvent?.disableRestroom;
+  const effHasHouseRules = hasHouseRules && !dailyEvent?.disableHouseRules;
   const hasTables = tableRank > 0;
   const hasChandeliers = chandRank > 0;
   const region = WORLD_REGIONS[regionId] || WORLD_REGIONS.magyarorszag;
@@ -1666,13 +1833,15 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
   const isBossDay = dayNum % 5 === 0;
   const isBreakpointDay = dayNum >= DAY10_BREAKPOINT_DAY;
   const breakMult = isBreakpointDay ? 1.45 : 1.0;
+  const evTolMult = dailyEvent?.tolMult || 1.0;
+  const evCrowdMult = dailyEvent?.crowdMult || 1.0;
   // Meredek, kamatos napi HP- és vendégszám-skálázás: minden egyes napra el kell költeni
   // az összes Aranyat és Hírnevet — 2 egymást követő nap fejlesztés nélkül matematikailag lehetetlen!
   const scaleTol =
-    (dayNum === 1 ? 0.72 : 0.72 * Math.pow(1.22, dayNum - 1)) * breakMult * region.tolMult;
+    (dayNum === 1 ? 0.72 : 0.72 * Math.pow(1.22, dayNum - 1)) * breakMult * region.tolMult * evTolMult;
   const scaleIntox =
     (dayNum === 1 ? 0.78 : 0.78 * Math.pow(1.19, dayNum - 1)) * breakMult * region.intoxMult;
-  const crowdMult = 1 + tableRank * 0.16;
+  const crowdMult = (1 + tableRank * 0.16) * evCrowdMult;
 
   // Teljes esti vendégszám skálázása (1. nap mind a 4 országban teljesíthető teljes költéssel, utána kamatosan nő!)
   const baseTotal =
@@ -1685,7 +1854,7 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
       : dayNum === 4
       ? 39
       : Math.min(130, Math.round(48 * Math.pow(1.13, dayNum - 5)));
-  const totalGuests = Math.max(12, Math.min(150, Math.round(baseTotal * crowdMult)));
+  const totalGuests = Math.max(12, Math.min(165, Math.round(baseTotal * crowdMult)));
 
   // Determinisztikus álvéletlen a kiszámítható, mégis természetes ritmushoz
   let seed =
@@ -1714,10 +1883,10 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
     if (dayNum >= 2) {
       const midMult = progress > 0.16 && progress < 0.9 ? 1.0 : 0.45;
       const agrWeight =
-        (dayNum === 2 ? (hasHouseRules ? 0 : 0.12) : dayNum === 3 ? (hasHouseRules ? 0.025 : 0.17) : hasHouseRules ? 0.025 : dayNum >= 5 ? 0.19 : 0.15) *
+        (dayNum === 2 ? (effHasHouseRules ? 0 : 0.12) : dayNum === 3 ? (effHasHouseRules ? 0.025 : 0.17) : effHasHouseRules ? 0.025 : dayNum >= 5 ? 0.19 : 0.15) *
         midMult;
       const budWeight =
-        (dayNum === 2 ? (hasRestroom ? 0 : 0.09) : dayNum === 3 ? (hasRestroom ? 0.025 : 0.12) : hasRestroom ? 0.025 : dayNum >= 5 ? 0.21 : 0.15) *
+        (dayNum === 2 ? (effHasRestroom ? 0 : 0.09) : dayNum === 3 ? (effHasRestroom ? 0.025 : 0.12) : effHasRestroom ? 0.025 : dayNum >= 5 ? 0.21 : 0.15) *
         midMult;
       const taxWeight =
         (dayNum >= 3 ? 0.09 + Math.min(0.06, dayNum * 0.006) : 0) * midMult;
@@ -1795,12 +1964,31 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
 
   // Rejtett hiány-büntetések:
   // - Házirend hiánya: 3. naptól több Agresszív iszákos (2. napon 1 ízelítő)
-  if (!hasHouseRules && dayNum >= 2) {
+  if (!effHasHouseRules && dayNum >= 2) {
     ensureAtLeast('agressziv', dayNum >= 4 ? 3 : dayNum >= 3 ? 2 : 1, 0.22);
   }
   // - Mosdó hiánya: 4–5. naptól elárasztanak a Büdös alkeszek (2–3. napon 1 ízelítő)
-  if (!hasRestroom && dayNum >= 2) {
+  if (!effHasRestroom && dayNum >= 2) {
     ensureAtLeast('budos', dayNum >= 5 ? 4 : dayNum >= 4 ? 2 : 1, 0.52);
+  }
+  // Napi Esemény extra vendégei (pl. Fociszurkolók dobokkal, Megrongált budi -> Büdös alkeszek, Bunyó -> Agresszív iszákosok!)
+  if (dailyEvent?.extraGuests) {
+    for (const [evType, evCount] of Object.entries(dailyEvent.extraGuests)) {
+      if (!GUEST_TYPES[evType] || evCount <= 0) continue;
+      for (let e = 0; e < evCount; e++) {
+        const delay = Math.max(
+          4.0,
+          Math.min(durationSeconds - 5.0, durationSeconds * (0.14 + ((e + 0.5) / evCount) * 0.74))
+        );
+        spawns.push({
+          type: evType,
+          delay,
+          tolMult: scaleTol,
+          intoxMult: scaleIntox,
+          ironWill: isBreakpointDay && dayNum >= 12,
+        });
+      }
+    }
   }
   // Felújításokkal bevonzott vendégtípusok garantált megjelenése:
   // - Aranykeretes Tükör -> Hölgyek (Pálinkára immunisak!)
@@ -1855,6 +2043,7 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
     dayNum,
     isBossDay,
     isBreakpointDay,
+    dailyEvent,
     durationSeconds,
     spawns,
     counts,

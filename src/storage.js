@@ -91,6 +91,7 @@ const DEFAULT_SAVE = {
   slotSpins: 0,
   slotBuffs: {},
   guestDaysSeen: {}, // Jelenlegi kocsmában hány napon át járt ide az adott vendégtípus (3 naponta +Sör-megszokás!)
+  lastEventId: null, // Utolsó napi esemény ID (hogy ne ismétlődjön pontosan ugyanaz kétszer egymás után)
   // Örökös Arany Jackpot áldások (megmaradnak „Új kocsma nyitása” után is!)
   permanentJackpots: {},
 };
@@ -441,11 +442,20 @@ export class MetaStorage {
   }
 
   getGuestBeerAdaptation(guestType) {
-    // Ha már 100%-ban immunis a sörre (pl. Főúri Báró), nem adunk rá felesleges megszokás-címkét
-    if (GUEST_TYPES[guestType]?.immuneDrink === 'sor') {
+    // Ha már 100%-ban immunis a sörre (pl. Főúri Báró) vagy a Sör a gyengéje (Fociszurkoló), nem kap Sör-megszokást
+    if (GUEST_TYPES[guestType]?.immuneDrink === 'sor' || GUEST_TYPES[guestType]?.weakness === 'sor') {
       return { daysSeen: this.getGuestDaysSeen(guestType), tier: 0, resistPct: 0, mult: 1.0 };
     }
     return getBeerAdaptation(this.getGuestDaysSeen(guestType));
+  }
+
+  getLastEventId() {
+    return this.data.lastEventId || null;
+  }
+
+  setLastEventId(id) {
+    this.data.lastEventId = id || null;
+    this.save();
   }
 
   recordGuestTypesSeenToday(guestTypes = []) {
@@ -496,6 +506,7 @@ export class MetaStorage {
     this.data.slotSpins = 0;
     this.data.slotBuffs = {};
     this.data.guestDaysSeen = {};
+    this.data.lastEventId = null;
     this.data.tavernsOpened = (this.data.tavernsOpened || 1) + 1;
 
     // MINDEN Parafatabla skill (1. fül Arzenál + Szinergiák ÉS 2. fül Kocsma Felújítása) nullázása!

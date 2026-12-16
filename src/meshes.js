@@ -4334,6 +4334,9 @@ export function createGuestMesh(guestType) {
   } else if (guestType === 'boss') {
     torsoColor = 0x7c2020;
     pantsColor = 0x38281c;
+  } else if (guestType === 'szurkolo') {
+    torsoColor = 0x1b66c9;
+    pantsColor = 0x222a38;
   }
 
   const legGeo = getBoxGeo(0.22, 0.56, 0.24);
@@ -4585,6 +4588,64 @@ export function createGuestMesh(guestType) {
     tankard.scale.setScalar(1.3);
     tankard.position.set(0, -0.25, 0.25);
     rightArm.add(tankard);
+  } else if (guestType === 'szurkolo') {
+    // Fociszurkoló: csíkos szurkolói sál, bojtos sapka, hasára csatolt 3D fa dob és két dobverő + dob-aura gyűrű!
+    const beanie = new THREE.Group();
+    const bCap = new THREE.Mesh(getCylGeo(0.24, 0.3, 0.22, 8), lowMat(0xd62828));
+    bCap.position.y = 0.24;
+    const bBand = new THREE.Mesh(getCylGeo(0.305, 0.305, 0.08, 8), lowMat(0xf5f5f5));
+    bBand.position.y = 0.16;
+    const bPom = new THREE.Mesh(getSphereGeo(0.09, 6, 5), lowMat(0x2ea043));
+    bPom.position.y = 0.38;
+    beanie.add(bCap, bBand, bPom);
+    hatMesh = beanie;
+
+    // Csíkos szurkolói sál a nyak körül
+    const scarf = new THREE.Mesh(getTorusGeo(0.28, 0.07, 5, 10), lowMat(0xd62828));
+    scarf.rotation.x = Math.PI / 2;
+    scarf.position.set(0, 1.24, 0.02);
+    bodyPivot.add(scarf);
+    const scarfTail = new THREE.Mesh(getBoxGeo(0.14, 0.42, 0.06), lowMat(0xf5f5f5));
+    scarfTail.position.set(-0.22, 1.0, 0.22);
+    scarfTail.rotation.z = 0.18;
+    bodyPivot.add(scarfTail);
+
+    // 3D fa szurkolói dob elöl + dobverők a két kézben!
+    const drumGroup = new THREE.Group();
+    drumGroup.position.set(0, 0.84, 0.42);
+    const drumBody = new THREE.Mesh(getCylGeo(0.26, 0.26, 0.34, 10), lowMat(0x9e5b24));
+    const drumTop = new THREE.Mesh(getCylGeo(0.24, 0.24, 0.04, 10), lowMat(0xf4e8c8));
+    drumTop.position.y = 0.18;
+    const drumRim = new THREE.Mesh(getTorusGeo(0.265, 0.03, 5, 10), lowMat(0xd4a438));
+    drumRim.rotation.x = Math.PI / 2;
+    drumRim.position.y = 0.16;
+    drumGroup.add(drumBody, drumTop, drumRim);
+    bodyPivot.add(drumGroup);
+    root.userData.drumMesh = drumGroup;
+
+    for (const arm of [leftArm, rightArm]) {
+      const stick = new THREE.Mesh(getCylGeo(0.02, 0.022, 0.42, 5), lowMat(0xe5c488));
+      stick.position.set(0, -0.22, 0.24);
+      stick.rotation.x = Math.PI / 2 - 0.25;
+      const tip = new THREE.Mesh(getSphereGeo(0.045, 5, 4), lowMat(0xfff5dc));
+      tip.position.set(0, -0.22, 0.45);
+      arm.add(stick, tip);
+    }
+
+    const drumRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.68, 0.92, 20),
+      new THREE.MeshBasicMaterial({
+        color: 0xffb732,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false,
+      })
+    );
+    drumRing.rotation.x = -Math.PI / 2;
+    drumRing.position.y = 0.08;
+    root.add(drumRing);
+    root.userData.drumRing = drumRing;
   }
 
   if (hatMesh) head.add(hatMesh);
@@ -4592,6 +4653,64 @@ export function createGuestMesh(guestType) {
 
   root.userData = { ...root.userData, bodyPivot, leftLeg, rightLeg, leftArm, rightArm, head };
   return root;
+}
+
+// Időjárás 3D részecskerendszer (1 db Points draw call: Eső / Hóvihar / Sivatagi Homokvihar!)
+export function createWeatherSystem(scene) {
+  const count = 240;
+  const positions = new Float32Array(count * 3);
+  const seeds = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    positions[i * 3] = (Math.random() - 0.5) * 52;
+    positions[i * 3 + 1] = Math.random() * 18;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 44;
+    seeds[i] = Math.random() * Math.PI * 2;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({
+    color: 0xa8d8ff,
+    size: 0.34,
+    transparent: true,
+    opacity: 0.78,
+    depthWrite: false,
+  });
+  const points = new THREE.Points(geo, mat);
+  points.visible = false;
+  scene.add(points);
+  return { points, geo, mat, positions, seeds, count, kind: null };
+}
+
+// Szabotált / tönkretett torony 3D figyelmeztető gyűrű & piros villogó jelző
+export function createSabotageWarningMesh() {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.95, 1.24, 22),
+    new THREE.MeshBasicMaterial({
+      color: 0xff3b3b,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false,
+    })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.14;
+  g.add(ring);
+
+  // Keresztbe tett vörös figyelmeztető X a torony fölött
+  const barMat = lowMat(0xff4242, { emissive: 0xb81414, emissiveIntensity: 0.85 });
+  const b1 = new THREE.Mesh(getBoxGeo(0.76, 0.14, 0.14), barMat);
+  b1.rotation.z = Math.PI / 4;
+  const b2 = new THREE.Mesh(getBoxGeo(0.76, 0.14, 0.14), barMat);
+  b2.rotation.z = -Math.PI / 4;
+  const xGroup = new THREE.Group();
+  xGroup.position.y = 2.05;
+  xGroup.add(b1, b2);
+  g.add(xGroup);
+
+  g.userData = { ring, xGroup };
+  return g;
 }
 
 // Barátságos 3D Törzsvendég (Kocsmáros skilltree — dumál és feltartja a többi vendéget!)

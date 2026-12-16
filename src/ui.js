@@ -575,6 +575,30 @@ function getGuestPortraitHtml(spec) {
     </svg>`;
   }
 
+  if (guestId === 'szurkolo') {
+    return `<svg viewBox="0 0 124 152" fill="none">
+      ${pedestal}
+      <rect x="44" y="104" width="14" height="25" rx="3.5" fill="#222a38" stroke="#10151f" stroke-width="2"/>
+      <rect x="66" y="104" width="14" height="25" rx="3.5" fill="#222a38" stroke="#10151f" stroke-width="2"/>
+      <path d="M36 56c0-7 8-12 26-12s26 5 26 12v50H36V56z" fill="#1b66c9" stroke="#102e5e" stroke-width="2.4"/>
+      <rect x="48" y="45" width="7" height="60" fill="#f5f7fa" opacity="0.85"/>
+      <rect x="69" y="45" width="7" height="60" fill="#f5f7fa" opacity="0.85"/>
+      <path d="M40 48h44v9H40z" fill="#d62828" stroke="#5e0f0f" stroke-width="1.8"/>
+      <rect x="42" y="57" width="10" height="26" rx="2" fill="#f5f7fa" stroke="#5e0f0f" stroke-width="1.5"/>
+      <rect x="42" y="65" width="10" height="7" fill="#2ea043"/>
+      <circle cx="62" cy="34" r="15" fill="#f0c29c" stroke="#52311b" stroke-width="2.2"/>
+      <path d="M47 26c2-11 10-16 15-16s13 5 15 16H47z" fill="#d62828" stroke="#5c0e0e" stroke-width="2"/>
+      <rect x="46" y="22" width="32" height="6" rx="2" fill="#f5f7fa" stroke="#5c0e0e" stroke-width="1.6"/>
+      <circle cx="62" cy="9" r="5" fill="#2ea043" stroke="#164d22" stroke-width="1.6"/>
+      <circle cx="56" cy="34" r="2.2" fill="#24140a"/><circle cx="68" cy="34" r="2.2" fill="#24140a"/>
+      <path d="M56 41c4 4 8 4 12 0" stroke="#522614" stroke-width="2.2" stroke-linecap="round"/>
+      <ellipse cx="62" cy="86" rx="22" ry="15" fill="#9e5b24" stroke="#3b1e08" stroke-width="2.4"/>
+      <ellipse cx="62" cy="77" rx="20" ry="7.5" fill="#f4e8c8" stroke="#d4a438" stroke-width="2.2"/>
+      <line x1="28" y1="62" x2="54" y2="76" stroke="#e5c488" stroke-width="3.2" stroke-linecap="round"/>
+      <line x1="96" y1="62" x2="70" y2="76" stroke="#e5c488" stroke-width="3.2" stroke-linecap="round"/>
+    </svg>`;
+  }
+
   return `<svg viewBox="0 0 124 152" fill="none">
     ${pedestal}
     <path d="M38 60c0-8 8-14 24-14s24 6 24 14v66H38V60z" fill="#6b4b32" stroke="#2c1b0e" stroke-width="2.4"/>
@@ -596,10 +620,14 @@ export class TavernUI {
       hudDay: document.getElementById('hud-day'),
       hudClock: document.getElementById('hud-clock'),
       hudPhase: document.getElementById('hud-phase'),
+      hudEventPill: document.getElementById('hud-event-pill'),
       shiftProgressFill: document.getElementById('shift-progress-fill'),
       btnAfterHoursUpstairs: document.getElementById('btn-after-hours-upstairs'),
       hudBuffsStrip: document.getElementById('hud-buffs-strip'),
       tavernDoorTag: document.getElementById('tavern-door-tag'),
+      brokenTowerTag: document.getElementById('broken-tower-tag'),
+      brokenTowerName: document.getElementById('broken-tower-name'),
+      brokenTowerHint: document.getElementById('broken-tower-hint'),
       vipSlotTag: document.getElementById('vip-slot-tag'),
       vipSlotCostHint: document.getElementById('vip-slot-cost-hint'),
       turretCards: document.getElementById('turret-cards'),
@@ -1815,6 +1843,21 @@ export class TavernUI {
       });
     }
 
+    if (this.el.hudEventPill) {
+      this.el.hudEventPill.addEventListener('mouseenter', (e) => {
+        const ev = this.game?.activeEvent;
+        if (!ev) return;
+        this.showTooltip(
+          e.clientX,
+          e.clientY,
+          `${ev.icon} ${ev.title} (${ev.diffLabel})`,
+          ev.description
+        );
+      });
+      this.el.hudEventPill.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
+      this.el.hudEventPill.addEventListener('mouseleave', () => this.hideTooltip());
+    }
+
     this.el.btnTutSkip.addEventListener('click', () => this.finishTutorial(true));
     this.el.btnTutContinue.addEventListener('click', () => {
       if (this.tutorialStep === 'move_hero') {
@@ -2171,6 +2214,16 @@ export class TavernUI {
     if (this.el.hudDay) this.el.hudDay.textContent = `${reg.shortName.toUpperCase()} • ${day}. NAP`;
     if (this.el.hudClock) this.el.hudClock.textContent = this.game.getFormattedClock();
     if (this.el.hudPhase) this.el.hudPhase.textContent = this.game.getShiftPhaseLabel();
+    if (this.el.hudEventPill) {
+      const ev = this.game.activeEvent;
+      if (ev) {
+        this.el.hudEventPill.classList.remove('hidden', 'ev-lvl-0', 'ev-lvl-1', 'ev-lvl-2', 'ev-lvl-3');
+        this.el.hudEventPill.classList.add(`ev-lvl-${ev.lvl ?? 0}`);
+        this.el.hudEventPill.innerHTML = `<span class="ev-ico">${ev.icon}</span> <strong>${ev.shortTitle}</strong> <span class="ev-diff-tag">${ev.diffLabel}</span>`;
+      } else {
+        this.el.hudEventPill.classList.add('hidden');
+      }
+    }
     if (this.el.shiftProgressFill) {
       const pct = Math.max(0, Math.min(100, (this.game.shiftTime / Math.max(1, this.game.shiftDuration)) * 100));
       this.el.shiftProgressFill.style.width = `${pct.toFixed(1)}%`;
@@ -2640,6 +2693,30 @@ export class TavernUI {
       this.el.tavernDoorTag.classList.add('hidden');
     }
 
+    // 1b. Szabotált / tönkretett torony lebegő [E] javítás jelzője (Torony-szabotázs eventnél!)
+    if (this.el.brokenTowerTag) {
+      const broken =
+        this.game.player?.nearBrokenTower ||
+        this.game.towers.find((t) => t.sabotagedTimer > 0) ||
+        null;
+      if (broken && broken.sabotagedTimer > 0) {
+        const bp = this.game.projectToScreen(broken.pad.x, 2.35, broken.pad.z);
+        const isNear = this.game.player?.nearBrokenTower === broken;
+        const tName = TOWERS[broken.typeId]?.shortName || 'Torony';
+        this.el.brokenTowerTag.classList.remove('hidden');
+        this.el.brokenTowerTag.classList.toggle('is-near', isNear);
+        if (this.el.brokenTowerName) this.el.brokenTowerName.textContent = `${tName} leállt! (${Math.ceil(broken.sabotagedTimer)}s)`;
+        if (this.el.brokenTowerHint) {
+          this.el.brokenTowerHint.textContent = isNear ? 'Nyomj [E]-t a javításhoz!' : 'Sétálj oda a Kocsmárossal!';
+        }
+        const prompt = this.el.brokenTowerTag.querySelector('.up-e-prompt');
+        if (prompt) prompt.classList.toggle('hidden', !isNear);
+        this.el.brokenTowerTag.style.transform = `translate3d(${Math.round(bp.x)}px, ${Math.round(bp.y)}px, 0) translate(-50%, -100%)`;
+      } else {
+        this.el.brokenTowerTag.classList.add('hidden');
+      }
+    }
+
     // 2. VIP Szerencseautomata lebegő [E] jelzője (ha a VIP Különterem nyitva van!)
     const slot = this.game.env?.vipSlotMachine;
     const bonuses = this.storage.getBonuses();
@@ -2750,6 +2827,8 @@ export class TavernUI {
           ? '<span class="guest-special-pill taunt-pill">PROVOKÁL!</span>'
           : item.isStinker
           ? '<span class="guest-special-pill stinker-pill">BŰZ!</span>'
+          : item.isDrummer
+          ? '<span class="guest-special-pill drum-pill">DOB +GYORS!</span>'
           : '';
         const adaptPill =
           item.beerAdaptPct > 0

@@ -219,7 +219,17 @@ Bármely lerakott toronyra kattintva megjelenik a hatótáv-gyűrű és a 3 gomb
 | **Adóbehajtó** | Speciális | 3. Naptól *(Szaúd-Arábia: 1. Nap)* | Rum | — | `15` (Közepes) | `2,05` (Fürge) | `28g` | **`-3 Hírnév`** és józanul a pulthoz érve **`45` Aranyat is lop** a kasszából! |
 | **Agresszív iszákos** | Speciális | 2. Naptól *(ha nincs `Házirend`)* | Rum | — | `30` (Nagyon magas) | `1,40` (Lassú) | `26g` | **`-7 Hírnév`**. **PROVOKÁL:** minden italtorony kizárólag őt támadja! |
 | **Büdös alkesz** | Speciális | 2. Naptól *(ha nincs `Mosdó`)* | Koktél | — | `14` (Közepes) | `1,95` (Fürge) | `22g` | **`-5 Hírnév`**. **BŰZ-KERGETÉS:** az előtte haladó vendégek **`+55%`-kal felgyorsulnak**! |
+| **Fociszurkoló** | Speciális | `Focimeccs` napi esemény alatt | Sör | — *(nincs Sör-megszokás!)* | `16` (Közepes) | `2,02` (Fürge) | `24g` | **`-6 Hírnév`**. **DOBSZÓ-AURA (`4,6 m`):** 3D fa dobbal **`+28–52%`** gyorsítást ad a közeli vendégeknek és lerázza az állomásokat! |
 | **Kocsmatöltelék Bajnok** | Bossok | 5., 10., 15. Nap (`00:00`) | Pálinka | — | `65` (Gigantikus) | `1,15` (Lomha) | `90g` + **`+14 Hírnév`** | **`-20 Hírnév`!** + dühös beszólás. Éjfélkor érkezik! |
+
+### Véletlenszerű Napi Események (`3. NAPTÓL`, Világtérkép nehézséggel skálázva!)
+A **3. naptól** minden este véletlenszerűen (`82%` esély, soha nem ismételve az előző estét) egy **Napi Esemény** sújtja a kocsmát — a **Magyarország (`ENYHE`) → Norvégia (`KÖZEPES`) → Törökország (`KEMÉNY`) → Szaúd-Arábia (`BRUTÁLIS`)** skálán egyre durvábban, de egyre nagyobb záróra-jutalommal! Az esemény már az ajtónyitás előtti előkészületi fázisban látszik a felső óra alatti jelvényen (`#hud-event-pill`) és a Hírlap-bannerben:
+- **🌧 / ❄ / 🌪 Szakad az eső! / Északi Hóvihar! / Sivatagi Homokvihar!:** 3D időjárási részecskék, **`+35% → +85%`** több betérő vendég (Homokviharban `-12%` hatótáv), cserébe `-10%` tűréshatár és **`+25%` Arany**!
+- **🚽 Megrongálták a budit!:** zöld bűzfelhő, a Mosdó védelme egy estére kiesik, **`+3 → +9`** extra **Büdös alkesz** özönlik be (`+40%` Arany értük).
+- **🥊 Kocsmai bunyó este!:** a Házirend egy estére kiesik, **`+3 → +9`** extra **Agresszív iszákos** érkezik, de minden leitatott kötekedő **`+1 Hírnevet`** ad!
+- **⚽ Focimeccs utáni roham!:** **`4 → 11`** dobos **Fociszurkoló** (`szurkolo`) érkezik 3D fa dobbal és sállal (`+28% → +52%` dobszó-gyorsítás), `+18%` tömeg, de **`+6 → +15` Hírnév** túlélési bónusz!
+- **🔧 Torony-szabotázs!:** randalírozók **`26 → 15` mp-enként** tönkretesznek `1–2` tornyot (villogó piros 3D `X` és lebegő `[E] Azonnali javítás` jelző) — sétálj oda a Kocsmárossal és nyomj **`[E]`**-t a megjavításhoz! Bónusz: **`+30%` Arany** és **`+5 → +14` Hírnév**!
+- **💰 Adórazzia & Fizetésnap!:** **`+2 → +7`** extra **Adóbehajtó** és `+12% → +32%` tűréshatár, viszont minden vendég **`+45%` Aranyat** fizet!
 
 ### Vendéglista (`VENDÉGLISTA`)
 - A bal alsó sarok díszes könyv-gombja nyitja meg, automatikusan szünetelteti az esti műszakot.

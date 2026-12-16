@@ -46,6 +46,14 @@
       <span class="up-e-prompt hidden">[E] Kocsma kinyitása</span>
     </div>
 
+    <!-- Szabotált / tönkretett torony 3D lebegő [E] javítás jelző (Torony-szabotázs eventnél!) -->
+    <div id="broken-tower-tag" class="upstairs-world-tag broken-tower-tag hidden">
+      <span class="up-tag-badge broken-badge">SZABOTÁLT TORONY!</span>
+      <strong id="broken-tower-name">Sörágyú leállt!</strong>
+      <span id="broken-tower-hint" class="up-tag-hint">Sétálj oda a Kocsmárossal!</span>
+      <span class="up-e-prompt hidden">[E] Azonnali javítás</span>
+    </div>
+
     <!-- VIP Szerencseautomata 3D lebegő [E] jelző (csak VIP feloldás után!) -->
     <div id="vip-slot-tag" class="upstairs-world-tag vip-slot-tag hidden">
       <span class="up-tag-badge slot-badge">VIP KASZINÓ</span>
@@ -244,6 +252,7 @@
             <div id="shift-progress-fill" class="shift-progress-fill"></div>
           </div>
           <span id="hud-phase" class="shift-phase-pill">Esti nyitás</span>
+          <div id="hud-event-pill" class="hud-event-pill hidden"></div>
           <button id="btn-after-hours-upstairs" class="after-hours-btn hidden">
             04:00 Záróra — Fel az Emeleti hálószobába ➔
           </button>
