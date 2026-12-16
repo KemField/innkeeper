@@ -141,12 +141,15 @@ A játék két szervesen összekapcsolt fázisra oszlik: **Esti műszak (`1. NAP
 - **Pan:** egér húzás (1:1 talaj-síkra vetített) lent a kocsmában.
 - **Kamerakövetés:** `[C]` billentyűvel vagy a `MENÜ`-ben kapcsolható.
 
-### 4 lépéses Oktató Mód (`OKTATÓ MÓD: ÉDESAPÁD HAGYATÉKA`)
-Az első napon automatikusan elindul (a Főmenüből bármikor újrajátszható, és bármikor átugorható a `Kihagyás ✕` gombbal). Az esti műszak órája `18:00`-nál várakozik a bevezető lépések alatt:
-1. **Édesapád hagyatéka (WASD):** a Kocsmáros bemutatja édesapád régi kocsmáját és a Házigazda Aurát; séta a ragyogó padlólaphoz (`main_1`).
-2. **Az első Sörágyú:** a `Sörágyú (55)` kártya kiválasztása és lehelyezése.
-3. **Rendelésfelvevő pult** *(ha már fel van oldva)*: a `Pult (70)` lehelyezése az ösvény mellé.
-4. **Esti nyitás (`18:00`):** a `Kocsma kinyitása (18:00)` gomb megnyomásával elindul a folyamatos `18:00`–`04:00` esti műszak.
+### 7 lépéses Oktató Mód (`OKTATÓ MÓD: ÉDESAPÁD HAGYATÉKA`)
+Az első napon automatikusan elindul (a Főmenüből bármikor újrajátszható, és bármikor átugorható a `Kihagyás ✕` gombbal):
+1. **Édesapád hagyatéka (`WASD`):** bekarikázza a kijelölt padlólapot (`main_1`), bemutatja a Kocsmárost és a Házigazda Aurát.
+2. **Az első Sörágyú:** bekarikázza a `Sörágyú` kártyát, majd a padlólapot az építéshez.
+3. **Kocsma megnyitása (`[E]`):** bekarikázza a 3D `BEJÁRAT` kocsmaajtót — elmagyarázza, hogy minden nap zárt ajtóval indul, és az ajtónál `[E]`-vel nyithatod ki a helyet.
+4. **Alkohol tűrés & Kiszolgáltság (vendég bekarikázása):** az első vendég belépésekor megállítja az időt, **bekarikázza a vendéget**, és elmagyarázza a két csíkot (**felső kék = Tűréshatár / alkohol tűrés**, **alsó arany = Kiszolgáltság**).
+5. **Italgyengeségek (`?`):** bekarikázza a vendég feje feletti `?` ikont — bemutatja a gyengeség-átütést, a Rendelésfelvevő pultot, az immunitást (kiköpés) és a 3 napos Sör-megszokást.
+6. **Hírnév és Csőd:** vörös körrel kiemeli a bal felső **`HÍRNÉV`** jelvényt — elmagyarázza, hogy a józanul beérő vendégek Hírnevet visznek el, és ha `0`-ra csökken, csődbe megy és **új kocsmát kell nyitni** (Tapasztalat-költéssel).
+7. **Esti műszak (`18:00 → 04:00`):** bekarikázza a napi órát és elindítja a teljes első estét!
 
 ---
 

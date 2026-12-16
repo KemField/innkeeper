@@ -2952,7 +2952,7 @@ export class TavernGame {
       g.mesh.rotation.y = sample.angle;
 
       // Első vendég belépett a terembe -> tutorial kiemelés (bekarikázás!)
-      if (!this.tutorialGuestNotified && this.currentDay === 1 && g.pathDist >= 3.2) {
+      if (!this.tutorialGuestNotified && !this.storage.isTutorialDone() && g.pathDist >= 3.4) {
         this.tutorialGuestNotified = true;
         this.cb.onTutorialEvent?.('guest_in_view', g);
       }

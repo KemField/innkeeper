@@ -1768,23 +1768,27 @@ export class TavernUI {
       });
     }
 
-    this.el.btnTutSkip.addEventListener('click', () => this.finishTutorial());
+    this.el.btnTutSkip.addEventListener('click', () => this.finishTutorial(true));
     this.el.btnTutContinue.addEventListener('click', () => {
       if (this.tutorialStep === 'move_hero') {
         this.setTutorialStep('place_sorcsap');
       } else if (this.tutorialStep === 'place_sorcsap') {
-        this.setTutorialStep(
-          this.storage.isTowerUnlocked('rendeles') ? 'place_rendeles' : 'start_shift'
-        );
-      } else if (this.tutorialStep === 'place_rendeles') {
-        this.setTutorialStep('start_shift');
+        this.setTutorialStep('open_door');
+      } else if (this.tutorialStep === 'open_door') {
+        this.game?.beginNightShift();
+      } else if (this.tutorialStep === 'guest_bars') {
+        this.setTutorialStep('guest_weakness');
+      } else if (this.tutorialStep === 'guest_weakness') {
+        this.setTutorialStep('hirnev_bankruptcy');
+      } else if (this.tutorialStep === 'hirnev_bankruptcy') {
+        this.setTutorialStep('ready_battle');
       } else {
-        this.finishTutorial();
+        this.finishTutorial(false);
       }
     });
   }
 
-  // --- INTERAKTÍV 4 LÉPÉSES KOCSMÁROS MONOLÓG OKTATÁS (ÉDESAPÁD HAGYATÉKA) ---
+  // --- INTERAKTÍV 7 LÉPÉSES KOCSMÁROS OKTATÁS (AJTÓ, VENDÉG CSÍKOK, GYENGESÉGEK, HÍRNÉV & CSŐD) ---
   handleTutorialEvent(event, payload) {
     if (this.storage.isTutorialDone()) return;
 
@@ -1800,21 +1804,23 @@ export class TavernUI {
         this.updateTutorialSpotlight();
       }
     } else if (event === 'tower_placed') {
-      const placedType = payload?.typeId;
       if (this.tutorialStep === 'move_hero' || this.tutorialStep === 'place_sorcsap') {
-        if (placedType === 'rendeles' || !this.storage.isTowerUnlocked('rendeles')) {
-          this.setTutorialStep('start_shift');
-        } else {
-          this.setTutorialStep('place_rendeles');
-        }
-      } else if (this.tutorialStep === 'place_rendeles') {
-        if (placedType === 'rendeles' || (this.game && this.game.towers.some((t) => t.typeId === 'rendeles'))) {
-          this.setTutorialStep('start_shift');
-        }
+        this.setTutorialStep('open_door');
       }
-    } else if (event === 'shift_started' && this.tutorialStep) {
-      this.storage.setTutorialDone(true);
-      this.setTutorialStep(null);
+    } else if (event === 'shift_started') {
+      if (
+        this.tutorialStep === 'move_hero' ||
+        this.tutorialStep === 'place_sorcsap' ||
+        this.tutorialStep === 'open_door'
+      ) {
+        // Az ajtó kinyílt — várjuk meg az első belépő vendéget, majd bekarikázzuk őt!
+        this.setTutorialStep('wait_first_guest');
+      }
+    } else if (event === 'guest_in_view') {
+      if (!this.storage.isTutorialDone() && this.tutorialStep !== 'guest_bars' && this.tutorialStep !== 'guest_weakness' && this.tutorialStep !== 'hirnev_bankruptcy' && this.tutorialStep !== 'ready_battle') {
+        this.tutorialTargetGuest = payload || this.game?.getActiveTutorialGuest() || null;
+        this.setTutorialStep('guest_bars');
+      }
     }
   }
 
@@ -1823,6 +1829,17 @@ export class TavernUI {
     if (!step) {
       this.el.tutLayer.classList.add('hidden');
       this.el.tutCircle.classList.add('hidden');
+      this.el.tutCircle.classList.remove('tag-below', 'danger-ring');
+      this.game?.setTutorialPause(false);
+      this.game?.setPadBeacon(null);
+      return;
+    }
+
+    // Átmeneti várakozás, amíg az ajtónyitás után az első vendég belép a terembe
+    if (step === 'wait_first_guest') {
+      this.el.tutLayer.classList.add('hidden');
+      this.el.tutCircle.classList.add('hidden');
+      this.el.tutCircle.classList.remove('tag-below', 'danger-ring');
       this.game?.setTutorialPause(false);
       this.game?.setPadBeacon(null);
       return;
@@ -1830,58 +1847,111 @@ export class TavernUI {
 
     this.el.tutLayer.classList.remove('hidden');
     this.el.tutActions.classList.add('hidden');
+    this.el.tutCircle.classList.remove('tag-below', 'danger-ring');
 
     const setChecklist = (items) => {
       this.el.tutChecklist.innerHTML = items.map((txt) => `<li>${txt}</li>`).join('');
     };
 
+    const sorCost = this.getEffectiveTowerCost('sorcsap');
+
     if (step === 'move_hero') {
-      this.el.tutStepBadge.textContent = '1 / 4';
+      this.game?.setTutorialPause(false);
+      this.el.tutStepBadge.textContent = '1 / 7';
       this.el.tutTitle.textContent = 'OKTATÓ MÓD: ÉDESAPÁD HAGYATÉKA';
       setChecklist([
         'Mozogj a Kocsmárossal a [W][A][S][D] gombokkal!',
         'Sétálj a kijelölt ragyogó építési helyhez!',
       ]);
       this.el.tutBody.innerHTML =
-        'Üdv itthon! <strong>Édesapád ránk hagyta ezt a régi kocsmát</strong> — a mi dolgunk, hogy újra felvirágoztassuk! Mozogj velem a <strong>[W][A][S][D]</strong> gombokkal a ragyogó padlólaphoz: az arany <strong>Házigazda Aurám</strong> felgyorsítja a közeli tornyokat!';
+        'Üdv itthon! <strong>Édesapád ránk hagyta ezt a régi kocsmát</strong> — a mi dolgunk, hogy újra felvirágoztassuk! Mozogj velem a <strong>[W][A][S][D]</strong> gombokkal a ragyogó padlólaphoz: az arany <strong>Házigazda Aurám</strong> felgyorsítja a közeli italtornyokat!';
       this.el.tutCircleTag.textContent = 'Menj ide!';
       this.el.tutActions.classList.remove('hidden');
       this.el.btnTutContinue.textContent = 'Tovább ➔';
       this.game?.setPadBeacon(this.game.getRecommendedTutorialPad());
     } else if (step === 'place_sorcsap') {
-      this.el.tutStepBadge.textContent = '2 / 4';
+      this.game?.setTutorialPause(false);
+      this.el.tutStepBadge.textContent = '2 / 7';
       this.el.tutTitle.textContent = 'OKTATÓ MÓD: AZ ELSŐ SÖRÁGYÚ';
       setChecklist([
-        'Válaszd ki lent a Sörágyú (50) kártyát!',
+        `Válaszd ki lent a Sörágyú (${sorCost} Arany) kártyát!`,
         'Kattints a ragyogó padlólapra az építéshez!',
       ]);
       this.el.tutBody.innerHTML =
-        'Szép munka! Most válaszd ki lent a <strong>Sörágyú</strong> kártyát, és helyezd le a padlólapra! A csapóajtós korsó-kilövő habos sörrel fogadja az este érkező vendégeket, hogy mosolyogva távozzanak.';
+        `Szép munka! Válaszd ki lent a <strong>Sörágyú (${sorCost}g)</strong> kártyát, és helyezd le a padlólapra! Tipp: nyitás előtt érdemes <strong>minden kezdő Aranyadat elkölteni</strong> több Sörágyúra, mert sok vendég érkezik!`;
       this.el.tutCircleTag.textContent = 'Sörágyú!';
       this.game?.setPadBeacon(this.game.getRecommendedTutorialPad());
-    } else if (step === 'place_rendeles') {
-      this.el.tutStepBadge.textContent = '3 / 4';
-      this.el.tutTitle.textContent = 'OKTATÓ MÓD: RENDELÉSFELVEVŐ PULT';
+    } else if (step === 'open_door') {
+      this.game?.setTutorialPause(false);
+      this.el.tutStepBadge.textContent = '3 / 7';
+      this.el.tutTitle.textContent = 'OKTATÓ MÓD: KOCSMA MEGNYITÁSA';
       setChecklist([
-        'Válaszd ki lent a Pult (70) kártyát!',
-        'Tedd le az ösvény mellé a gyengeségek felfedéséhez!',
+        'Minden nap zárt ajtóval indul — addig szabadon építkezhetsz!',
+        'Sétálj a bekarikázott BEJÁRAT ajtóhoz és nyomj [E]-t a nyitáshoz!',
       ]);
       this.el.tutBody.innerHTML =
-        'Minden vendégnek megvan a maga kedvenc itala! Helyezz le egy <strong>Rendelésfelvevő pultot</strong> az ösvény mellé, így egyből látod a fejük felett, mivel szolgálhatod ki őket a leggyorsabban!';
-      this.el.tutCircleTag.textContent = 'Pult!';
-      this.game?.setPadBeacon(this.game.getRecommendedTutorialPad());
-    } else if (step === 'start_shift') {
-      this.el.tutStepBadge.textContent = '4 / 4';
-      this.el.tutTitle.textContent = 'OKTATÓ MÓD: ESTI NYITÁS (18:00)';
-      setChecklist([
-        'Minden nap zárva indul: nyugodtan állítsd be a tornyokat!',
-        'Sétálj a Kocsmaajtóhoz (BEJÁRAT) és nyomj [E]-t a nyitáshoz!',
-      ]);
-      this.el.tutBody.innerHTML =
-        'Minden készen áll! <strong>Sétálj oda a BEJÁRAT ajtóhoz és nyomj [E]-t</strong> a nyitáshoz (vagy kattints az alábbi gombra)! <strong>18:00-tól 04:00-ig</strong> folyamatosan érkeznek a vendégek — vigyázz a <strong>Hírnevedre</strong>, mert ha 0-ra csökken, bezár a kocsma!';
-      this.el.tutCircleTag.textContent = '[E] Ajtónál!';
+        'Minden este <strong>zárt kocsmaajtóval</strong> indul, hogy nyugodtan elrendezd a tornyokat! Ha leraktad a Sörágyúidat, <strong>sétálj a bekarikázott BEJÁRAT ajtóhoz és nyomj [E]-t</strong> a nyitáshoz (vagy kattints a gombra)!';
+      this.el.tutCircleTag.textContent = 'BEJÁRAT [E]!';
       this.el.tutActions.classList.remove('hidden');
       this.el.btnTutContinue.textContent = 'Kocsma kinyitása (18:00) ➔';
+      this.game?.setPadBeacon(null);
+    } else if (step === 'guest_bars') {
+      this.game?.setTutorialPause(true);
+      this.el.tutStepBadge.textContent = '4 / 7';
+      this.el.tutTitle.textContent = 'OKTATÓ MÓD: ALKOHOL TŰRÉS & KISZOLGÁLTSÁG';
+      setChecklist([
+        'Felső (kék) csík: Tűréshatár — a vendég alkohol tűrése!',
+        'Alsó (arany) csík: Kiszolgáltság — 100%-nál boldogan fizet és távozik!',
+      ]);
+      this.el.tutBody.innerHTML =
+        'Megjött az első vendég! Nézd meg a feje feletti <strong>két csíkot</strong>:<br/>• A <strong>FELSŐ (kék) csík a Tűréshatár (alkohol tűrés)</strong> — amíg ez nem nullázódik le, a sima italok először ezt bontják!<br/>• Az <strong>ALSÓ (arany) csík a Kiszolgáltság</strong> — amint eléri a 100%-ot, a vendég vidáman <strong>Aranyat</strong> fizet és kisétál!';
+      this.el.tutCircleTag.textContent = 'Felső = Alkohol tűrés!';
+      this.el.tutActions.classList.remove('hidden');
+      this.el.btnTutContinue.textContent = 'Értem, tovább! ➔';
+      this.game?.setPadBeacon(null);
+    } else if (step === 'guest_weakness') {
+      this.game?.setTutorialPause(true);
+      this.el.tutStepBadge.textContent = '5 / 7';
+      this.el.tutTitle.textContent = 'OKTATÓ MÓD: ITALGYENGESÉGEK (?)';
+      setChecklist([
+        'Minden vendégnek van egy rejtett italgyengesége (?).',
+        'A gyengeség-ital azonnal átüti a kék Alkohol tűrés csíkot!',
+      ]);
+      this.el.tutBody.innerHTML =
+        'Látod a <strong>(?) jelet</strong> a vendég feje fölött? Minden vendégtípus gyenge egy bizonyos italra (pl. Melós → <strong>Pálinka</strong>, Hölgy → <strong>Koktél</strong>, Úriember → <strong>Rum</strong>)! A gyengesége <strong>azonnal átugorja a felső kék Tűréshatárt</strong>! Később a <strong>Rendelésfelvevő pult</strong> felfedi a ? ikont, és vigyázz: egyes vendégek bizonyos italokat <strong>ki is köpnek (immunisak)</strong>, a sört pedig 3 nap után megszokják!';
+      this.el.tutCircleTag.textContent = 'Gyengeség (?)';
+      this.el.tutActions.classList.remove('hidden');
+      this.el.btnTutContinue.textContent = 'Tovább ➔';
+      this.game?.setPadBeacon(null);
+    } else if (step === 'hirnev_bankruptcy') {
+      this.game?.setTutorialPause(true);
+      this.el.tutStepBadge.textContent = '6 / 7';
+      this.el.tutTitle.textContent = 'OKTATÓ MÓD: HÍRNÉV ÉS CSŐD';
+      setChecklist([
+        'Józan vendég a pultnál → Hírnév-veszteség!',
+        'Ha a HÍRNÉV 0-ra csökken → bezár a kocsma és ÚJ KOCSMÁT kell nyitnod!',
+      ]);
+      this.el.tutBody.innerHTML =
+        'Figyelj a bal felső <strong>HÍRNÉV</strong> jelvényre — ez egyszerre a kocsmád élete és fejlesztési valutája! Ha egy vendég <strong>józanul eléri a Söntéspultot</strong>, dühös beszólással Hírnevet visz el. <strong>Ha a Hírneved 0-ra (vagy alá) csökken, csődbe megy a kocsma és ÚJ KOCSMÁT KELL NYITNOD az 1. Naptól!</strong> (Ilyenkor a megmaradt <strong>Tapasztalatodból</strong> örökre erősítheted a Kocsmárost!)';
+      this.el.tutCircleTag.textContent = 'HÍRNÉV = ÉLET!';
+      this.el.tutCircle.classList.add('tag-below', 'danger-ring');
+      this.el.tutActions.classList.remove('hidden');
+      this.el.btnTutContinue.textContent = 'Tovább ➔';
+      this.game?.setPadBeacon(null);
+    } else if (step === 'ready_battle') {
+      this.game?.setTutorialPause(true);
+      this.el.tutStepBadge.textContent = '7 / 7';
+      this.el.tutTitle.textContent = 'OKTATÓ MÓD: SOK SIKERT, KOCSMÁROS!';
+      setChecklist([
+        'Szolgáld ki a vendégeket hajnali 04:00-ig!',
+        'Nap végén az Emeleti hálószobában [E] fejleszd a kocsmát!',
+      ]);
+      this.el.tutBody.innerHTML =
+        'Minden éjszaka <strong>18:00-tól 04:00-ig</strong> tart! Költsd el folyamatosan az Aranyadat új tornyokra, reggel pedig az <strong>Emeleti hálószobában [E]</strong> a <strong>Parafatablán</strong> oldhatsz fel új ágyúkat és felújításokat. Induljon az első este — tegyük büszkévé édesapádat!';
+      this.el.tutCircleTag.textContent = '18:00 → 04:00';
+      this.el.tutCircle.classList.add('tag-below');
+      this.el.tutActions.classList.remove('hidden');
+      this.el.btnTutContinue.textContent = 'Kezdődjék az este! 🍺';
       this.game?.setPadBeacon(null);
     }
 
@@ -1889,7 +1959,7 @@ export class TavernUI {
   }
 
   updateTutorialSpotlight() {
-    if (!this.tutorialStep || !this.game) return;
+    if (!this.tutorialStep || this.tutorialStep === 'wait_first_guest' || !this.game) return;
 
     let cx = null;
     let cy = null;
@@ -1923,31 +1993,54 @@ export class TavernUI {
           this.el.tutCircleTag.textContent = 'Sörágyú!';
         }
       }
-    } else if (this.tutorialStep === 'place_rendeles') {
-      if (this.game.selectedBuildType === 'rendeles') {
-        const pad = this.game.getRecommendedTutorialPad();
-        if (pad) {
-          const p = this.game.projectToScreen(pad.x, 0.2, pad.z);
-          cx = p.x;
-          cy = p.y;
-          size = 98;
-          this.el.tutCircleTag.textContent = 'Építs ide!';
-        }
-      } else {
-        const card = this.buildCardEls.get('rendeles');
-        if (card) {
-          const r = card.getBoundingClientRect();
-          cx = r.left + r.width / 2;
-          cy = r.top + r.height / 2;
-          size = 108;
-          this.el.tutCircleTag.textContent = 'Pult!';
-        }
+    } else if (this.tutorialStep === 'open_door') {
+      const fd = this.game.env?.frontDoor;
+      if (fd?.labelPos) {
+        const p = this.game.projectToScreen(fd.labelPos.x, 1.4, fd.labelPos.z);
+        cx = p.x;
+        cy = p.y;
+        size = 128;
       }
-    } else if (this.tutorialStep === 'start_shift') {
-      const r = this.el.btnTutContinue.getBoundingClientRect();
-      cx = r.left + r.width / 2;
-      cy = r.top + r.height / 2;
-      size = Math.max(r.width + 24, 128);
+    } else if (this.tutorialStep === 'guest_bars') {
+      const g =
+        (this.tutorialTargetGuest && this.tutorialTargetGuest.state === 'walking'
+          ? this.tutorialTargetGuest
+          : this.game.getActiveTutorialGuest()) || null;
+      if (g) {
+        this.tutorialTargetGuest = g;
+        const p = this.game.projectToScreen(g.mesh.position.x, 1.65, g.mesh.position.z);
+        cx = p.x;
+        cy = p.y;
+        size = 142;
+      }
+    } else if (this.tutorialStep === 'guest_weakness') {
+      const g =
+        (this.tutorialTargetGuest && this.tutorialTargetGuest.state === 'walking'
+          ? this.tutorialTargetGuest
+          : this.game.getActiveTutorialGuest()) || null;
+      if (g) {
+        this.tutorialTargetGuest = g;
+        const p = this.game.projectToScreen(g.mesh.position.x, 2.35, g.mesh.position.z);
+        cx = p.x;
+        cy = p.y;
+        size = 112;
+      }
+    } else if (this.tutorialStep === 'hirnev_bankruptcy') {
+      const badgeEl = this.el.btnSkillTree || document.getElementById('hud-hirnev');
+      if (badgeEl) {
+        const r = badgeEl.getBoundingClientRect();
+        cx = r.left + r.width / 2;
+        cy = r.top + r.height / 2;
+        size = Math.max(r.width + 24, 114);
+      }
+    } else if (this.tutorialStep === 'ready_battle') {
+      const clockEl = document.querySelector('.hud-wave-plaque') || this.el.hudClock;
+      if (clockEl) {
+        const r = clockEl.getBoundingClientRect();
+        cx = r.left + r.width / 2;
+        cy = r.top + r.height / 2;
+        size = Math.max(r.width + 18, 128);
+      }
     }
 
     if (cx !== null && cy !== null) {
@@ -1962,10 +2055,12 @@ export class TavernUI {
     }
   }
 
-  finishTutorial() {
+  finishTutorial(wasSkipped = false) {
     this.storage.setTutorialDone(true);
     this.setTutorialStep(null);
-    this.game?.beginNightShift();
+    if (wasSkipped && this.game && !this.game.shiftActive && this.game.waitingDoorOpen) {
+      this.showBanner('Oktatás kihagyva — állítsd be a tornyokat, majd nyisd ki a BEJÁRAT ajtót [E]-vel!', 'gold');
+    }
   }
 
   refreshMainMenuStats() {

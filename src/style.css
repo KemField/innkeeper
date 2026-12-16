@@ -2810,6 +2810,28 @@ body {
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
 }
 
+.tutorial-circle.tag-below .tutorial-circle-tag {
+  top: auto;
+  bottom: -28px;
+}
+
+.tutorial-circle.danger-ring {
+  border-color: #ff6b6b;
+  box-shadow:
+    0 0 0 4px rgba(255, 82, 82, 0.28),
+    0 0 26px rgba(255, 70, 70, 0.88),
+    inset 0 0 18px rgba(255, 90, 90, 0.3);
+}
+
+.tutorial-circle.danger-ring .tutorial-circle-pulse {
+  border-color: rgba(255, 95, 95, 0.85);
+}
+
+.tutorial-circle.danger-ring .tutorial-circle-tag {
+  border-color: #ff7b7b;
+  color: #ffd6d6;
+}
+
 /* Bal felső pergamen feladat-tekercs (Oktató mód) */
 .tutorial-scroll {
   position: fixed;
