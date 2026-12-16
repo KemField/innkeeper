@@ -5018,3 +5018,29 @@ body {
 .slot-pay-item.tier-jackpot strong {
   color: #ffe57d;
 }
+
+/* Fejlesztés előtte > utána kiemelés (Parafatabla, Kézikönyv, Körmenü tooltip) */
+.stat-jump {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: rgba(16, 10, 5, 0.45);
+  border: 1px solid rgba(255, 215, 110, 0.32);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.stat-jump .sj-old {
+  color: #cbb896;
+}
+
+.stat-jump .sj-arrow {
+  color: #ffd75e;
+  font-weight: 900;
+}
+
+.stat-jump .sj-new {
+  color: #7ef59a;
+}

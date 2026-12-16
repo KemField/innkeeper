@@ -930,8 +930,9 @@ export class TavernGame {
     this.rangeFill.visible = false;
   }
 
-  getTowerRange(tower) {
+  getTowerRange(tower, overrideLevel = null) {
     const spec = TOWERS[tower.typeId];
+    const lvl = overrideLevel ?? tower.level;
     const bonuses = this.storage.getBonuses();
     let mult = bonuses.globalRangeMult || 1;
     if (tower.typeId === 'sorcsap') mult = bonuses.rangeMult.sor;
@@ -940,12 +941,12 @@ export class TavernGame {
     else if (tower.typeId === 'rum') mult = bonuses.rangeMult.rum;
     else if (tower.typeId === 'rendeles') mult = bonuses.rangeMult.rendeles;
     else if (spec.kind === 'station') mult = bonuses.rangeMult.station;
-    return spec.range * (1 + (tower.level - 1) * 0.12) * mult;
+    return spec.range * (1 + (lvl - 1) * 0.12) * mult;
   }
 
-  getTowerStats(tower) {
+  getTowerStats(tower, overrideLevel = null) {
     const spec = TOWERS[tower.typeId];
-    const lvl = tower.level;
+    const lvl = overrideLevel ?? tower.level;
     const bonuses = this.storage.getBonuses();
 
     if (spec.kind === 'turret') {
@@ -959,7 +960,7 @@ export class TavernGame {
           ? 2.2
           : spec.splashRadius || 0;
       return {
-        range: this.getTowerRange(tower),
+        range: this.getTowerRange(tower, lvl),
         fireRate: spec.fireRate * (1 + (lvl - 1) * 0.10) * rateMult,
         toleranceDamage: spec.toleranceDamage * lvlMult * potency,
         intoxicationDamage: spec.intoxicationDamage * lvlMult * potency,
@@ -969,7 +970,7 @@ export class TavernGame {
 
     if (tower.typeId === 'rendeles') {
       return {
-        range: this.getTowerRange(tower),
+        range: this.getTowerRange(tower, lvl),
         scanBonus: 1 + (lvl - 1) * 0.12 + bonuses.stationScanBonusAdd,
       };
     }
@@ -977,7 +978,7 @@ export class TavernGame {
     const extraHold = tower.typeId === 'darts' ? bonuses.dartsHoldBonus : bonuses.biliardHoldBonus;
     const extraSlots = tower.typeId === 'biliard' ? bonuses.biliardExtraSlot : 0;
     return {
-      range: this.getTowerRange(tower),
+      range: this.getTowerRange(tower, lvl),
       maxTargets: spec.maxTargets + extraSlots,
       holdDuration: spec.holdDuration + (lvl - 1) * 0.65 + extraHold,
       reengageCooldown: Math.max(4.0, spec.reengageCooldown - (lvl - 1) * 0.7),

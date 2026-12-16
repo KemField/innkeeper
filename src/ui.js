@@ -9,6 +9,7 @@ import {
   TOWER_ORDER,
   WORLD_REGIONS,
   WORLD_REGION_ORDER,
+  fmtUpgradeJump,
   rollSlotOutcome,
 } from './config.js';
 
@@ -1719,18 +1720,28 @@ export class TavernUI {
       const spec = TOWERS[t.typeId];
       const stats = this.game.getTowerStats(t);
       const upState = this.game.getUpgradeStatus(t);
+      const nextStats = t.level < 3 ? this.game.getTowerStats(t, t.level + 1) : null;
+      const showCompare = nextStats && upState.status !== 'max';
+
       const detail =
         spec.kind === 'turret'
-          ? `Hatótáv: ${stats.range.toFixed(1)} m • Tűzgyorsaság: ${stats.fireRate.toFixed(2)}/mp • Kiszolgálás: ${Math.round(stats.intoxicationDamage)}%`
+          ? showCompare
+            ? `Hatótáv: ${fmtUpgradeJump(`${stats.range.toFixed(1)} m`, `${nextStats.range.toFixed(1)} m`)}<br/>Tűzgyorsaság: ${fmtUpgradeJump(`${stats.fireRate.toFixed(2)}/mp`, `${nextStats.fireRate.toFixed(2)}/mp`)}<br/>Kiszolgálás: ${fmtUpgradeJump(`${Math.round(stats.intoxicationDamage)}%`, `${Math.round(nextStats.intoxicationDamage)}%`)} • Pajzsbontás: ${fmtUpgradeJump(stats.toleranceDamage.toFixed(1), nextStats.toleranceDamage.toFixed(1))}`
+            : `Hatótáv: ${stats.range.toFixed(1)} m • Tűzgyorsaság: ${stats.fireRate.toFixed(2)}/mp • Kiszolgálás: ${Math.round(stats.intoxicationDamage)}%`
           : t.typeId === 'rendeles'
-          ? `Szkennelési táv: ${stats.range.toFixed(1)} m • Bónusz: +${Math.round((stats.scanBonus - 1) * 100)}%`
+          ? showCompare
+            ? `Szkennelési táv: ${fmtUpgradeJump(`${stats.range.toFixed(1)} m`, `${nextStats.range.toFixed(1)} m`)}<br/>Bónusz: ${fmtUpgradeJump(`+${Math.round((stats.scanBonus - 1) * 100)}%`, `+${Math.round((nextStats.scanBonus - 1) * 100)}%`)}`
+            : `Szkennelési táv: ${stats.range.toFixed(1)} m • Bónusz: +${Math.round((stats.scanBonus - 1) * 100)}%`
+          : showCompare
+          ? `Hatótáv: ${fmtUpgradeJump(`${stats.range.toFixed(1)} m`, `${nextStats.range.toFixed(1)} m`)}<br/>Feltartás: ${fmtUpgradeJump(`${stats.holdDuration.toFixed(1)} mp`, `${nextStats.holdDuration.toFixed(1)} mp`)} (${stats.maxTargets} fő)`
           : `Hatótáv: ${stats.range.toFixed(1)} m • Feltartás: ${stats.holdDuration.toFixed(1)} mp (${stats.maxTargets} fő)`;
+
       if (upState.status === 'locked') {
         this.showTooltip(
           e.clientX,
           e.clientY,
-          `${spec.name} — Fejlesztés zárolva`,
-          `${detail}<br/><span style="color:#d8a8ff">Oldd fel a <strong>${upState.reqSkillName}</strong> csomópontot a Képességfán Hírnévért!</span>`
+          `${spec.name} — Fejlesztés zárolva (${t.level} > ${t.level + 1}. szint)`,
+          `${detail}<br/><span style="color:#d8a8ff">Oldd fel a <strong>${upState.reqSkillName}</strong> csomópontot a Parafatablán Hírnévért!</span>`
         );
       } else {
         this.showTooltip(
@@ -1738,9 +1749,9 @@ export class TavernUI {
           e.clientY,
           upState.status === 'max'
             ? `${spec.name} (Max. szint)`
-            : `Fejlesztés → ${t.level + 1}. szint (${upState.cost}g)`,
+            : `Fejlesztés: ${t.level}. szint > ${t.level + 1}. szint (${upState.cost}g)`,
           `${detail}<br/><span style="color:#79f298">${
-            upState.status === 'max' ? 'Maximális szint elérve!' : '+35% erő, +12% hatótáv!'
+            upState.status === 'max' ? 'Maximális szint elérve!' : '+25% erő, +10% tűzgyorsaság, +12% hatótáv!'
           }</span>`
         );
       }

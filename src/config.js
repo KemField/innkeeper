@@ -728,6 +728,12 @@ export const ABILITIES = {
 };
 
 // 3 ÁGÚ PERGAMEN KÉPESSÉGFA SZINERGIA-HIDAKKAL (a tervrajz pontos elrendezése!)
+// Fejlesztés ugrás formázó: régi > új (pl. "+10% > +20%")
+export function fmtUpgradeJump(cur, next) {
+  return `<span class="stat-jump"><span class="sj-old">${cur}</span> <span class="sj-arrow">&gt;</span> <span class="sj-new">${next}</span></span>`;
+}
+
+// 3 oszlopos Képességfa (Söntés és Arzenál, Kocsma Felújítása, Kocsmáros Tapasztalat)
 export const SKILL_TREE_NODES = [
   // ================= 1. ÁG: SÖNTÉS ÉS ARZENÁL (5 oszlop × 4-5 sor + 6 szinergia-híd) =================
   // --- 1. OSZLOP: SÖRÁGYÚ ---
@@ -1108,7 +1114,7 @@ export const SKILL_TREE_NODES = [
       const unlockedCounts = [4, 6, 9, 11];
       return r >= 3
         ? 'Minden törött padlódeszka megjavítva! Mind a 11 főtermi építőhely elérhető.'
-        : `Megjavítja a törött, beszakadt padlódeszkákat: ${unlockedCounts[r]} → ${unlockedCounts[r + 1]} főtermi építőhely oldódik fel!`;
+        : `Megjavítja a törött, beszakadt padlódeszkákat: ${fmtUpgradeJump(unlockedCounts[r], unlockedCounts[r + 1])} főtermi építőhely!`;
     },
   },
   {
@@ -1157,7 +1163,7 @@ export const SKILL_TREE_NODES = [
     effectText: (r) =>
       r >= 2
         ? '4 ragyogó kovácsoltvas csillár világítja be a termet: +30% hatótáv minden toronynak — igazán előkelő hely lett!'
-        : `Kovácsoltvas gyertyás csillárokat akaszt a gerendákra: +${(r + 1) * 15}% hatótáv minden italtoronynak! Az előkelő ragyogás messziről feltűnik…`,
+        : `Kovácsoltvas gyertyás csillárokat akaszt a gerendákra: ${fmtUpgradeJump(`+${r * 15}%`, `+${(r + 1) * 15}%`)} hatótáv minden italtoronynak! Az előkelő ragyogás messziről feltűnik…`,
   },
   {
     id: 'asztalok',
@@ -1172,8 +1178,8 @@ export const SKILL_TREE_NODES = [
     requires: ['padloDeszkak'],
     effectText: (r) =>
       r >= 3
-        ? 'Teljes tölgyfa berendezés: több esti vendég, +45% Arany és +45% Hírnév bevétel!'
-        : `Tölgyfa asztalokat, padokat és korsókat helyez ki a terembe: több esti vendéget vonz (+${(r + 1) * 15}% Arany és Hírnév bevétel)!`,
+        ? 'Teljes tölgyfa berendezés: több esti vendég, +36% Arany és +36% Hírnév bevétel (+60g kezdő Arany)!'
+        : `Tölgyfa asztalokat, padokat és korsókat helyez ki: ${fmtUpgradeJump(`+${r * 12}%`, `+${(r + 1) * 12}%`)} Arany/Hírnév bevétel és ${fmtUpgradeJump(`+${r * 20}g`, `+${(r + 1) * 20}g`)} kezdő Arany!`,
   },
   {
     id: 'sontespult',
@@ -1187,10 +1193,10 @@ export const SKILL_TREE_NODES = [
     costStep: 22,
     requires: ['padloDeszkak'],
     effectText: (r) => {
-      const red = ['0%', '20%', '40%'];
+      const red = ['-0%', '-20%', '-40%'];
       return r >= 2
         ? 'Vasalt tölgyfa Söntéspult óriás hordópiramissal: -40% Hírnév-veszteség, ha józan vendég ér a pulthoz!'
-        : `Megerősíti a düledező pultot vasalt tölgyfára és söröshordókra: józan vendégek Hírnév-büntetése ${red[r]} → ${red[r + 1]} csökkentés!`;
+        : `Megerősíti a düledező pultot vasalt tölgyfára: józan vendégek Hírnév-büntetése ${fmtUpgradeJump(red[r], red[r + 1])} csökkentés!`;
     },
   },
   {
@@ -1292,7 +1298,7 @@ export const SKILL_TREE_NODES = [
     effectText: (r) =>
       r >= 5
         ? 'MAX: +60% Kocsmáros WASD mozgási sebesség örökre!'
-        : `+${(r + 1) * 12}% Kocsmáros WASD mozgási sebesség a teremben.`,
+        : `Kocsmáros WASD mozgási sebesség: ${fmtUpgradeJump(`+${r * 12}%`, `+${(r + 1) * 12}%`)} a teremben.`,
   },
   {
     id: 'hazigazdaAura',
@@ -1307,8 +1313,12 @@ export const SKILL_TREE_NODES = [
     costStep: 2,
     requires: [],
     effectText: (r) => {
-      const nextR = Math.min(5, r + 1);
-      return `Az arany Házigazda Aura (${(4.2 + nextR * 0.65).toFixed(1)} m) +${15 + nextR * 8}% újratöltési gyorsítást ad a közeli tornyoknak!`;
+      if (r >= 5) {
+        return `MAX: Házigazda Aura ${(4.2 + 5 * 0.65).toFixed(1)} m sugár és +${15 + 5 * 8}% torony újratöltés örökre!`;
+      }
+      const curR = (4.2 + r * 0.65).toFixed(1);
+      const nextR = (4.2 + (r + 1) * 0.65).toFixed(1);
+      return `Házigazda Aura sugár: ${fmtUpgradeJump(`${curR} m`, `${nextR} m`)} és újratöltés: ${fmtUpgradeJump(`+${15 + r * 8}%`, `+${15 + (r + 1) * 8}%`)}!`;
     },
   },
   {
@@ -1324,8 +1334,10 @@ export const SKILL_TREE_NODES = [
     costStep: 2,
     requires: [],
     effectText: (r) => {
-      const nextR = Math.min(4, r + 1);
-      return `Darts, Biliárd vagy Pult mellett állva +${nextR * 35}% gyorsabban pörögnek az állomások időzítői!`;
+      if (r >= 4) {
+        return 'MAX: Darts, Biliárd vagy Pult mellett állva +140% gyorsabban pörögnek az állomások időzítői!';
+      }
+      return `Állomás-gyorsítás mellettük állva: ${fmtUpgradeJump(`+${r * 35}%`, `+${(r + 1) * 35}%`)}!`;
     },
   },
   {
@@ -1341,13 +1353,11 @@ export const SKILL_TREE_NODES = [
     costStep: 4,
     requires: [],
     effectText: (r) => {
-      const windows = ['00:00–02:00 (2 óra)', '22:00–03:00 (5 óra)', '20:00–04:00 (8 óra)'];
+      const stages = ['Nincs', '00:00–02:00 (-45%)', '22:00–03:00 (-50%)', '20:00–04:00 (-55%)'];
       if (r >= 3) {
-        return `MAX: A Törzsvendég ${windows[2]} között járkál a kocsmában, dumál és feltartja a vendégeket (-55% lassítás)!`;
+        return `MAX: A Törzsvendég 20:00–04:00 között járkál a kocsmában, dumál és feltartja a vendégeket (-55% lassítás)!`;
       }
-      const nextIdx = Math.min(2, r);
-      const slowPct = [45, 50, 55][nextIdx];
-      return `${r === 0 ? 'Feloldja a Törzsvendéget' : 'Tovább marad a Törzsvendég'}: ${windows[nextIdx]} között feltartja és lassítja (-${slowPct}%) a vendégeket!`;
+      return `Törzsvendég jelenléte: ${fmtUpgradeJump(stages[r], stages[r + 1])} — dumál és feltartja a vendégeket!`;
     },
   },
   {
@@ -1363,8 +1373,10 @@ export const SKILL_TREE_NODES = [
     costStep: 2,
     requires: [],
     effectText: (r) => {
-      const nextR = Math.min(5, r + 1);
-      return `+${nextR * 10}% kezdő Arany és +${nextR * 7}% vendég Arany-borravaló minden új kocsmában!`;
+      if (r >= 5) {
+        return 'MAX: +50% kezdő Arany és +35% vendég Arany-borravaló minden új kocsmában!';
+      }
+      return `Kezdő Arany: ${fmtUpgradeJump(`+${r * 10}%`, `+${(r + 1) * 10}%`)} • Vendég borravaló: ${fmtUpgradeJump(`+${r * 7}%`, `+${(r + 1) * 7}%`)}!`;
     },
   },
   {
@@ -1380,8 +1392,10 @@ export const SKILL_TREE_NODES = [
     costStep: 2,
     requires: [],
     effectText: (r) => {
-      const nextR = Math.min(5, r + 1);
-      return `+${nextR * 4} kezdő Hírnév új kocsmanyitáskor és +${nextR * 8}% napi Hírnév-bevétel!`;
+      if (r >= 5) {
+        return 'MAX: +20 kezdő Hírnév új kocsmanyitáskor és +40% napi Hírnév-bevétel!';
+      }
+      return `Kezdő Hírnév: ${fmtUpgradeJump(`+${r * 4}`, `+${(r + 1) * 4}`)} • Napi Hírnév-bevétel: ${fmtUpgradeJump(`+${r * 8}%`, `+${(r + 1) * 8}%`)}!`;
     },
   },
   {
@@ -1397,8 +1411,10 @@ export const SKILL_TREE_NODES = [
     costStep: 3,
     requires: [],
     effectText: (r) => {
-      const nextR = Math.min(4, r + 1);
-      return `-${nextR * 8}% Hírnév-veszteség, amikor egy józan vendég eléri a Söntéspultot!`;
+      if (r >= 4) {
+        return 'MAX: -32% Hírnév-veszteség, amikor egy józan vendég eléri a Söntéspultot!';
+      }
+      return `Hírnév-veszteség csökkentése kiszökéskor: ${fmtUpgradeJump(`-${r * 8}%`, `-${(r + 1) * 8}%`)}!`;
     },
   },
   {
@@ -1414,8 +1430,10 @@ export const SKILL_TREE_NODES = [
     costStep: 3,
     requires: [],
     effectText: (r) => {
-      const nextR = Math.min(5, r + 1);
-      return `+${nextR * 8}% alap italhatás és pajzsbontás MINDEN italtoronynak örökre!`;
+      if (r >= 5) {
+        return 'MAX: +40% alap italhatás és pajzsbontás MINDEN italtoronynak örökre!';
+      }
+      return `Minden italtorony alap ereje: ${fmtUpgradeJump(`+${r * 8}%`, `+${(r + 1) * 8}%`)} örökre!`;
     },
   },
   {
@@ -1432,9 +1450,11 @@ export const SKILL_TREE_NODES = [
     costStep: 3,
     requires: [],
     effectText: (r) => {
-      if (r === 0) return '1. szint: Feloldja „A ház ajándéka” [1] aktív képességet (ingyenes összehangolt sortűz minden toronyból)!';
-      const bonusLvl = Math.min(3, r);
-      return `${r >= 4 ? 'MAX: ' : 'Következő szint: '}-${bonusLvl * 14}% újratöltési idő és kritikus sortűz (+${bonusLvl * 35}% sebzés)!`;
+      if (r === 0) return `Feloldja „A ház ajándéka” [1] képességet (${fmtUpgradeJump('Zárolva', 'Aktív sortűz')})!`;
+      if (r >= 4) return 'MAX: -42% újratöltési idő és kritikus sortűz (+105% sebzés)!';
+      const curBonus = Math.max(0, r - 1);
+      const nextBonus = r;
+      return `Újratöltés: ${fmtUpgradeJump(`-${curBonus * 14}%`, `-${nextBonus * 14}%`)} • Sortűz erő: ${fmtUpgradeJump(`+${curBonus * 35}%`, `+${nextBonus * 35}%`)}!`;
     },
   },
   {
@@ -1451,9 +1471,11 @@ export const SKILL_TREE_NODES = [
     costStep: 3,
     requires: [],
     effectText: (r) => {
-      if (r === 0) return '1. szint: Feloldja a „Záróra-kolomp” [2] aktív képességet (hátralöki és megtántorítja a Söntéspulthoz közeli vendégeket)!';
-      const bonusLvl = Math.min(3, r);
-      return `${r >= 4 ? 'MAX: ' : 'Következő szint: '}+${bonusLvl * 28}% erősebb hátralökés és +${(bonusLvl * 1.1).toFixed(1)} mp extra bénítás!`;
+      if (r === 0) return `Feloldja a „Záróra-kolomp” [2] képességet (${fmtUpgradeJump('Zárolva', 'Hátralökés + bénítás')})!`;
+      if (r >= 4) return 'MAX: +84% erősebb hátralökés és +3,3 mp extra bénítás!';
+      const curBonus = Math.max(0, r - 1);
+      const nextBonus = r;
+      return `Hátralökés: ${fmtUpgradeJump(`+${curBonus * 28}%`, `+${nextBonus * 28}%`)} • Extra bénítás: ${fmtUpgradeJump(`+${(curBonus * 1.1).toFixed(1)} mp`, `+${(nextBonus * 1.1).toFixed(1)} mp`)}!`;
     },
   },
   {
@@ -1470,9 +1492,11 @@ export const SKILL_TREE_NODES = [
     costStep: 4,
     requires: [],
     effectText: (r) => {
-      if (r === 0) return '1. szint: Feloldja az „Óriáshordó” [3] aktív képességet (óriás hordót gurít végig a pulttól az ösvényen)!';
-      const bonusLvl = Math.min(3, r);
-      return `${r >= 4 ? 'MAX: ' : 'Következő szint: '}Szélesebb Óriáshordó (+${bonusLvl * 28}% hatótáv) és lassító sörhab-ösvény!`;
+      if (r === 0) return `Feloldja az „Óriáshordó” [3] képességet (${fmtUpgradeJump('Zárolva', 'Guruló óriáshordó')})!`;
+      if (r >= 4) return 'MAX: +84% hordó-szélesség és 12,0 mp lassító sörhab-ösvény!';
+      const curBonus = Math.max(0, r - 1);
+      const nextBonus = r;
+      return `Hordó-szélesség: ${fmtUpgradeJump(`+${curBonus * 28}%`, `+${nextBonus * 28}%`)} • Sörhab-ösvény: ${fmtUpgradeJump(curBonus === 0 ? 'Nincs' : `${(4.5 + curBonus * 2.5).toFixed(1)} mp`, `${(4.5 + nextBonus * 2.5).toFixed(1)} mp`)}!`;
     },
   },
   {
@@ -1490,10 +1514,14 @@ export const SKILL_TREE_NODES = [
     requires: [],
     effectText: (r) => {
       if (r === 0) {
-        return 'MESTER KÉPESSÉG (11. NAP+ ELLENSZERE!): A Házigazda Aurád (valamint a Záróra-kolomp és Óriáshordó) azonnal MEGTÖRI a 11. naptól érkező Acélgyomrú vendégek -85%-os védelmét!';
+        return `MESTER KÉPESSÉG (11. NAP+ ELLENSZERE!): ${fmtUpgradeJump('Acélgyomor (-85%)', 'Páncél megtörése')} — a Házigazda Aurád, Kolomp és Hordó megtöri a 11. napi páncélt!`;
       }
-      const bonusPct = Math.min(2, r) * 15;
-      return `${r >= 3 ? 'MAX: ' : 'Következő szint: '}Megtöri az Acélgyomrú vendégek páncélját, és +${bonusPct}% extra italhatást kapnak minden toronytól!`;
+      if (r >= 3) {
+        return 'MAX: Megtöri az Acélgyomrú vendégek páncélját, és +30% extra italhatást kapnak minden toronytól!';
+      }
+      const curPct = Math.max(0, r - 1) * 15;
+      const nextPct = r * 15;
+      return `Acélgyomrú vendégekre extra italhatás: ${fmtUpgradeJump(`+${curPct}%`, `+${nextPct}%`)} minden toronytól!`;
     },
   },
 ];
