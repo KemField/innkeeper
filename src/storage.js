@@ -154,6 +154,19 @@ export class MetaStorage {
     this.save();
   }
 
+  hasSavedProgress() {
+    const d = this.data;
+    if (!d) return false;
+    if (!d.needsRegionPick) return true;
+    if ((d.currentDay || 1) > 1 || (d.runsPlayed || 0) > 0 || (d.tavernsOpened || 1) > 1) return true;
+    if ((d.xp || 0) > 0 || (d.totalServed || 0) > 0) return true;
+    if (d.tavernGold !== null || (Array.isArray(d.tavernTowers) && d.tavernTowers.length > 0)) return true;
+    if (Object.values(d.skills || {}).some((v) => v > 0)) return true;
+    if (Object.values(d.permanentJackpots || {}).some((v) => v > 0)) return true;
+    if (Array.isArray(d.discoveredGuests) && d.discoveredGuests.length > 0) return true;
+    return false;
+  }
+
   isTutorialDone() {
     return !!this.data.tutorialDone;
   }

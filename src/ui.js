@@ -688,7 +688,12 @@ export class TavernUI {
       menuServed: document.getElementById('menu-served'),
       btnStartRun: document.getElementById('btn-start-run'),
       btnMenuSkills: document.getElementById('btn-menu-skills'),
+      btnNewGameZero: document.getElementById('btn-new-game-zero'),
       btnReplayTutorial: document.getElementById('btn-replay-tutorial'),
+      // Teljes újrakezdés 0-ról megerősítő ablak
+      resetSaveModal: document.getElementById('reset-save-modal'),
+      btnConfirmResetSave: document.getElementById('btn-confirm-reset-save'),
+      btnCancelResetSave: document.getElementById('btn-cancel-reset-save'),
       // Parafatabla modál (1. és 2. fül)
       skillModal: document.getElementById('skill-tree-modal'),
       skillHirnevVal: document.getElementById('skill-hirnev-val'),
@@ -1475,6 +1480,29 @@ export class TavernUI {
       this.startNextDay();
     });
 
+    if (this.el.btnNewGameZero) {
+      this.el.btnNewGameZero.addEventListener('click', () => {
+        this.sfx.playClick();
+        if (this.el.resetSaveModal) this.el.resetSaveModal.classList.remove('hidden');
+      });
+    }
+    if (this.el.btnCancelResetSave) {
+      this.el.btnCancelResetSave.addEventListener('click', () => {
+        this.sfx.playClick();
+        this.el.resetSaveModal?.classList.add('hidden');
+      });
+    }
+    if (this.el.resetSaveModal) {
+      this.el.resetSaveModal.addEventListener('click', (e) => {
+        if (e.target === this.el.resetSaveModal) this.el.resetSaveModal.classList.add('hidden');
+      });
+    }
+    if (this.el.btnConfirmResetSave) {
+      this.el.btnConfirmResetSave.addEventListener('click', () => {
+        this.resetGameFromZero();
+      });
+    }
+
     this.el.btnReplayTutorial.addEventListener('click', () => {
       this.storage.setTutorialDone(false);
       this.startNextDay();
@@ -1524,7 +1552,9 @@ export class TavernUI {
     // ESC zárja a nyitott modálokat
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'Escape') return;
-      if (!this.el.newTavernModal.classList.contains('hidden')) {
+      if (this.el.resetSaveModal && !this.el.resetSaveModal.classList.contains('hidden')) {
+        this.el.resetSaveModal.classList.add('hidden');
+      } else if (!this.el.newTavernModal.classList.contains('hidden')) {
         this.closeNewTavernModal();
       } else if (!this.el.slotModal.classList.contains('hidden')) {
         this.closeSlotMachine();
@@ -2063,10 +2093,31 @@ export class TavernUI {
     }
   }
 
+  resetGameFromZero() {
+    this.sfx.playPageFlip();
+    this.el.resetSaveModal?.classList.add('hidden');
+    this.el.mainMenu.classList.add('hidden');
+    this.el.skillModal.classList.add('hidden');
+    this.el.handbookModal.classList.add('hidden');
+    this.el.newTavernModal.classList.add('hidden');
+    this.el.bankruptcyModal.classList.add('hidden');
+    this.el.upstairsHud.classList.add('hidden');
+    this.el.upstairsWorldLayer.classList.add('hidden');
+    this.setTutorialStep(null);
+    this.hideSleepOverlay();
+    this.storage.resetAll();
+    this.game?.returnToMainMenu();
+    this.game?.applyRoomUnlocks(true);
+    this.rebuildBuildCardsUI();
+    this.refreshMainMenuStats();
+    this.openWorldMap();
+  }
+
   refreshMainMenuStats() {
     const day = this.storage.getCurrentDay();
     const reg = this.storage.getRegion();
     const needsPick = this.storage.needsRegionPick();
+    const hasProgress = this.storage.hasSavedProgress();
     if (this.el.menuRegionBadge) {
       this.el.menuRegionBadge.textContent = needsPick
         ? 'ÉDESAPÁD HAGYATÉKA • VÁLASSZ HELYSZÍNT!'
@@ -2080,8 +2131,14 @@ export class TavernUI {
     }
     this.el.menuServed.textContent = this.storage.data.totalServed;
     this.el.btnStartRun.textContent = needsPick
-      ? 'Világtérkép — Helyszín választása ▶'
-      : `${day}. nap indítása (18:00)`;
+      ? 'Új játék indítása — Világtérkép ▶'
+      : `Folytatás — ${day}. nap (18:00) ▶`;
+    if (this.el.btnMenuSkills) {
+      this.el.btnMenuSkills.classList.toggle('hidden', !hasProgress);
+    }
+    if (this.el.btnNewGameZero) {
+      this.el.btnNewGameZero.classList.toggle('hidden', !hasProgress);
+    }
   }
 
   refreshHUD() {

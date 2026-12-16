@@ -297,6 +297,7 @@ Amint a játékos feloldja a **VIP Különterem** felújítást a Parafatablán,
 ## 12. HUD és Irányítás
 
 ### Esti HUD (Kocsma — `18:00`–`04:00`)
+- **Főmenü:** `Folytatás — X. nap (18:00) ▶` (vagy új mentésnél `Új játék indítása — Világtérkép ▶`), `Emeleti hálószoba`, **`Új játék (0-ról)`** (teljes mentés-törlés megerősítő ablakkal, 0 XP, üres Vendéglista, friss Világtérkép és 7 lépéses tutorial!), valamint `Útmutató újrajátszása`.
 - **Bal felső sarok:** Szegecselt fa/vas jelvények — `HÍRNÉV` (életben maradás + fejlesztési valuta, `10` alatt pirosan lüktet!) és `ARANY`.
 - **Felső közép:** Láncokon függő **`X. NAP • HH:MM`** óra-tábla, műszak-előrehaladási sávval és napszak-címkével.
 - **Jobb felső sarok:** 1 gombos sebességváltó (`1x → 2x → 3x → 4x`), mellette **Szünet / Folytatás (`⏸ / ▶`)** gomb + `MENÜ` gomb.

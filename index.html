@@ -331,14 +331,49 @@
       </div>
 
       <div class="menu-actions">
-        <button id="btn-start-run" class="iron-btn primary-btn large-btn">1. nap indítása (18:00)</button>
+        <button id="btn-start-run" class="iron-btn primary-btn large-btn">Új játék indítása — Világtérkép ▶</button>
         <button id="btn-menu-skills" class="iron-btn hirnev-btn large-btn">Emeleti hálószoba</button>
+        <button id="btn-new-game-zero" class="iron-btn danger-btn large-btn">Új játék (0-ról)</button>
       </div>
 
       <div class="menu-secondary-row">
         <button id="btn-replay-tutorial" class="text-link-btn">Útmutató újrajátszása</button>
         <span>•</span>
         <span class="controls-hint-inline">WASD: Kocsmáros • E: Interakció • C: kamerakövetés • 1-3: képességek</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teljes újrakezdés 0-ról megerősítő ablak (Főmenü) -->
+  <div id="reset-save-modal" class="modal-backdrop hidden">
+    <div class="wood-panel menu-card new-tavern-card">
+      <div class="emblem-badge">TELJES ÚJRAKEZDÉS • 0-RÓL</div>
+      <h2 class="nt-title">Új játék indítása teljesen 0-ról?</h2>
+      <p class="nt-lead">
+        Ez a művelet <strong>minden mentett haladást töröl</strong>, és teljesen elölről indítja az <strong>Inn keeper</strong> kalandot — új Világtérkép választással és a 7 lépéses oktató móddal!
+      </p>
+      <div class="nt-columns">
+        <div class="nt-col nt-reset">
+          <h3>✕ Törlődik (0-ra nullázódik)</h3>
+          <ul>
+            <li><strong>Összes Tapasztalat (XP)</strong> és Kézikönyv Kocsmáros fejlesztés</li>
+            <li><strong>Aktuális kocsma</strong> (nap, tornyok, Arany, Hírnév, Parafatabla)</li>
+            <li><strong>Vendéglista</strong> felfedezések és <strong>Arany Jackpotok</strong></li>
+            <li>Oktató mód állapota (újraindul az <strong>1. Napon</strong>)</li>
+          </ul>
+        </div>
+        <div class="nt-col nt-keep">
+          <h3>★ Tiszta lap</h3>
+          <ul>
+            <li>Megnyílik a <strong>Világtérkép</strong> (4 valós nehézségi helyszín)</li>
+            <li>Teljesen friss <strong>1. NAP</strong>, lepukkant kezdőkocsma</li>
+            <li>Elindul a <strong>7 lépéses bekarikázós tutorial</strong></li>
+          </ul>
+        </div>
+      </div>
+      <div class="nt-actions">
+        <button id="btn-cancel-reset-save" class="iron-btn">Mégse</button>
+        <button id="btn-confirm-reset-save" class="iron-btn danger-btn">Igen, új játék 0-ról! ▶</button>
       </div>
     </div>
   </div>
