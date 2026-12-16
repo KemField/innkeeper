@@ -518,7 +518,7 @@ export class MetaStorage {
       hirnevLossMult, // Söntéspult (-20%/-40%) + Vas-idegzet (-8%/szint) + Örökös Jóhírnév (-10%/stack)
       renovationCount,
 
-      startingGold: Math.round((125 + tableRank * 18) * (1 + goldSenseRank * 0.10) * jackpotGoldMult),
+      startingGold: Math.round((155 + tableRank * 20) * (1 + goldSenseRank * 0.10) * jackpotGoldMult),
       dailyGoldStipend: Math.round(jpGold * 22), // Örökös Aranyeső extra napi Arany minden új napon!
       goldRewardMult: (1 + tableRank * 0.12 + goldSenseRank * 0.07 + bronzeGold * 0.10) * jackpotGoldMult,
       globalRangeMult,

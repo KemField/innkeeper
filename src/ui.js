@@ -600,7 +600,8 @@ export class TavernUI {
       vipSlotCostHint: document.getElementById('vip-slot-cost-hint'),
       turretCards: document.getElementById('turret-cards'),
       abilityButtons: document.getElementById('ability-buttons'),
-      speedButtons: Array.from(document.querySelectorAll('#speed-control .speed-seg')),
+      btnSpeedCycle: document.getElementById('btn-speed-cycle'),
+      btnHudPause: document.getElementById('btn-hud-pause'),
       btnHudMenu: document.getElementById('btn-hud-menu'),
       btnGuestList: document.getElementById('btn-guest-list'),
       pausedPill: document.getElementById('paused-pill'),
@@ -1400,11 +1401,19 @@ export class TavernUI {
       }
     });
 
-    // 4-fokozatú sebességválasztó sáv (1x / 2x / 3x / 4x)
-    for (const btn of this.el.speedButtons) {
-      btn.addEventListener('click', () => {
-        const spd = Number(btn.dataset.speed) || 1;
-        if (this.game) this.game.setSpeed(spd);
+    // 1 gombos sebességváltó (kattintásra léptet: 1x -> 2x -> 3x -> 4x -> 1x) + Szünet gomb mellette
+    if (this.el.btnSpeedCycle) {
+      this.el.btnSpeedCycle.addEventListener('click', () => {
+        if (!this.game) return;
+        const cur = this.game.speedMultiplier || 1;
+        const next = cur >= 4 ? 1 : cur + 1;
+        this.game.setSpeed(next);
+      });
+    }
+    if (this.el.btnHudPause) {
+      this.el.btnHudPause.addEventListener('click', () => {
+        if (!this.game) return;
+        this.game.setPaused(!this.game.paused);
       });
     }
 
@@ -1705,7 +1714,7 @@ export class TavernUI {
       this.el.tutStepBadge.textContent = '2 / 4';
       this.el.tutTitle.textContent = 'OKTATÓ MÓD: AZ ELSŐ SÖRÁGYÚ';
       setChecklist([
-        'Válaszd ki lent a Sörágyú (55) kártyát!',
+        'Válaszd ki lent a Sörágyú (50) kártyát!',
         'Kattints a ragyogó padlólapra az építéshez!',
       ]);
       this.el.tutBody.innerHTML =
@@ -1873,9 +1882,14 @@ export class TavernUI {
       !this.el.guestListModal.classList.contains('hidden');
     this.el.pausedPill.classList.toggle('hidden', !this.game.paused || anyPauseModalOpen);
 
-    for (const btn of this.el.speedButtons) {
-      const spd = Number(btn.dataset.speed) || 1;
-      btn.classList.toggle('active', spd === this.game.speedMultiplier);
+    if (this.el.btnSpeedCycle) {
+      const spd = this.game.speedMultiplier || 1;
+      this.el.btnSpeedCycle.textContent = `${spd}x`;
+      this.el.btnSpeedCycle.classList.toggle('fast-mode', spd > 1);
+    }
+    if (this.el.btnHudPause) {
+      this.el.btnHudPause.textContent = this.game.paused ? '▶' : '⏸';
+      this.el.btnHudPause.classList.toggle('is-paused', !!this.game.paused);
     }
 
     this.el.skillNotifyDot.classList.add('hidden');

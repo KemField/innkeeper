@@ -557,6 +557,28 @@ body {
     inset 0 1px 1px rgba(255, 255, 255, 0.68);
 }
 
+.speed-cycle-btn {
+  min-width: 52px;
+}
+
+.speed-cycle-btn.fast-mode {
+  background: linear-gradient(180deg, #ff9d3b 0%, #c95212 100%);
+  border-color: #ffe39e;
+  box-shadow: 0 0 14px rgba(255, 138, 48, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+}
+
+.pause-toggle-btn {
+  min-width: 44px;
+  font-size: 16px;
+}
+
+.pause-toggle-btn.is-paused {
+  background: linear-gradient(180deg, #e84848 0%, #991b1b 100%);
+  border-color: #ffb0b0;
+  color: #fff;
+  box-shadow: 0 0 12px rgba(232, 72, 72, 0.78), inset 0 1px 1px rgba(255, 255, 255, 0.55);
+}
+
 .menu-plaque-btn {
   position: relative;
   height: 50px;

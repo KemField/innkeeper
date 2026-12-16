@@ -208,7 +208,7 @@
             <span class="badge-overflow-icon" id="icon-hirnev"></span>
             <div class="rivet-badge-inner">
               <span class="stat-label">HÍRNÉV:</span>
-              <strong id="hud-hirnev">20</strong>
+              <strong id="hud-hirnev">18</strong>
             </div>
             <span id="skill-notify-dot" class="notify-dot hidden"></span>
           </button>
@@ -217,7 +217,7 @@
             <span class="badge-overflow-icon" id="icon-gold"></span>
             <div class="rivet-badge-inner">
               <span class="stat-label">ARANY:</span>
-              <strong id="hud-gold">125</strong>
+              <strong id="hud-gold">155</strong>
             </div>
           </div>
         </div>
@@ -242,15 +242,13 @@
         </div>
       </div>
 
-      <!-- Jobb felső sarok: 1x–4x gyorsítás sáv + MENÜ gomb -->
+      <!-- Jobb felső sarok: 1 gombos sebességváltó (1x→2x→3x→4x) + Szünet gomb + MENÜ -->
       <div class="top-right-actions">
-        <div id="speed-control" class="speed-bar" title="Játéksebesség váltása (1x / 2x / 3x / 4x)">
-          <button class="speed-seg active" data-speed="1">1x</button>
-          <button class="speed-seg" data-speed="2">2x</button>
-          <button class="speed-seg" data-speed="3">3x</button>
-          <button class="speed-seg" data-speed="4">4x</button>
+        <div id="speed-control" class="speed-bar">
+          <button id="btn-speed-cycle" class="speed-seg speed-cycle-btn active" title="Játéksebesség váltása kattintásra (1x → 2x → 3x → 4x)">1x</button>
+          <button id="btn-hud-pause" class="speed-seg pause-toggle-btn" title="Szünet / Folytatás (Szóköz)">⏸</button>
         </div>
-        <button id="btn-hud-menu" class="menu-plaque-btn" title="Játékmenü, Szünet, Kamerakövetés, Hang">
+        <button id="btn-hud-menu" class="menu-plaque-btn" title="Játékmenü, Kamerakövetés, Hang">
           MENÜ
         </button>
       </div>
