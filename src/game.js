@@ -996,11 +996,19 @@ export class TavernGame {
     this.cb.onStateChange();
   }
 
+  getTowerCost(typeId) {
+    const spec = TOWERS[typeId];
+    if (!spec) return 0;
+    const mult = this.storage.getBonuses().towerCostMult || 1;
+    return Math.round((spec.cost * mult) / 5) * 5;
+  }
+
   getUpgradeCost(tower) {
     if (tower.level >= 3) return null;
     if (tower.level >= this.storage.getMaxTowerLevel(tower.typeId)) return null;
     const spec = TOWERS[tower.typeId];
-    return Math.round(spec.upgradeBaseCost * Math.pow(1.65, tower.level - 1));
+    const mult = this.storage.getBonuses().towerCostMult || 1;
+    return Math.round((spec.upgradeBaseCost * Math.pow(1.65, tower.level - 1) * mult) / 5) * 5;
   }
 
   getUpgradeStatus(tower) {
@@ -1038,7 +1046,8 @@ export class TavernGame {
   placeTowerOnPad(pad, typeId, bypassReach = false) {
     const spec = TOWERS[typeId];
     if (!spec || !this.storage.isTowerUnlocked(typeId) || !pad.unlocked || pad.tower) return false;
-    if (this.gold < spec.cost) {
+    const effCost = this.getTowerCost(typeId);
+    if (this.gold < effCost) {
       this.cb.onFloatingText(pad.x, 1.4, pad.z, 'Nincs elég Arany!', 'warn');
       return false;
     }
@@ -1057,7 +1066,7 @@ export class TavernGame {
     this.player.mesh.rotation.y = this.player.angle;
     this.player.actionAnim = 0.36;
 
-    this.gold -= spec.cost;
+    this.gold -= effCost;
     const mesh = createTowerMesh(typeId, 1);
     mesh.position.set(pad.x, 0.1, pad.z);
     this.scene.add(mesh);
@@ -1069,7 +1078,7 @@ export class TavernGame {
       pad,
       mesh,
       level: 1,
-      totalSpent: spec.cost,
+      totalSpent: effCost,
       cooldown: 0.1,
       reloadAnim: 0, // >0: csapóajtó nyitási animáció folyamatban
       reloadDuration: 0.52,
@@ -1353,7 +1362,7 @@ export class TavernGame {
       maxTolerance: maxTol,
       intoxication: 0,
       maxIntoxication: maxIntox,
-      baseSpeed: spec.speed,
+      baseSpeed: spec.speed * (bonuses.guestSpeedMult || 1),
       goldReward: spec.goldReward,
       hirnevBonus: spec.hirnevBonus || 0,
       hirnevDamage: spec.hirnevDamage || 4,

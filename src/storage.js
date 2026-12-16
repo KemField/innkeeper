@@ -1,5 +1,5 @@
 // Perzisztens meta-haladás (Hírnév, 3 füles Képességfa, fizikai kocsma-felújítások és tutorial állapot)
-import { SKILL_TREE_NODES, SLOT_BUFFS, STARTING_HIRNEV, getSlotSpinCost } from './config.js';
+import { SKILL_TREE_NODES, SLOT_BUFFS, STARTING_HIRNEV, WORLD_REGIONS, getSlotSpinCost } from './config.js';
 
 const STORAGE_KEY = 'innkeeper_roguelite_v4';
 
@@ -7,6 +7,8 @@ const DEFAULT_SAVE = {
   hirnev: STARTING_HIRNEV,
   xp: 0, // Tapasztalat — runok között megmaradó meta-valuta, CSAK új kocsma nyitásakor költhető el!
   canSpendXp: false, // Csak új kocsma nyitásakor true!
+  selectedRegion: 'magyarorszag', // Világtérképen választott ország / nehézség
+  needsRegionPick: true, // Első induláskor és minden új kocsmanyitáskor megnyílik a Világtérkép!
   reputationLifeMigrated: true,
   tutorialDone: false,
   // Csak azok a vendégek kerülnek be a Vendéglistába, akikkel már találkoztál a kocsmában!
@@ -116,6 +118,13 @@ export class MetaStorage {
           merged.hirnev = STARTING_HIRNEV;
         }
       }
+      if (!WORLD_REGIONS[merged.selectedRegion]) {
+        merged.selectedRegion = 'magyarorszag';
+      }
+      if (parsed.needsRegionPick === undefined) {
+        // Régi mentésnél csak akkor kérjen térképet, ha még az 1. napon van (0 lejátszott nap)
+        merged.needsRegionPick = (merged.runsPlayed || 0) === 0 && (merged.currentDay || 1) === 1;
+      }
       return merged;
     } catch {
       return structuredClone(DEFAULT_SAVE);
@@ -197,6 +206,30 @@ export class MetaStorage {
   setCanSpendXp(val) {
     this.data.canSpendXp = !!val;
     this.save();
+  }
+
+  getRegionId() {
+    return WORLD_REGIONS[this.data.selectedRegion] ? this.data.selectedRegion : 'magyarorszag';
+  }
+
+  getRegion() {
+    return WORLD_REGIONS[this.getRegionId()] || WORLD_REGIONS.magyarorszag;
+  }
+
+  needsRegionPick() {
+    return !!this.data.needsRegionPick;
+  }
+
+  selectRegion(regionId) {
+    if (!WORLD_REGIONS[regionId]) return false;
+    this.data.selectedRegion = regionId;
+    this.data.needsRegionPick = false;
+    // Frissítsük a nyitó Hírnevet is, ha még 1. napon nyitás előtt állunk
+    if (this.data.currentDay === 1 && this.data.tavernGold === null) {
+      this.data.hirnev = this.getBonuses().startingHirnev;
+    }
+    this.save();
+    return true;
   }
 
   getSkillCurrency(id) {
@@ -416,6 +449,7 @@ export class MetaStorage {
     // Minden előző Hírnév nullázása -> csak az új kocsma alap nyitó Hírneve (+ Tapasztalat/Jackpot bónusz)!
     this.data.hirnev = this.getBonuses().startingHirnev;
     this.data.canSpendXp = true;
+    this.data.needsRegionPick = true; // Új kocsma nyitásakor választhatsz új országot a Világtérképen!
     this.save();
   }
 
@@ -494,14 +528,21 @@ export class MetaStorage {
     const slotCritMult = 1.75 + Math.max(0, silverCrit * 0.20 - 1) * 0.5;
     const slotHoldBonus = silverHold * 2.5;
     const slotAuraMult = 1 + silverAura * 0.30;
+    const region = this.getRegion();
     const startingHirnev = STARTING_HIRNEV + hirnevMagnetRank * 4 + jpPatience * 10;
     const hirnevGainMult = 1 + hirnevMagnetRank * 0.08;
-    const hirnevLossMult = Math.max(
-      0.35,
-      (1 - barRank * 0.2 - ironNerveRank * 0.08) * Math.pow(0.9, jpPatience)
-    );
+    const hirnevLossMult =
+      Math.max(0.35, (1 - barRank * 0.2 - ironNerveRank * 0.08) * Math.pow(0.9, jpPatience)) *
+      (region.hirnevLossMult || 1);
 
     return {
+      // Világtérkép ország / nehézség
+      regionId: region.id,
+      region,
+      towerCostMult: region.towerCostMult || 1.0,
+      guestSpeedMult: region.speedMult || 1.0,
+      xpMult: region.xpMult || 1.0,
+
       // Kocsma felújítások (2. fül) + 4 rejtett berendezés
       floorRank,
       chandRank,
@@ -513,14 +554,17 @@ export class MetaStorage {
       hasMirror,
       hasVelvetChairs,
       fireplaceSlowMult: hasFireplace ? 0.85 : 1.0, // Kandalló: 15% lassítás minden benti vendégre!
-      startingHirnev, // Új kocsma kezdő Hírneve (10 + Híres Vendéglátó +4/szint + Örökös Jóhírnév +10/stack)
+      startingHirnev, // Új kocsma kezdő Hírneve (18 + Híres Vendéglátó +4/szint + Örökös Jóhírnév +10/stack)
       hirnevGainMult, // Híres Vendéglátó (+8%/szint napi Hírnév-bevétel!)
-      hirnevLossMult, // Söntéspult (-20%/-40%) + Vas-idegzet (-8%/szint) + Örökös Jóhírnév (-10%/stack)
+      hirnevLossMult, // Söntéspult + Vas-idegzet + Örökös Jóhírnév × régió szorzó!
       renovationCount,
 
-      startingGold: Math.round((155 + tableRank * 20) * (1 + goldSenseRank * 0.10) * jackpotGoldMult),
+      startingGold: Math.round(((region.startingGold || 155) + tableRank * 20) * (1 + goldSenseRank * 0.10) * jackpotGoldMult),
       dailyGoldStipend: Math.round(jpGold * 22), // Örökös Aranyeső extra napi Arany minden új napon!
-      goldRewardMult: (1 + tableRank * 0.12 + goldSenseRank * 0.07 + bronzeGold * 0.10) * jackpotGoldMult,
+      goldRewardMult:
+        (1 + tableRank * 0.12 + goldSenseRank * 0.07 + bronzeGold * 0.10) *
+        jackpotGoldMult *
+        (region.goldMult || 1.0),
       globalRangeMult,
 
       // 1. fül: Italtorony és állomás bónuszok (+ Szerencseautomata & Jackpot szorzók)

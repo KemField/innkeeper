@@ -28,14 +28,14 @@ npm run preview  # Produkciós előnézet
 
 ```text
 c:\xampp\htdocs\ink keeper\
-├── index.html          # Esti HUD (Hírnév, Arany, 18:00–04:00 óra), Főmenü, Csőd modál, Emeleti hálószoba HUD/[E] jelzők, Parafatabla, Kézikönyv, Vendéglista, Tutorial, Menü
+├── index.html          # Esti HUD (Hírnév, Arany, 18:00–04:00 óra), Főmenü, Világtérkép (4 valós nehézségi helyszín), Csőd modál, Emeleti hálószoba HUD/[E] jelzők, Parafatabla, Kézikönyv, Vendéglista, Tutorial, Menü
 ├── package.json        # Függőségek (three, vite) és npm scriptek
 ├── vite.config.js      # Vite konfiguráció (base: './')
 ├── DOKUMENTACIO.md     # Ez a dokumentáció
 └── src/
     ├── main.js         # Belépési pont: modulok példányosítása és callback-ek bekötése
-    ├── config.js       # Játékadatok: italok, tornyok, állomások, vendégek, dühös beszólások, képességek, Parafatabla/Kézikönyv csomópontok, 18:00–04:00 műszakgenerátor
-    ├── storage.js      # Perzisztens localStorage mentés (Hírnév, napok száma, Parafatabla & Kézikönyv rangok, szekvenciális feloldások, bónusz-kalkulátor)
+    ├── config.js       # Játékadatok: Világtérkép (4 ország WHO/OECD adatokkal), italok, tornyok, állomások, vendégek, dühös beszólások, képességek, Parafatabla/Kézikönyv csomópontok, 18:00–04:00 műszakgenerátor
+    ├── storage.js      # Perzisztens localStorage mentés (kiválasztott ország, Hírnév, Tapasztalat, napok száma, Parafatabla & Kézikönyv rangok, bónusz-kalkulátor)
     ├── meshes.js       # 100% procedurális 3D modellek: lepukkant/felújított kocsma, kültéri táj, 3D Emeleti hálószoba (szarufák, mezős ablak, Parafatabla, íróasztal könyvvel, ágy), 4 animált torony, 3 állomás, 5 vendég, Kocsmáros
     ├── particles.js    # Optimalizált 3D részecskerendszer (hab, szikra, tűzparázs, pajzstörés, gyűrűk, ünneplő csillagok, por)
     ├── game.js         # Fő 3D motor: izometrikus kamera, WASD hős, 18:00–04:00 műszak & alkony-éjszaka-hajnal fényváltás, Hírnév-veszteség & csőd, 3D emeleti hub ([E] interakció)
@@ -64,7 +64,21 @@ flowchart LR
 
 ---
 
-## 3. Roguelite játékmenet-ciklus (Napok: 18:00 – 04:00 és Emeleti hálószoba)
+## 3. Roguelite játékmenet-ciklus (Világtérkép, Napok: 18:00 – 04:00 és Emeleti hálószoba)
+
+### Világtérkép — Nehézség- és Helyszínválasztó (4 valós ország, WHO/OECD adatok alapján)
+Az **első játék indításakor** és **minden „Új kocsma nyitása” / csőd utáni újrakezdéskor** (a Kézikönyv Tapasztalat-elköltése után) megnyílik a 100%-ban procedurális pergamen SVG **Világtérkép (`#world-map-modal`)**, ahol 4 valós alkoholfogyasztási és vendéglátási szabályozáson alapuló ország közül választhatsz nehézségi szintet:
+
+| Ország | Nehézség | WHO/OECD adat & háttér | Kezdő Arany | Vendég HP / Sebesség | Toronyár / Bevétel | Különleges hatás | Tapasztalat (`XP`) |
+| :--- | :---: | :--- | :---: | :---: | :---: | :--- | :---: |
+| **Magyarország** | ★ `KÖNNYŰ` | `~11,1 L/fő/év` — erős közép-európai kocsma- és fröccskultúra | `175g` | `-10%` tűréshatár, `-8%` bódulat, `-4%` sebesség | Alap (`1,0×`) | Barátságos indulás és tanulási görbe | **`1,0×`** |
+| **Norvégia** | ★★ `KÖZEPES` | `~7,1 L/fő/év` — állami *Vinmonopolet* monopólium, magas adók | `155g` | `+15%` tűréshatár, `+12%` bódulat, `+4%` sebesség | **`+15%`** toronyár | Drágább italtornyok és fejlesztések | **`+30%` (`1,3×`)** |
+| **Törökország** | ★★★ `NEHÉZ` | `~1,4 L/fő/év` — Európában a legalacsonyabb fogyasztás, éjszakai tiltások | `140g` | `+35%` tűréshatár, `+28%` bódulat, `+9%` sebesség | **`+20%`** toronyár, **`-15%`** Arany | **`+25%`** Hírnév-veszteség kiszökéskor | **`+65%` (`1,65×`)** |
+| **Szaúd-Arábia** | ★★★★ `EXTRÉM` | `~0,0 L/fő/év` — teljes alkoholtilalom, globális véglet | `130g` | `+65%` tűréshatár, `+50%` bódulat, `+14%` sebesség | **`+30%`** toronyár, **`-22%`** Arany | **`+50%`** Hírnév-veszteség + **korai Adóbehajtó razziák már az 1. Naptól!** | **`+125%` (`2,25×`)** |
+
+A kiválasztott ország neve megjelenik a **Főmenüben**, a **felső HUD nap-táblán** és az **Emeleti hálószoba** fejlécében is.
+
+---
 
 A játék két szervesen összekapcsolt fázisra oszlik: **Esti műszak (`1. NAP`, `2. NAP`, ... — `18:00`–`04:00`)** lent a kocsmában, és **Napok közötti pihenés & tervezés** fent a 3D **Emeleti hálószobában**.
 

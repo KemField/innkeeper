@@ -9,6 +9,96 @@ export const SHIFT_CONFIG = {
 export const STARTING_HIRNEV = 18; // Új kocsma alap nyitó Hírneve (0 Hírnév marad meg régi runból — 0-nál csőd!)
 export const DAY10_BREAKPOINT_DAY = 11; // 11. naptól törés: Acélgyomrú vendégek (-85% sebzés a „Főnök Tekintélye” nélkül!)
 
+// VILÁGTÉRKÉP — 4 VALÓS HELYSZÍN / NEHÉZSÉGI SZINT (WHO / OECD alkoholfogyasztási és szabályozási adatok alapján!)
+export const WORLD_REGION_ORDER = ['magyarorszag', 'norvegia', 'torokorszag', 'szaud_arabia'];
+
+export const WORLD_REGIONS = {
+  magyarorszag: {
+    id: 'magyarorszag',
+    name: 'Magyarország',
+    shortName: 'Magyarország',
+    difficultyLabel: 'KÖNNYŰ',
+    stars: 1,
+    tierClass: 'easy',
+    mapPos: { x: 54.5, y: 31.5 },
+    consumptionStat: '~11,1 liter / fő / év (WHO)',
+    fact: 'Európa egyik legerősebb kocsma- és pálinkakultúrája: a vendégek szívesen betérnek és örömmel rendelnek még egy kört!',
+    flavor: 'Édesapád falusi kocsmája — ideális hely az alapok elsajátításához.',
+    startingGold: 175,
+    tolMult: 0.90,
+    intoxMult: 0.92,
+    speedMult: 0.96,
+    towerCostMult: 1.0,
+    goldMult: 1.0,
+    hirnevLossMult: 1.0,
+    xpMult: 1.0,
+    extraTaxCollectors: false,
+  },
+  norvegia: {
+    id: 'norvegia',
+    name: 'Norvégia',
+    shortName: 'Norvégia',
+    difficultyLabel: 'KÖZEPES',
+    stars: 2,
+    tierClass: 'medium',
+    mapPos: { x: 51.0, y: 18.0 },
+    consumptionStat: '~7,1 liter / fő / év • Állami monopólium',
+    fact: 'Európa egyik legszigorúbb és legdrágább alkoholpiaca: Vinmonopolet monopólium, kőkemény jövedéki adók és reklámtilalom!',
+    flavor: 'Drágább felszerelés (+15%) és szívósabb északi vendégek — cserébe +30% Tapasztalat!',
+    startingGold: 155,
+    tolMult: 1.15,
+    intoxMult: 1.12,
+    speedMult: 1.05,
+    towerCostMult: 1.15,
+    goldMult: 0.95,
+    hirnevLossMult: 1.1,
+    xpMult: 1.3,
+    extraTaxCollectors: false,
+  },
+  torokorszag: {
+    id: 'torokorszag',
+    name: 'Törökország',
+    shortName: 'Törökország',
+    difficultyLabel: 'NEHÉZ',
+    stars: 3,
+    tierClass: 'hard',
+    mapPos: { x: 59.5, y: 38.0 },
+    consumptionStat: '~1,4 liter / fő / év (WHO / OECD)',
+    fact: 'Európa és az OECD legalacsonyabb alkoholfogyasztású országa, extrém jövedéki adókkal és szigorú éjszakai korlátozásokkal!',
+    flavor: 'Nehéz itatni a vendégeket (+35% életerő), drága tornyok (+20%), de +65% Tapasztalat!',
+    startingGold: 140,
+    tolMult: 1.35,
+    intoxMult: 1.30,
+    speedMult: 1.12,
+    towerCostMult: 1.2,
+    goldMult: 0.85,
+    hirnevLossMult: 1.25,
+    xpMult: 1.65,
+    extraTaxCollectors: false,
+  },
+  szaud_arabia: {
+    id: 'szaud_arabia',
+    name: 'Szaúd-Arábia',
+    shortName: 'Szaúd-Arábia',
+    difficultyLabel: 'EXTRÉM',
+    stars: 4,
+    tierClass: 'extreme',
+    mapPos: { x: 63.5, y: 49.5 },
+    consumptionStat: '~0,0 liter / fő / év (WHO — Teljes tilalom!)',
+    fact: 'A WHO adatai szerint a világ legalacsonyabb alkoholfogyasztású régiója (~0,0 L/év), teljes alkoholtilalommal és szigorú hatóságokkal!',
+    flavor: 'Sivatagi őrület: +65% vendég-életerő, +30% toronyár, korai Adóbehajtók — de +125% Tapasztalat!',
+    startingGold: 130,
+    tolMult: 1.65,
+    intoxMult: 1.55,
+    speedMult: 1.20,
+    towerCostMult: 1.3,
+    goldMult: 0.78,
+    hirnevLossMult: 1.5,
+    xpMult: 2.25,
+    extraTaxCollectors: true,
+  },
+};
+
 // VIP Szerencseautomata (3 tárcsás nyerőgép — emelkedő pörgetési költség & halmozódó buffok!)
 export const SLOT_MACHINE_CONFIG = {
   baseCosts: [60, 110, 180, 280, 420],
@@ -1457,13 +1547,17 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
     hasHouseRules = false,
     hasMirror = false,
     hasVelvetChairs = false,
+    regionId = 'magyarorszag',
   } = tavernOpts || {};
+  const region = WORLD_REGIONS[regionId] || WORLD_REGIONS.magyarorszag;
   const durationSeconds = SHIFT_CONFIG.durationSeconds;
   const isBossDay = dayNum % 5 === 0;
   const isBreakpointDay = dayNum >= DAY10_BREAKPOINT_DAY;
   const breakMult = isBreakpointDay ? 1.45 : 1.0;
-  const scaleTol = (dayNum === 1 ? 0.65 : dayNum === 2 ? 0.88 : 1.08 + (dayNum - 3) * 0.16) * breakMult;
-  const scaleIntox = (dayNum === 1 ? 0.72 : dayNum === 2 ? 0.92 : 1.08 + (dayNum - 3) * 0.14) * breakMult;
+  const scaleTol =
+    (dayNum === 1 ? 0.65 : dayNum === 2 ? 0.88 : 1.08 + (dayNum - 3) * 0.16) * breakMult * region.tolMult;
+  const scaleIntox =
+    (dayNum === 1 ? 0.72 : dayNum === 2 ? 0.92 : 1.08 + (dayNum - 3) * 0.14) * breakMult * region.intoxMult;
   const crowdMult = 1 + tableRank * 0.16;
 
   // Teljes esti vendégszám skálázása napok szerint (1. nap teljesíthető, 2–5+ nap keményedik!)
@@ -1601,6 +1695,11 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
     ensureAtLeast('baro', dayNum >= 5 ? 2 : 1, 0.68);
   }
 
+  // Extrém régió (Szaúd-Arábia): korai Adóbehajtó hatósági razziák már az 1–2. naptól!
+  if (region.extraTaxCollectors) {
+    ensureAtLeast('adobehajto', dayNum >= 3 ? 3 : 2, 0.44);
+  }
+
   // Minden 5. napon (5., 10., 15. NAP) éjfél körül (00:00 = 60% = 66 mp) érkezik a Boss!
   if (isBossDay) {
     const bossCount = Math.max(1, Math.floor(dayNum / 10) + 1);
@@ -1609,8 +1708,8 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
       spawns.push({
         type: 'boss',
         delay: midnightTime + b * 9.5,
-        tolMult: (1 + (dayNum - 5) * 0.14) * breakMult,
-        intoxMult: (1 + (dayNum - 5) * 0.14) * breakMult,
+        tolMult: (1 + (dayNum - 5) * 0.14) * breakMult * region.tolMult,
+        intoxMult: (1 + (dayNum - 5) * 0.14) * breakMult * region.intoxMult,
         isBossSpawn: true,
         ironWill: isBreakpointDay,
       });
@@ -1625,8 +1724,8 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
   }
 
   const incomeMult = 1 + tableRank * 0.12;
-  // Minimális napi Tapasztalat (XP) — ez marad meg runok között és csak új kocsma nyitásakor költhető el!
-  const xpReward = Math.max(2, Math.round(1.5 + dayNum * 0.65));
+  // Minimális napi Tapasztalat (XP) — a választott ország nehézségi szorzójával növelve!
+  const xpReward = Math.max(2, Math.round((1.5 + dayNum * 0.65) * region.xpMult));
   return {
     dayNum,
     isBossDay,

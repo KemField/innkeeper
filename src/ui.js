@@ -7,6 +7,8 @@ import {
   SLOT_REEL_SYMBOLS,
   TOWERS,
   TOWER_ORDER,
+  WORLD_REGIONS,
+  WORLD_REGION_ORDER,
   rollSlotOutcome,
 } from './config.js';
 
@@ -678,6 +680,7 @@ export class TavernUI {
       waveBanner: document.getElementById('wave-banner'),
       tooltip: document.getElementById('tooltip'),
       mainMenu: document.getElementById('main-menu'),
+      menuRegionBadge: document.getElementById('menu-region-badge'),
       menuDay: document.getElementById('menu-day'),
       menuXp: document.getElementById('menu-xp'),
       menuHirnev: document.getElementById('menu-hirnev'),
@@ -708,6 +711,10 @@ export class TavernUI {
       bankruptNewHirnev: document.getElementById('bankrupt-new-hirnev'),
       btnBankruptRestart: document.getElementById('btn-bankrupt-restart'),
       btnBankruptMenu: document.getElementById('btn-bankrupt-menu'),
+      // Világtérkép — nehézség- és helyszínválasztó modál
+      worldMapModal: document.getElementById('world-map-modal'),
+      worldMapPins: document.getElementById('world-map-pins'),
+      worldMapDetail: document.getElementById('world-map-detail'),
       // VIP Szerencseautomata modál
       slotModal: document.getElementById('slot-machine-modal'),
       slotGoldVal: document.getElementById('slot-gold-val'),
@@ -769,6 +776,7 @@ export class TavernUI {
     this.slotTimers = [];
     this.selectedSkillId = 'padloDeszkak';
     this.selectedHandbookSkillId = 'furgeLeptek';
+    this.selectedMapRegionId = this.storage.getRegionId();
     this.activeSkillTab = 'tavern';
     this.guestBookTab = 'melosok';
     this.guestBookSpread = 0;
@@ -788,6 +796,13 @@ export class TavernUI {
     this.refreshHUD();
   }
 
+  getEffectiveTowerCost(typeId) {
+    const spec = TOWERS[typeId];
+    if (!spec) return 0;
+    const mult = this.storage.getBonuses().towerCostMult || 1;
+    return Math.round((spec.cost * mult) / 5) * 5;
+  }
+
   // Egységes alsó középső pergamen-kártyás sáv (az összes feloldott ágyú és állomás!)
   rebuildBuildCardsUI() {
     this.el.turretCards.innerHTML = '';
@@ -801,6 +816,7 @@ export class TavernUI {
         lockedCount++;
         continue;
       }
+      const effCost = this.getEffectiveTowerCost(id);
 
       const btn = document.createElement('button');
       btn.className = 'build-card';
@@ -812,7 +828,7 @@ export class TavernUI {
           </div>
         </div>
         <div class="card-name">${spec.shortName}</div>
-        <div class="card-cost">${spec.cost}</div>
+        <div class="card-cost">${effCost}</div>
       `;
 
       btn.addEventListener('click', () => {
@@ -824,7 +840,7 @@ export class TavernUI {
         this.showTooltip(
           e.clientX,
           e.clientY,
-          `${spec.name} (${spec.cost} Arany)`,
+          `${spec.name} (${effCost} Arany)`,
           spec.description
         );
       });
@@ -905,7 +921,7 @@ export class TavernUI {
             e.clientX,
             e.clientY,
             `${spec.name} — Zárolva`,
-            `${spec.description}<br/><span style="color:#d8a8ff">Oldd fel az Emeleti hálószoba Kézikönyvében [E] (${cost} Hírnév)!</span>`
+            `${spec.description}<br/><span style="color:#d8a8ff">Oldd fel új kocsma nyitásakor a Kézikönyvben (${cost} Tapasztalat)!</span>`
           );
           return;
         }
@@ -932,8 +948,14 @@ export class TavernUI {
 
   startNextDay() {
     this.sfx.ensureContext();
+    // Első induláskor vagy új kocsmanyitáskor előbb a Világtérképen választunk országot / nehézséget!
+    if (this.storage.needsRegionPick()) {
+      this.openWorldMap();
+      return;
+    }
     this.hideSleepOverlay();
     this.el.mainMenu.classList.add('hidden');
+    this.el.worldMapModal.classList.add('hidden');
     this.el.skillModal.classList.add('hidden');
     this.el.handbookModal.classList.add('hidden');
     this.el.newTavernModal.classList.add('hidden');
@@ -946,6 +968,116 @@ export class TavernUI {
     this.el.worldUiLayer.classList.remove('hidden');
     this.rebuildBuildCardsUI();
     this.game?.startNewRun();
+  }
+
+  // --- VILÁGTÉRKÉP: ORSZÁG / NEHÉZSÉGVÁLASZTÓ MODÁL (4 VALÓS HELYSZÍN!) ---
+  openWorldMap() {
+    this.sfx.playPageFlip();
+    this.hideTooltip();
+    this.el.mainMenu.classList.add('hidden');
+    this.el.handbookModal.classList.add('hidden');
+    this.el.skillModal.classList.add('hidden');
+    this.el.newTavernModal.classList.add('hidden');
+    this.el.bankruptcyModal.classList.add('hidden');
+    this.el.upstairsHud.classList.add('hidden');
+    this.el.upstairsWorldLayer.classList.add('hidden');
+    this.selectedMapRegionId = this.storage.getRegionId();
+    this.el.worldMapModal.classList.remove('hidden');
+    this.renderWorldMap();
+  }
+
+  renderWorldMap() {
+    if (!this.el.worldMapPins) return;
+    this.el.worldMapPins.innerHTML = '';
+
+    for (const id of WORLD_REGION_ORDER) {
+      const reg = WORLD_REGIONS[id];
+      const pin = document.createElement('button');
+      pin.className = `wm-pin tier-${reg.tierClass}`;
+      if (this.selectedMapRegionId === id) pin.classList.add('selected');
+      pin.style.left = `${reg.mapPos.x}%`;
+      pin.style.top = `${reg.mapPos.y}%`;
+      const starsStr = '★'.repeat(reg.stars);
+      pin.innerHTML = `
+        <span class="wm-pin-dot"></span>
+        <span class="wm-pin-card">
+          <strong>${reg.name}</strong>
+          <small>${starsStr} ${reg.difficultyLabel}</small>
+        </span>
+      `;
+      pin.addEventListener('click', () => {
+        this.sfx.playClick();
+        this.selectedMapRegionId = id;
+        this.renderWorldMap();
+      });
+      pin.addEventListener('mouseenter', () => {
+        if (this.selectedMapRegionId !== id) {
+          this.selectedMapRegionId = id;
+          this.renderWorldMap();
+        }
+      });
+      this.el.worldMapPins.appendChild(pin);
+    }
+
+    this.renderWorldMapDetail();
+  }
+
+  renderWorldMapDetail() {
+    const reg = WORLD_REGIONS[this.selectedMapRegionId] || WORLD_REGIONS.magyarorszag;
+    const starsStr = '★'.repeat(reg.stars) + '☆'.repeat(4 - reg.stars);
+    const costPct = Math.round((reg.towerCostMult - 1) * 100);
+    const hpPct = Math.round((reg.tolMult - 1) * 100);
+    const xpPct = Math.round((reg.xpMult - 1) * 100);
+    const goldPct = Math.round(((reg.goldRewardMult ?? 1) - 1) * 100);
+    const hirnevLossPct = Math.round(((reg.hirnevLossMult ?? 1) - 1) * 100);
+
+    this.el.worldMapDetail.innerHTML = `
+      <div class="wm-detail-left">
+        <div class="wm-detail-top">
+          <span class="wm-tier-pill tier-${reg.tierClass}">${starsStr} ${reg.difficultyLabel}</span>
+          <h3>${reg.name}</h3>
+          <span class="wm-who-stat">${reg.consumptionStat}</span>
+        </div>
+        <p class="wm-fact-text">${reg.fact}</p>
+        <p class="wm-flavor-text">${reg.flavor}</p>
+        <div class="wm-mods-row">
+          <span class="wm-mod-chip">Kezdő Arany: <strong>${reg.startingGold}g</strong></span>
+          <span class="wm-mod-chip">Vendég HP: <strong>${hpPct >= 0 ? '+' : ''}${hpPct}%</strong></span>
+          <span class="wm-mod-chip">Toronyár: <strong>${costPct > 0 ? `+${costPct}%` : 'Alap'}</strong></span>
+          ${goldPct !== 0 ? `<span class="wm-mod-chip">Arany bevétel: <strong>${goldPct > 0 ? '+' : ''}${goldPct}%</strong></span>` : ''}
+          ${hirnevLossPct > 0 ? `<span class="wm-mod-chip wm-danger-chip">Hírnév-vesztés: <strong>+${hirnevLossPct}%</strong></span>` : ''}
+          <span class="wm-mod-chip wm-xp-chip">Tapasztalat (XP): <strong>${xpPct > 0 ? `+${xpPct}%` : '1,0×'}</strong></span>
+          ${reg.extraTaxCollectors ? '<span class="wm-mod-chip wm-danger-chip">Korai Adóbehajtók!</span>' : ''}
+        </div>
+      </div>
+      <div class="wm-detail-right">
+        <button id="btn-world-map-confirm" class="iron-btn primary-btn large-btn">
+          Kocsma megnyitása itt! (1. NAP)
+        </button>
+      </div>
+    `;
+
+    const confirmBtn = document.getElementById('btn-world-map-confirm');
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', () => {
+        this.confirmWorldMapRegion(reg.id);
+      });
+    }
+  }
+
+  confirmWorldMapRegion(regionId) {
+    this.storage.selectRegion(regionId);
+    const reg = this.storage.getRegion();
+    this.sfx.playMorningChime();
+    this.el.worldMapModal.classList.add('hidden');
+    this.el.hud.classList.remove('hidden');
+    this.el.worldUiLayer.classList.remove('hidden');
+    this.hideSleepOverlay();
+    this.rebuildBuildCardsUI();
+    this.game?.startNewRun();
+    this.refreshMainMenuStats();
+    this.refreshHUD();
+    this.showBanner(`Új kocsma nyílt: ${reg.name} (${reg.difficultyLabel}) — Állítsd be a tornyokat, majd nyisd az ajtót [E]-vel!`, 'gold');
   }
 
   goUpstairs(options = {}) {
@@ -1077,9 +1209,10 @@ export class TavernUI {
 
   refreshUpstairsUI() {
     const day = this.storage.getCurrentDay();
+    const reg = this.storage.getRegion();
     this.el.upHirnev.textContent = `${this.storage.getHirnev()}`;
     if (this.el.upXp) this.el.upXp.textContent = `${this.storage.getXp()}`;
-    this.el.upDayLabel.textContent = `${day}. NAP ELŐTT`;
+    this.el.upDayLabel.textContent = `${reg.shortName.toUpperCase()} • ${day}. NAP ELŐTT`;
     this.el.upBedTitle.textContent = `Alvás → ${day}. nap (18:00)`;
     this.el.upBoardDot.classList.toggle('hidden', !this.storage.hasAnyAffordableCorkboardSkill());
     this.el.upHandbookDot.classList.toggle('hidden', !this.storage.hasAnyAffordableHandbookSkill());
@@ -1147,15 +1280,19 @@ export class TavernUI {
     this.showBanner('Minden Parafatabla skill és Hírnév nullázva — most költsd el a Tapasztalatodat!', 'gold');
   }
 
-  // Új kocsma elindítása a Kézikönyvből, miután elköltötte a Tapasztalatot!
+  // Új kocsma előkészítésének folytatása: a Tapasztalat elköltése után megnyitja a Világtérképet!
   launchPreparedNewTavern() {
-    this.sfx.playMorningChime();
     this.el.handbookModal.classList.add('hidden');
     this.el.bankruptcyModal.classList.add('hidden');
     this.el.skillModal.classList.add('hidden');
     this.el.mainMenu.classList.add('hidden');
     this.el.upstairsHud.classList.add('hidden');
     this.el.upstairsWorldLayer.classList.add('hidden');
+    if (this.storage.needsRegionPick()) {
+      this.openWorldMap();
+      return;
+    }
+    this.sfx.playMorningChime();
     this.el.hud.classList.remove('hidden');
     this.el.worldUiLayer.classList.remove('hidden');
     this.hideSleepOverlay();
@@ -1833,6 +1970,13 @@ export class TavernUI {
 
   refreshMainMenuStats() {
     const day = this.storage.getCurrentDay();
+    const reg = this.storage.getRegion();
+    const needsPick = this.storage.needsRegionPick();
+    if (this.el.menuRegionBadge) {
+      this.el.menuRegionBadge.textContent = needsPick
+        ? 'ÉDESAPÁD HAGYATÉKA • VÁLASSZ HELYSZÍNT!'
+        : `HELYSZÍN: ${reg.name.toUpperCase()} (${reg.difficultyLabel})`;
+    }
     if (this.el.menuDay) this.el.menuDay.textContent = `${day}. nap`;
     if (this.el.menuXp) this.el.menuXp.textContent = `${this.storage.getXp()} XP`;
     this.el.menuHirnev.textContent = this.storage.getHirnev();
@@ -1840,19 +1984,22 @@ export class TavernUI {
       this.el.menuBestDay.textContent = this.storage.data.bestDay || this.storage.data.bestWave || 0;
     }
     this.el.menuServed.textContent = this.storage.data.totalServed;
-    this.el.btnStartRun.textContent = `${day}. nap indítása (18:00)`;
+    this.el.btnStartRun.textContent = needsPick
+      ? 'Világtérkép — Helyszín választása ▶'
+      : `${day}. nap indítása (18:00)`;
   }
 
   refreshHUD() {
     if (!this.game) return;
     const day = this.game.currentDay || this.storage.getCurrentDay();
+    const reg = this.storage.getRegion();
     const curHirnev = this.storage.getHirnev();
     this.el.gold.textContent = `${Math.floor(this.game.gold)}`;
     this.el.hirnev.textContent = `${curHirnev}`;
     if (this.el.btnSkillTree) {
       this.el.btnSkillTree.classList.toggle('low-hirnev', curHirnev <= 10);
     }
-    if (this.el.hudDay) this.el.hudDay.textContent = `${day}. NAP`;
+    if (this.el.hudDay) this.el.hudDay.textContent = `${reg.shortName.toUpperCase()} • ${day}. NAP`;
     if (this.el.hudClock) this.el.hudClock.textContent = this.game.getFormattedClock();
     if (this.el.hudPhase) this.el.hudPhase.textContent = this.game.getShiftPhaseLabel();
     if (this.el.shiftProgressFill) {
@@ -1896,7 +2043,7 @@ export class TavernUI {
     this.el.skillNotifyDot.classList.add('hidden');
 
     for (const [id, btn] of this.buildCardEls.entries()) {
-      const cost = TOWERS[id].cost;
+      const cost = this.getEffectiveTowerCost(id);
       btn.classList.toggle('cant-afford', this.game.gold < cost);
     }
 

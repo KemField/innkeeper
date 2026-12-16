@@ -300,7 +300,7 @@
   <!-- Főmenü átfedés az élő 3D kocsma felett -->
   <div id="main-menu" class="modal-backdrop">
     <div class="wood-panel menu-card">
-      <div class="emblem-badge">ÉDESAPÁD HAGYATÉKA</div>
+      <div id="menu-region-badge" class="emblem-badge">ÉDESAPÁD HAGYATÉKA • MAGYARORSZÁG</div>
       <h1 class="game-title"><span>Inn keeper</span></h1>
       <p class="menu-subtitle">
         Édesapád ránk hagyta ezt az öreg, lepukkant kocsmát — a te feladatod, hogy újra felvirágoztasd!
@@ -418,7 +418,7 @@
           🔒 Tapasztalatot csak Új kocsma nyitásakor költhetsz el!
         </div>
         <button id="btn-handbook-start-tavern" class="iron-btn primary-btn hidden">
-          Új kocsma indítása (1. NAP — 18:00) ▶
+          Tovább a Világtérképre (Helyszín választás) ▶
         </button>
       </div>
 
@@ -713,8 +713,85 @@
       </div>
 
       <div class="menu-actions">
-        <button id="btn-bankrupt-restart" class="iron-btn primary-btn large-btn">Tapasztalat elköltése &amp; Új kocsma (1. NAP)</button>
+        <button id="btn-bankrupt-restart" class="iron-btn primary-btn large-btn">Tapasztalat elköltése &amp; Világtérkép (1. NAP)</button>
         <button id="btn-bankrupt-menu" class="iron-btn large-btn">Vissza a főmenübe</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VILÁGTÉRKÉP — HELYSZÍN & NEHÉZSÉGVÁLASZTÓ (ELSŐ INDULÁSKOR ÉS ÚJ KOCSMA NYITÁSAKOR!) -->
+  <div id="world-map-modal" class="modal-backdrop hidden">
+    <div class="world-map-stage">
+      <div class="st-header-plaque world-map-header">
+        <span>VILÁGTÉRKÉP — HOL NYITSZ KOCSMÁT?</span>
+        <small>(NEHÉZSÉGVÁLASZTÓ • VALÓS ALKOHOLFOGYASZTÁSI ADATOK ALAPJÁN)</small>
+      </div>
+
+      <div class="world-map-frame">
+        <div class="world-map-canvas">
+          <!-- 100% procedurális vintage pergamen világtérkép (zéró külső kép!) -->
+          <svg id="world-map-svg" class="world-map-svg" viewBox="0 0 860 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <radialGradient id="oceanGrad" cx="55%" cy="42%" r="72%">
+                <stop offset="0%" stop-color="#e9d8b4"/>
+                <stop offset="65%" stop-color="#d8be8f"/>
+                <stop offset="100%" stop-color="#b99663"/>
+              </radialGradient>
+            </defs>
+            <rect width="860" height="420" fill="url(#oceanGrad)"/>
+            <!-- Szélességi / hosszúsági rács -->
+            <g stroke="#8c6839" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="4 5">
+              <line x1="0" y1="90" x2="860" y2="90"/>
+              <line x1="0" y1="175" x2="860" y2="175"/>
+              <line x1="0" y1="260" x2="860" y2="260"/>
+              <line x1="0" y1="345" x2="860" y2="345"/>
+              <line x1="170" y1="0" x2="170" y2="420"/>
+              <line x1="340" y1="0" x2="340" y2="420"/>
+              <line x1="510" y1="0" x2="510" y2="420"/>
+              <line x1="680" y1="0" x2="680" y2="420"/>
+            </g>
+            <!-- Stilizált kontinensek -->
+            <g fill="#c49d62" stroke="#6b4821" stroke-width="2" stroke-linejoin="round">
+              <!-- Észak-Amerika -->
+              <path d="M48 64 L118 46 L216 56 L248 92 L226 140 L185 166 L152 204 L126 196 L112 162 L76 130 L42 96 Z"/>
+              <!-- Grönland -->
+              <path d="M268 30 L328 24 L344 58 L306 78 L272 62 Z"/>
+              <!-- Dél-Amerika -->
+              <path d="M168 220 L212 224 L254 266 L242 328 L206 392 L184 378 L178 308 L156 264 Z"/>
+              <!-- Európa (Skandináviával, Kárpát-medencével, Ibériával, Itáliával) -->
+              <path d="M396 146 L418 118 L442 106 L432 76 L464 56 L496 66 L486 98 L516 102 L546 116 L544 148 L512 164 L486 158 L472 178 L458 172 L454 152 L428 164 L404 166 Z"/>
+              <!-- Brit-szigetek -->
+              <path d="M392 98 L408 94 L412 118 L394 122 Z"/>
+              <!-- Afrika -->
+              <path d="M392 184 L456 178 L508 194 L530 238 L554 262 L526 336 L486 382 L456 356 L444 294 L402 260 L380 222 Z"/>
+              <!-- Közel-Kelet & Arab-félsziget (Törökország + Szaúd-Arábia!) -->
+              <path d="M494 156 L556 152 L582 172 L572 192 L602 228 L576 254 L536 244 L516 198 L496 178 Z"/>
+              <!-- Ázsia -->
+              <path d="M538 72 L668 58 L774 80 L814 124 L782 184 L728 214 L676 244 L646 218 L612 226 L574 190 L584 168 L544 148 L518 102 Z"/>
+              <!-- Ausztrália -->
+              <path d="M684 292 L762 284 L796 322 L776 368 L712 362 L678 332 Z"/>
+            </g>
+            <!-- Kiemelt fókusz-zóna Európa és Közel-Kelet körül + útvonalak -->
+            <g fill="none" stroke="#8f291d" stroke-width="2.4" stroke-dasharray="6 5" opacity="0.82">
+              <path d="M 468 132 Q 450 100 439 76"/>
+              <path d="M 468 132 Q 492 146 512 160"/>
+              <path d="M 512 160 Q 532 182 546 208"/>
+            </g>
+            <!-- Iránytű rózsa bal alul -->
+            <g transform="translate(76 346)" stroke="#5c3814" fill="#d9a43d">
+              <circle r="30" fill="rgba(235,214,171,0.75)" stroke-width="2"/>
+              <polygon points="0,-24 6,-6 24,0 6,6 0,24 -6,6 -24,0 -6,-6"/>
+              <circle r="5" fill="#5c3814"/>
+              <text x="0" y="-33" text-anchor="middle" font-size="11" font-weight="900" fill="#4a280b" stroke="none">É</text>
+            </g>
+          </svg>
+
+          <!-- 4 interaktív ország-gombostű réteg -->
+          <div id="world-map-pins" class="world-map-pins"></div>
+        </div>
+
+        <!-- Alsó részletező & indító panel a kiválasztott országról -->
+        <div id="world-map-detail" class="world-map-detail"></div>
       </div>
     </div>
   </div>
