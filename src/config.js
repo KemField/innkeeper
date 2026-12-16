@@ -23,11 +23,11 @@ export const WORLD_REGIONS = {
     mapPos: { x: 54.5, y: 31.5 },
     consumptionStat: '~11,1 liter / fő / év (WHO)',
     fact: 'Európa egyik legerősebb kocsma- és pálinkakultúrája: a vendégek szívesen betérnek és örömmel rendelnek még egy kört!',
-    flavor: 'Édesapád falusi kocsmája — ideális hely az alapok elsajátításához.',
-    startingGold: 175,
-    tolMult: 0.90,
-    intoxMult: 0.92,
-    speedMult: 0.96,
+    flavor: 'Édesapád falusi kocsmája — barátságos indulás (-18% vendég HP), ideális hely az alapok elsajátításához.',
+    startingGold: 185,
+    tolMult: 0.82,
+    intoxMult: 0.85,
+    speedMult: 0.94,
     towerCostMult: 1.0,
     goldMult: 1.0,
     hirnevLossMult: 1.0,
@@ -44,14 +44,14 @@ export const WORLD_REGIONS = {
     mapPos: { x: 51.0, y: 18.0 },
     consumptionStat: '~7,1 liter / fő / év • Állami monopólium',
     fact: 'Európa egyik legszigorúbb és legdrágább alkoholpiaca: Vinmonopolet monopólium, kőkemény jövedéki adók és reklámtilalom!',
-    flavor: 'Drágább felszerelés (+15%) és szívósabb északi vendégek — cserébe +30% Tapasztalat!',
-    startingGold: 155,
-    tolMult: 1.15,
-    intoxMult: 1.12,
-    speedMult: 1.05,
-    towerCostMult: 1.15,
-    goldMult: 0.95,
-    hirnevLossMult: 1.1,
+    flavor: 'Drágább felszerelés (+10%) és szívósabb északi vendégek — cserébe +30% Tapasztalat!',
+    startingGold: 180,
+    tolMult: 0.96,
+    intoxMult: 0.96,
+    speedMult: 1.0,
+    towerCostMult: 1.1,
+    goldMult: 0.96,
+    hirnevLossMult: 1.05,
     xpMult: 1.3,
     extraTaxCollectors: false,
   },
@@ -65,14 +65,14 @@ export const WORLD_REGIONS = {
     mapPos: { x: 59.5, y: 38.0 },
     consumptionStat: '~1,4 liter / fő / év (WHO / OECD)',
     fact: 'Európa és az OECD legalacsonyabb alkoholfogyasztású országa, extrém jövedéki adókkal és szigorú éjszakai korlátozásokkal!',
-    flavor: 'Nehéz itatni a vendégeket (+35% életerő), drága tornyok (+20%), de +65% Tapasztalat!',
-    startingGold: 140,
-    tolMult: 1.35,
-    intoxMult: 1.30,
-    speedMult: 1.12,
-    towerCostMult: 1.2,
-    goldMult: 0.85,
-    hirnevLossMult: 1.25,
+    flavor: 'Keményebb vendégek (+10% életerő), drágább tornyok (+15%) és feszesebb gazdaság — de +65% Tapasztalat!',
+    startingGold: 180,
+    tolMult: 1.10,
+    intoxMult: 1.08,
+    speedMult: 1.04,
+    towerCostMult: 1.15,
+    goldMult: 0.92,
+    hirnevLossMult: 1.15,
     xpMult: 1.65,
     extraTaxCollectors: false,
   },
@@ -86,14 +86,14 @@ export const WORLD_REGIONS = {
     mapPos: { x: 63.5, y: 49.5 },
     consumptionStat: '~0,0 liter / fő / év (WHO — Teljes tilalom!)',
     fact: 'A WHO adatai szerint a világ legalacsonyabb alkoholfogyasztású régiója (~0,0 L/év), teljes alkoholtilalommal és szigorú hatóságokkal!',
-    flavor: 'Sivatagi őrület: +65% vendég-életerő, +30% toronyár, korai Adóbehajtók — de +125% Tapasztalat!',
-    startingGold: 130,
-    tolMult: 1.65,
-    intoxMult: 1.55,
-    speedMult: 1.20,
-    towerCostMult: 1.3,
-    goldMult: 0.78,
-    hirnevLossMult: 1.5,
+    flavor: 'Sivatagi kihívás: +24% vendég-életerő, +20% toronyár, korai Adóbehajtók — de +125% Tapasztalat!',
+    startingGold: 190,
+    tolMult: 1.24,
+    intoxMult: 1.18,
+    speedMult: 1.08,
+    towerCostMult: 1.2,
+    goldMult: 0.88,
+    hirnevLossMult: 1.25,
     xpMult: 2.25,
     extraTaxCollectors: true,
   },
@@ -1602,23 +1602,23 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
   // Meredek, kamatos napi HP- és vendégszám-skálázás: minden egyes napra el kell költeni
   // az összes Aranyat és Hírnevet — 2 egymást követő nap fejlesztés nélkül matematikailag lehetetlen!
   const scaleTol =
-    (dayNum === 1 ? 0.78 : 0.78 * Math.pow(1.26, dayNum - 1)) * breakMult * region.tolMult;
+    (dayNum === 1 ? 0.72 : 0.72 * Math.pow(1.22, dayNum - 1)) * breakMult * region.tolMult;
   const scaleIntox =
-    (dayNum === 1 ? 0.84 : 0.84 * Math.pow(1.22, dayNum - 1)) * breakMult * region.intoxMult;
+    (dayNum === 1 ? 0.78 : 0.78 * Math.pow(1.19, dayNum - 1)) * breakMult * region.intoxMult;
   const crowdMult = 1 + tableRank * 0.16;
 
-  // Teljes esti vendégszám skálázása (1. nap már megköveteli a kezdő Arany elköltését, utána meredeken nő!)
+  // Teljes esti vendégszám skálázása (1. nap mind a 4 országban teljesíthető teljes költéssel, utána kamatosan nő!)
   const baseTotal =
     dayNum === 1
-      ? 16
+      ? 14
       : dayNum === 2
-      ? 25
+      ? 22
       : dayNum === 3
-      ? 34
+      ? 30
       : dayNum === 4
-      ? 44
-      : Math.min(130, Math.round(54 * Math.pow(1.13, dayNum - 5)));
-  const totalGuests = Math.max(14, Math.min(150, Math.round(baseTotal * crowdMult)));
+      ? 39
+      : Math.min(130, Math.round(48 * Math.pow(1.13, dayNum - 5)));
+  const totalGuests = Math.max(12, Math.min(150, Math.round(baseTotal * crowdMult)));
 
   // Determinisztikus álvéletlen a kiszámítható, mégis természetes ritmushoz
   let seed =
@@ -1755,7 +1755,7 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}) {
 
   // Extrém régió (Szaúd-Arábia): korai Adóbehajtó hatósági razziák már az 1–2. naptól!
   if (region.extraTaxCollectors) {
-    ensureAtLeast('adobehajto', dayNum >= 3 ? 3 : 2, 0.44);
+    ensureAtLeast('adobehajto', dayNum >= 3 ? 3 : dayNum >= 2 ? 2 : 1, 0.44);
   }
 
   // Minden 5. napon (5., 10., 15. NAP) éjfél körül (00:00 = 60% = 66 mp) érkezik a Boss!
