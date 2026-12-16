@@ -596,6 +596,7 @@ export class TavernUI {
       shiftProgressFill: document.getElementById('shift-progress-fill'),
       btnAfterHoursUpstairs: document.getElementById('btn-after-hours-upstairs'),
       hudBuffsStrip: document.getElementById('hud-buffs-strip'),
+      tavernDoorTag: document.getElementById('tavern-door-tag'),
       vipSlotTag: document.getElementById('vip-slot-tag'),
       vipSlotCostHint: document.getElementById('vip-slot-cost-hint'),
       turretCards: document.getElementById('turret-cards'),
@@ -1736,12 +1737,12 @@ export class TavernUI {
       this.el.tutStepBadge.textContent = '4 / 4';
       this.el.tutTitle.textContent = 'OKTATÓ MÓD: ESTI NYITÁS (18:00)';
       setChecklist([
-        'Az esti műszak folyamatosan tart 18:00-tól 04:00-ig!',
-        'Vigyázz a Türelmedre — a nap végén az emeleten fejleszthetsz!',
+        'Minden nap zárva indul: nyugodtan állítsd be a tornyokat!',
+        'Sétálj a Kocsmaajtóhoz (BEJÁRAT) és nyomj [E]-t a nyitáshoz!',
       ]);
       this.el.tutBody.innerHTML =
-        'Minden készen áll! <strong>18:00-tól hajnali 04:00-ig</strong> folyamatosan érkeznek a vendégek. Ha valaki józanul eléri a pultot, beszólogat és fogy a <strong>Türelmed</strong>. Nyissuk ki édesapád kocsmáját!';
-      this.el.tutCircleTag.textContent = '18:00 Nyitás!';
+        'Minden készen áll! <strong>Sétálj oda a BEJÁRAT ajtóhoz és nyomj [E]-t</strong> a nyitáshoz (vagy kattints az alábbi gombra)! <strong>18:00-tól 04:00-ig</strong> folyamatosan érkeznek a vendégek — vigyázz a <strong>Hírnevedre</strong>, mert ha 0-ra csökken, bezár a kocsma!';
+      this.el.tutCircleTag.textContent = '[E] Ajtónál!';
       this.el.tutActions.classList.remove('hidden');
       this.el.btnTutContinue.textContent = 'Kocsma kinyitása (18:00) ➔';
       this.game?.setPadBeacon(null);
@@ -2284,6 +2285,20 @@ export class TavernUI {
       const pad = this.game.selectedTower.pad;
       const p = this.game.projectToScreen(pad.x, 0.9, pad.z);
       this.el.radialMenu.style.transform = `translate3d(${Math.round(p.x - 76)}px, ${Math.round(p.y - 76)}px, 0)`;
+    }
+
+    // 1b. Kocsmaajtó lebegő [E] nyitás jelző (előkészületi / setup fázisban!)
+    const fd = this.game.env?.frontDoor;
+    if (this.game.waitingDoorOpen && fd && this.el.tavernDoorTag && !this.game.slotModalOpen) {
+      const dp = this.game.projectToScreen(fd.labelPos.x, fd.labelPos.y, fd.labelPos.z);
+      const isNearDoor = !!this.game.player?.nearFrontDoor;
+      this.el.tavernDoorTag.classList.remove('hidden');
+      this.el.tavernDoorTag.classList.toggle('is-near', isNearDoor);
+      const prompt = this.el.tavernDoorTag.querySelector('.up-e-prompt');
+      if (prompt) prompt.classList.toggle('hidden', !isNearDoor);
+      this.el.tavernDoorTag.style.transform = `translate3d(${Math.round(dp.x)}px, ${Math.round(dp.y)}px, 0) translate(-50%, -100%)`;
+    } else if (this.el.tavernDoorTag) {
+      this.el.tavernDoorTag.classList.add('hidden');
     }
 
     // 2. VIP Szerencseautomata lebegő [E] jelzője (ha a VIP Különterem nyitva van!)

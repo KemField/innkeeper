@@ -68,8 +68,9 @@ flowchart LR
 
 A játék két szervesen összekapcsolt fázisra oszlik: **Esti műszak (`1. NAP`, `2. NAP`, ... — `18:00`–`04:00`)** lent a kocsmában, és **Napok közötti pihenés & tervezés** fent a 3D **Emeleti hálószobában**.
 
-1. **Esti műszak (`18:00` – `04:00`):**
-   - Nincsenek különálló, manuálisan indított hullámok (`Következő hullám` gomb nélkül). Minden Nap egy **folyamatos esti műszak** este `18:00`-tól hajnali `04:00`-ig (`~110` másodperc `1x` sebességen, arányosan skálázva az `1x / 2x / 3x / 4x` sebességválasztóval).
+1. **Előkészület (Setup) & Esti műszak (`18:00` – `04:00`):**
+   - **Előkészületi fázis — Kocsmaajtó nyitása (`[E]`):** minden nap **zárt fa kocsmaajtóval** (`18:00 — Előkészület`) indul! Addig szabadon sétálhatsz, építhetsz, fejleszthetsz és elrendezheted a védelmet; amikor készen állsz, sétálj oda a **BEJÁRAT kocsmaajtóhoz** és nyomj **`[E]`**-t — a 3D fa ajtó kitárul, és elindul a folyamatos `18:00`–`04:00` esti műszak!
+   - Nincsenek különálló, manuálisan indított hullámok (`Következő hullám` gomb nélkül). Minden Nap egy **folyamatos esti műszak** este `18:00`-tól hajnali `04:00`-ig (`~110` másodperc `1x` sebességen, arányosan skálázva a jobb felső `1x` sebességváltóval).
    - A felső középső tábla élőben mutatja az aktuális napot és órát (pl. **`1. NAP • 18:30`**) előrehaladási sávval és napszak-címkével (`Esti nyitás` → `Csúcsforgalom` → `Éjszakai roham` → `Utolsó körök` → `Záróra!`).
    - A 3D környezeti világítás folyamatosan változik a műszak során: **meleg alkony (`18:00`) → mély éjszaka (`00:00`) → kora hajnal (`04:00`)**.
    - **Vendégáramlási görbe:** `18:00`–`21:00` között mérsékelt bemelegítés, `21:00`–`02:00` között csúcsforgalom, `02:00`–`04:00` között lecsengő záróra előtti vendégek. Minden **5. napon** (`5. NAP`, `10. NAP`, `15. NAP`) éjfél körül (`00:00`) megérkezik a főellenség (**Kocsmatöltelék Bajnok**).
@@ -292,7 +293,7 @@ Amint a játékos feloldja a **VIP Különterem** felújítást a Parafatablán,
 | Billentyű | Funkció |
 | :--- | :--- |
 | `W / A / S / D` | Kocsmáros mozgatása (lent a kocsmában és az Emeleti hálószobában is) |
-| `E` | **Emeleti hálószobában:** Parafatabla / Kézikönyv / Ágy • **Kocsmában:** VIP Szerencseautomata pörgetése (ha mellette állsz), vagy gyorsépítés a legközelebbi szabad padra |
+| `E` | **Emeleti hálószobában:** Parafatabla / Kézikönyv / Ágy • **Kocsmában:** Kocsmaajtó kinyitása (előkészületi fázisban a `BEJÁRAT`-nál), VIP Szerencseautomata pörgetése, vagy gyorsépítés a legközelebbi szabad padra |
 | `1 / 2 / 3` | Feloldott aktív Kocsmáros képességek elsütése |
 | `C` | Kamerakövetés be/ki a Kocsmárosra |
 | `Szóköz` | Szünet be/ki az esti műszakban |

@@ -235,6 +235,7 @@ export class TavernGame {
       actionAnim: 0,
       tutorialPadReached: false,
       nearSlotMachine: false,
+      nearFrontDoor: false,
     };
 
     // Felszedhető elhagyott aranyérmék, hordó-csapások és Óriáshordó+ hab-ösvény tócsák
@@ -250,6 +251,7 @@ export class TavernGame {
     this.tutorialPaused = false;
     this.tutorialGuestNotified = false;
     this.waitingTutorialStart = false;
+    this.waitingDoorOpen = false;
     this.speedMultiplier = 1;
     this.gold = initBonuses.startingGold;
     this.currentDay = this.storage.getCurrentDay();
@@ -443,6 +445,7 @@ export class TavernGame {
   }
 
   getShiftPhaseLabel() {
+    if (this.waitingDoorOpen) return 'Előkészület — Ajtó [E]';
     const p = Math.max(0, Math.min(1, this.shiftTime / Math.max(1, this.shiftDuration)));
     if (p >= 1) return 'Záróra!';
     if (p < 0.25) return 'Esti nyitás';
@@ -616,9 +619,16 @@ export class TavernGame {
     this.selectedTower = null;
     this.abilityCooldowns = { hazAjandeka: 0, zaroraKolomp: 0, oriashordo: 0 };
 
-    // Ha fut az első napi oktató mód, az 18:00-s óra az oktatás utolsó lépésénél indul el
+    // Minden nap előkészületi fázissal (zárt kocsmaajtóval) indul:
+    // addig szabadon építhetsz, majd odasétálsz a BEJÁRAT ajtóhoz és [E]-vel kinyitod a kocsmát!
     this.waitingTutorialStart = !this.storage.isTutorialDone();
-    this.shiftActive = !this.waitingTutorialStart;
+    this.waitingDoorOpen = true;
+    this.shiftActive = false;
+    this.player.nearFrontDoor = false;
+    if (this.env.frontDoor) {
+      this.env.frontDoor.doorPivot.rotation.y = 0;
+      this.env.frontDoor.doorBeacon.visible = true;
+    }
 
     this.applyRoomUnlocks(true);
     this.restoreSavedTavernTowers();
@@ -638,18 +648,13 @@ export class TavernGame {
     if (this.waitingTutorialStart) {
       this.cb.onTutorialEvent?.('run_start');
     } else {
-      this.sfx.playWaveStart(false);
       const stipendNote =
         savedGold !== null && bonuses.dailyGoldStipend > 0
           ? ` (+${bonuses.dailyGoldStipend} Örökös Aranyeső!)`
           : '';
       this.cb.onBanner(
-        this.shiftSpec.isBreakpointDay
-          ? `${this.currentDay}. NAP — TÖRÉS! Acélgyomrú vendégek (-85% sebzés a „Főnök Tekintélye” nélkül)!`
-          : this.shiftSpec.isBossDay
-          ? `${this.currentDay}. NAP — 18:00 Nyitás! (Éjfélkor érkezik a Bajnok!)${stipendNote}`
-          : `${this.currentDay}. NAP — 18:00 Nyitás! Szolgáld ki a vendégeket 04:00-ig!${stipendNote}`,
-        this.shiftSpec.isBreakpointDay || this.shiftSpec.isBossDay ? 'boss' : 'gold'
+        `${this.currentDay}. NAP — Előkészület! Állítsd be a tornyokat, majd nyisd ki a kocsmaajtót [E]-vel!${stipendNote}`,
+        'gold'
       );
     }
   }
@@ -746,15 +751,26 @@ export class TavernGame {
     this.startNewRun();
   }
 
-  // Esti műszak indítása az oktató mód lezárásakor (18:00)
+  // Esti műszak indítása (18:00) — a Kocsmaajtó [E] kinyitásakor (vagy tutorial végén)!
   beginNightShift() {
     if (this.mode !== 'playing' || this.shiftActive) return;
     this.waitingTutorialStart = false;
+    this.waitingDoorOpen = false;
+    this.player.nearFrontDoor = false;
+    this.player.actionAnim = 0.4;
     this.shiftActive = true;
     this.sfx.playWaveStart(false);
+    if (this.env.frontDoor) {
+      this.env.frontDoor.doorBeacon.visible = false;
+      this.particles.spawnRing(new THREE.Vector3(this.env.frontDoor.standX, 0.05, this.env.frontDoor.standZ), 0x7ef29a, 3.2, 0.6);
+    }
     this.cb.onBanner(
-      `${this.currentDay}. NAP — 18:00 Nyitás! Virágoztassuk fel édesapád kocsmáját!`,
-      'gold'
+      this.shiftSpec?.isBreakpointDay
+        ? `${this.currentDay}. NAP — TÖRÉS! Acélgyomrú vendégek (-85% sebzés a „Főnök Tekintélye” nélkül)!`
+        : this.shiftSpec?.isBossDay
+        ? `${this.currentDay}. NAP — 18:00 Nyitás! Éjfélkor érkezik a Kocsmatöltelék Bajnok!`
+        : `${this.currentDay}. NAP — 18:00 Nyitás! Megnyílt a kocsmaajtó, jönnek a vendégek!`,
+      this.shiftSpec?.isBreakpointDay || this.shiftSpec?.isBossDay ? 'boss' : 'gold'
     );
     this.cb.onStateChange();
     this.cb.onTutorialEvent?.('shift_started');
@@ -3135,6 +3151,22 @@ export class TavernGame {
       bm.ring.scale.setScalar(0.95 + Math.sin(this.elapsed * 6) * 0.07);
     }
 
+    // Kocsmaajtó közelség + 3D ajtónyitás / pulzáló padlógyűrű animáció
+    const fd = this.env.frontDoor;
+    if (fd) {
+      const targetDoorAng = this.waitingDoorOpen ? 0 : -1.72;
+      fd.doorPivot.rotation.y += (targetDoorAng - fd.doorPivot.rotation.y) * Math.min(1, dt * 8);
+      if (this.waitingDoorOpen) {
+        const dDoor = Math.hypot(p.x - fd.standX, p.z - fd.standZ);
+        p.nearFrontDoor = dDoor <= fd.radius;
+        const pulse = 0.94 + Math.sin(this.elapsed * 5.2) * 0.08;
+        fd.doorBeacon.scale.setScalar(pulse);
+        fd.doorBeacon.material.opacity = p.nearFrontDoor ? 0.96 : 0.62;
+      } else {
+        p.nearFrontDoor = false;
+      }
+    }
+
     // VIP Szerencseautomata közelség ellenőrzése (ha a VIP Különterem fel van oldva)
     const slot = this.env.vipSlotMachine;
     if (bonuses.unlockVip && slot && slot.group.visible) {
@@ -3444,7 +3476,12 @@ export class TavernGame {
         this.selectTower(null);
         this.cb.onSelectBuild(null);
       } else if (e.code === 'KeyE' && !e.repeat) {
-        // Ha a Kocsmáros a VIP Szerencseautomata mellett áll -> megnyitja a 3 tárcsás nyerőgépet!
+        // 1. Ha a kocsma még zárva van (előkészületi fázis) és a Kocsmáros az ajtónál áll -> NYITÁS!
+        if (this.waitingDoorOpen && this.player?.nearFrontDoor && !this.slotModalOpen) {
+          this.beginNightShift();
+          return;
+        }
+        // 2. Ha a Kocsmáros a VIP Szerencseautomata mellett áll -> megnyitja a 3 tárcsás nyerőgépet!
         if (this.player?.nearSlotMachine && !this.slotModalOpen) {
           this.sfx.playClick();
           this.cb.onOpenSlotMachine?.();

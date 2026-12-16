@@ -1626,7 +1626,47 @@ function createEntranceArchway(x, z) {
     g.add(chain);
   }
 
-  return g;
+  // Nyitható fa kocsmaajtó-szárny (előkészület alatt zárva, [E] nyitáskor kitárul!)
+  const doorPivot = new THREE.Group();
+  doorPivot.position.set(-1.16, 0, 0.14);
+  const doorPlanks = new THREE.Mesh(getBoxGeo(2.32, 2.24, 0.16), lowMat(0x6e3f1d));
+  doorPlanks.position.set(1.16, 1.12, 0);
+  doorPivot.add(doorPlanks);
+  const strapMat = lowMat(0x3a3f4a);
+  for (const sy of [0.55, 1.65]) {
+    const strap = new THREE.Mesh(getBoxGeo(2.26, 0.14, 0.2), strapMat);
+    strap.position.set(1.16, sy, 0);
+    doorPivot.add(strap);
+  }
+  const brassHandle = new THREE.Mesh(getTorusGeo(0.11, 0.032, 6, 10), lowMat(0xf0c240));
+  brassHandle.position.set(1.96, 1.05, 0.13);
+  doorPivot.add(brassHandle);
+  g.add(doorPivot);
+
+  // Ragyogó zöldes-arany nyitási padlógyűrű közvetlenül az ajtó előtt bent
+  const doorBeacon = new THREE.Mesh(
+    new THREE.RingGeometry(0.85, 1.25, 22),
+    new THREE.MeshBasicMaterial({
+      color: 0x7ef29a,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+    })
+  );
+  doorBeacon.rotation.x = -Math.PI / 2;
+  doorBeacon.position.set(0, 0.12, 1.55);
+  g.add(doorBeacon);
+
+  return {
+    group: g,
+    doorPivot,
+    doorBeacon,
+    standX: x,
+    standZ: z + 1.6,
+    radius: 2.85,
+    labelPos: { x, y: 3.18, z: z + 0.55 },
+  };
 }
 
 // Kovácsoltvas gyertyás kerékcsillár fagerendán (2. referencia kép!)
@@ -1826,6 +1866,7 @@ export function buildTavernEnvironment(scene) {
     houseRulesGroup: null,
     mirrorGroup: null,
     velvetChairsGroup: null,
+    frontDoor: null,
     mirrorPos: { x: -3.2, z: -8.55 },
     cellarDoors: [],
     vipDoors: [],
@@ -1887,8 +1928,10 @@ export function buildTavernEnvironment(scene) {
   mainFloor.receiveShadow = true;
   scene.add(mainFloor);
 
-  // Kőboltíves BEJÁRAT + "BEJÁRAT" tábla
-  scene.add(createEntranceArchway(-8.0, -9.1));
+  // Kőboltíves BEJÁRAT + "BEJÁRAT" tábla + nyitható fa kocsmaajtó ([E] nyitás!)
+  const entrance = createEntranceArchway(-8.0, -9.1);
+  scene.add(entrance.group);
+  env.frontDoor = entrance;
 
   // Felső fagerendák (0. szinten csupaszok; Csillárok I–II feloldásával csillárok lógnak róluk!)
   const rafter1 = new THREE.Mesh(getBoxGeo(0.28, 0.28, 7.6), timberMat);

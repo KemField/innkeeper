@@ -4502,6 +4502,22 @@ body {
   }
 }
 
+/* Kocsmaajtó [E] nyitás 3D címke */
+.tavern-door-tag {
+  border-color: #79e894;
+}
+
+.up-tag-badge.door-badge {
+  background: linear-gradient(180deg, #2b8244, #185229);
+  border-color: #9cffb3;
+  color: #e4ffea;
+}
+
+.tavern-door-tag.is-near {
+  border-color: #a6ffba;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.85), 0 0 18px rgba(126, 242, 154, 0.65);
+}
+
 /* VIP Szerencseautomata 3D címke & modál */
 .up-tag-badge.slot-badge {
   background: #a11d2f;
