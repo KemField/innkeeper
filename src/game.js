@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import {
   ABILITIES,
   ANGRY_GUEST_INSULTS,
-  BARON_BEER_QUIPS,
   BUILD_PADS,
   DANDY_MIRROR_QUIPS,
   DRINK_TYPES,
@@ -1375,8 +1374,9 @@ export class TavernGame {
       admiresMirror: !!spec.admiresMirror,
       admiredMirrorDone: false,
       mirrorAdmireTimer: 0,
-      beerResistMult: spec.beerResistMult || 1,
-      beerResistQuipCd: 0,
+      immuneDrink: spec.immuneDrink || null,
+      immuneQuips: spec.immuneQuips || null,
+      immuneQuipCd: 0,
       pathDist: 0,
       mesh,
       state: 'walking', // 'walking' | 'celebrating'
@@ -1450,7 +1450,9 @@ export class TavernGame {
 
       // OKOS TÜZELÉS SZINERGIA: minden italtorony automatikusan a saját gyengeségű vagy 0 tűréshatárú vendégeket lövi először!
       if (bonuses.synOkosTuzeles) {
-        if (g.weaknessRevealed && g.weakness === spec.drinkType) {
+        if (g.immuneDrink && g.immuneDrink === spec.drinkType) {
+          score -= 350;
+        } else if (g.weaknessRevealed && g.weakness === spec.drinkType) {
           score += 240;
         } else if (g.tolerance <= 0) {
           score += 120;
@@ -1538,6 +1540,22 @@ export class TavernGame {
     if (guest.state !== 'walking') return;
     const bonuses = this.storage.getBonuses();
 
+    // TELJES ITAL-IMMUNITÁS (pl. Főúri Báró -> Sör, Hölgy -> Pálinka): meg se issza, kiköpi! (0 sebzés!)
+    if (guest.immuneDrink && guest.immuneDrink === drinkType) {
+      this.particles.burstDrinkSplash(guest.mesh.position, 0xd8e4ec, 6);
+      if (guest.immuneQuipCd <= 0) {
+        guest.immuneQuipCd = 2.6;
+        const quips = guest.immuneQuips;
+        const msg =
+          quips && quips.length > 0
+            ? `IMMUNIS! „${quips[(Math.random() * quips.length) | 0]}”`
+            : 'IMMUNIS! Kiköpte!';
+        this.sfx.playSpitReject?.();
+        this.cb.onFloatingText(guest.mesh.position.x, 2.45, guest.mesh.position.z, msg, 'danger');
+      }
+      return;
+    }
+
     // Szinergia-státuszok frissítése
     if (drinkType === 'sor') guest.beerHitTimer = 6.5;
     if (drinkType === 'palinka') guest.palinkaHitTimer = 6.5;
@@ -1580,16 +1598,6 @@ export class TavernGame {
     const heldMult = guest.distractedBy ? bonuses.heldDamageMult : 1;
     const isSlotCrit = bonuses.slotCritChance > 0 && Math.random() < bonuses.slotCritChance;
     const critMult = isSlotCrit ? bonuses.slotCritMult : 1;
-    // Főúri Báró sör-ellenállás: a sima sör csak feleannyira hat rá!
-    let drinkResist = 1;
-    if (drinkType === 'sor' && guest.beerResistMult && guest.beerResistMult < 1) {
-      drinkResist = guest.beerResistMult;
-      if (guest.beerResistQuipCd <= 0) {
-        guest.beerResistQuipCd = 5.5;
-        const bq = BARON_BEER_QUIPS[(Math.random() * BARON_BEER_QUIPS.length) | 0];
-        this.cb.onFloatingText(guest.mesh.position.x, 2.4, guest.mesh.position.z, `„${bq}”`, 'callout');
-      }
-    }
     // 11. NAP+ ACÉLGYOMOR TÖRÉS: a „Főnök Tekintélye” nélkül -85% sebzés és nincs gyengeség-átütés!
     const ironWillActive = !!(guest.ironWill && !guest.ironWillBroken);
     let ironMult = 1;
@@ -1603,8 +1611,8 @@ export class TavernGame {
       ironMult = bonuses.authorityBonusMult || 1;
     }
 
-    const mult = (guest.scanBonus || 1) * heldMult * critMult * drinkResist * ironMult;
-    const effTolDmg = tolDmg * drinkResist * ironMult;
+    const mult = (guest.scanBonus || 1) * heldMult * critMult * ironMult;
+    const effTolDmg = tolDmg * ironMult;
 
     if (isSlotCrit) {
       this.particles.burstDrinkSplash(guest.mesh.position, 0xffe478, 5);
@@ -2750,8 +2758,8 @@ export class TavernGame {
       if (g.scaredCalloutCooldown > 0) {
         g.scaredCalloutCooldown = Math.max(0, g.scaredCalloutCooldown - dt);
       }
-      if (g.beerResistQuipCd > 0) {
-        g.beerResistQuipCd = Math.max(0, g.beerResistQuipCd - dt);
+      if (g.immuneQuipCd > 0) {
+        g.immuneQuipCd = Math.max(0, g.immuneQuipCd - dt);
       }
       if (g.ironWillQuipCd > 0) {
         g.ironWillQuipCd = Math.max(0, g.ironWillQuipCd - dt);

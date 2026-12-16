@@ -200,17 +200,17 @@ Bármely lerakott toronyra kattintva megjelenik a hatótáv-gyűrű és a 3 gomb
 
 ### Vendég archetípusok
 
-| Vendég | Kategória fül | Gyengeség | Tűréshatár | Kiszolgáltság max | Sebesség | Jutalom | Kiszökés (Hírnév-veszteség) / Különlegesség |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Melós** | Melósok | Pálinka | `22` (Magas) | `165` | `1,55` (Lassú) | `12g` | **`-4 Hírnév`** + dühös beszólás. Sörrel nehezen törik, Pálinkára gyenge. |
-| **Hölgy** | Nemesek | Koktél | `13` (Alacsony) | `135` | `2,35` (Gyors) | `13g` | **`-4 Hírnév`** + dühös beszólás. Gyors léptű, Koktélra gyenge. |
-| **Hiú Dandy** | Nemesek | Koktél | `20` (Magas) | `185` | `2,15` (Fürge) | `32g` + **`+1 Hírnév`** | **`-9 Hírnév`!** **Rejtett (Aranykeretes Tükör vonzza be!):** megáll `2,4 mp`-re a tükör előtt igazgatni magát, de józanul súlyos pletykát terjeszt! |
-| **Úriember** | Úriemberek | Rum | `19` (Közepes) | `175` | `1,85` (Közepes) | `16g` | **`-5 Hírnév`** + dühös beszólás. Kiegyensúlyozott, Rumra gyenge. |
-| **Főúri Báró** | Úriemberek | Rum | `40` (Óriási) | `300` | `1,32` (Lomha) | `42g` + **`+2 Hírnév`** | **`-12 Hírnév`!** **Rejtett (Bársonyos Székek vonzzák be!):** Sörre `50%` ellenállása van (*„Lőre!”*), lesújtó kritikával rombolja a hírnevet! |
-| **Adóbehajtó** | Speciális | Rum | `18` (Közepes) | `170` | `2,05` (Fürge) | `25g` | **`-3 Hírnév`** és józanul a pulthoz érve **`45` Aranyat is lop** a kasszából! |
-| **Agresszív iszákos** | Speciális | Rum | `34` (Nagyon magas) | `250` | `1,40` (Lassú) | `23g` | **`-7 Hírnév`**. **PROVOKÁL:** amíg hatótávban van, **minden italtorony kizárólag őt támadja**, felülírva a célzási prioritást és az Okos Tüzelést! |
-| **Büdös alkesz** | Speciális | Koktél | `16` (Közepes) | `155` | `1,95` (Fürge) | `20g` | **`-5 Hírnév`**. **BŰZ-KERGETÉS:** zöld bűzfelhője miatt az előtte `5,2 m`-en belül haladó vendégek pánikban **`+55%`-kal felgyorsulnak** és hamarabb otthagyják a Dartsot/Biliárdot! |
-| **Kocsmatöltelék Bajnok** | Bossok | Pálinka | `72` (Gigantikus) | `700` | `1,15` (Lomha) | `80g` + **`+14 Hírnév`** | **`-20 Hírnév`!** + dühös beszólás. Minden **5. napon éjfélkor (`00:00`)** érkezik! |
+| Vendég | Kategória fül | Megjelenési feltétel | Gyengeség | Teljes immunitás | Tűréshatár | Sebesség | Jutalom | Kiszökés / Különlegesség |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Melós** | Melósok | 1. Naptól (alap csehó) | Pálinka | — | `18` (Magas) | `1,55` (Lassú) | `15g` | **`-4 Hírnév`** + dühös beszólás. Az egyetlen alap vendég felújítás nélkül. |
+| **Hölgy** | Nemesek | **`Aranykeretes Tükör`** után | Koktél | **Pálinka** *(kiköpi, 0 hatás!)* | `11` (Alacsony) | `2,35` (Gyors) | `16g` | **`-4 Hírnév`** + dühös beszólás. Pálinkát meg se issza! |
+| **Hiú Dandy** | Nemesek | **`Csillárok I–II`** után | Koktél | — | `18` (Magas) | `2,15` (Fürge) | `34g` + **`+1 Hírnév`** | **`-9 Hírnév`!** A tükörnél megáll `2,4 mp`-re igazgatni magát, józanul súlyos pletykát terjeszt! |
+| **Úriember** | Úriemberek | **`Asztalok és padok`** után | Rum | — | `16` (Közepes) | `1,85` (Közepes) | `19g` | **`-5 Hírnév`** + dühös beszólás. Asztalok nélkül nem tér be! |
+| **Főúri Báró** | Úriemberek | **`Bársonyos Székek`** után | Rum | **Sör** *(kiköpi, 0 hatás!)* | `36` (Óriási) | `1,32` (Lomha) | `46g` + **`+2 Hírnév`** | **`-12 Hírnév`!** A közönséges sört meg se issza, kiköpi! |
+| **Adóbehajtó** | Speciális | 3. Naptól *(Szaúd-Arábia: 1. Nap)* | Rum | — | `15` (Közepes) | `2,05` (Fürge) | `28g` | **`-3 Hírnév`** és józanul a pulthoz érve **`45` Aranyat is lop** a kasszából! |
+| **Agresszív iszákos** | Speciális | 2. Naptól *(ha nincs `Házirend`)* | Rum | — | `30` (Nagyon magas) | `1,40` (Lassú) | `26g` | **`-7 Hírnév`**. **PROVOKÁL:** minden italtorony kizárólag őt támadja! |
+| **Büdös alkesz** | Speciális | 2. Naptól *(ha nincs `Mosdó`)* | Koktél | — | `14` (Közepes) | `1,95` (Fürge) | `22g` | **`-5 Hírnév`**. **BŰZ-KERGETÉS:** az előtte haladó vendégek **`+55%`-kal felgyorsulnak**! |
+| **Kocsmatöltelék Bajnok** | Bossok | 5., 10., 15. Nap (`00:00`) | Pálinka | — | `65` (Gigantikus) | `1,15` (Lomha) | `90g` + **`+14 Hírnév`** | **`-20 Hírnév`!** + dühös beszólás. Éjfélkor érkezik! |
 
 ### Vendéglista (`VENDÉGLISTA`)
 - A bal alsó sarok díszes könyv-gombja nyitja meg, automatikusan szünetelteti az esti műszakot.
@@ -248,13 +248,13 @@ Minden fejlesztés szigorú előfeltétel-lánchoz kötött, két külön 3D tá
 | **Fényűző Dicsekvés** | Koktél + Pult | `kok_t2` + `sta_t1` | `24 H` | A koktéllal eltalált vendégek dicsekedve felfedik a `3,6 m`-en belüli vendégek gyengeségét. |
 | **Tengeralattjáró** | Sörágyú + Rumos-ágyú | `sor_t3` + `rum_t2` | `30 H` | Rumtól elázott vendégen a sörtalálat azonnal szilánkokra töri a teljes maradék Tűréshatár pajzsát. |
 
-- **2. fül — `2. KOCSMA FELÚJÍTÁSA`:** Balról jobbra haladó fizikai 3D felújítási tervrajz-fa + **4 rejtett kocsma-ökoszisztéma berendezés** (a Parafatablán sejtelmes leírással, spoiler nélkül):
+- **2. fül — `2. KOCSMA FELÚJÍTÁSA`:** Balról jobbra haladó fizikai 3D felújítási tervrajz-fa + **kocsma-ökoszisztéma** (az új vendégtípusok szigorúan a kocsma állapotához és berendezéseihez kötődnek):
   - **`Padlódeszkák megjavítása I–III`** (`14 / 28 / 42 H`) → elágazik:
-    - **`Mosdó és Kézmosó dézsa`** (`22 H`, rejtett: ha a 4–5. napig nincs meg, elárasztanak a *Büdös alkeszek*; megépítve visszaszorulnak és feleződik a bűzük!)
-    - **`Csillárok felszerelése I–II`** (`20 / 42 H`) → **`Aranykeretes Tükör`** (`30 H`, rejtett: becsalogatja a *Hiú Dandy* vendégeket!)
-    - **`Asztalok és padok I–III`** (`16 / 32 / 48 H`)
-    - **`Söntéspult megerősítése I–II`** (`18 / 40 H` — `-20% / -40%` Hírnév-veszteség kiszökő vendégektől) → **`Házirend tábla és Dorong`** (`24 H`, rejtett: ha a 3–4. napig nincs meg, elszaporodnak az *Agresszív iszákosok*; megépítve visszaszorulnak és `-20%` tűréshatárral jönnek!)
-  - Találkozási pont: **`Kandalló megépítése`** (`40 H`) → elágazik: **`VIP Különterem`** (`50 H`), **`Bársonyos Székek`** (`34 H`, rejtett: becsalogatja a *Főúri Báró* vendégeket!) és **`Pincehelyiség`** (`45 H`).
+    - **`Mosdó és Kézmosó dézsa`** (`22 H`: megépítve visszaszorulnak a *Büdös alkeszek* és feleződik a bűzük!)
+    - **`Aranykeretes Tükör`** (`18 H` — előrébb hozva!): megnyitja a **Hölgyek** érkezését (*Pálinkára teljesen immunisak, kiköpik!*) → **`Csillárok felszerelése I–II`** (`22 / 44 H`: `+15% / +30%` hatótáv + megnyitja a **Hiú Dandy** érkezését!)
+    - **`Asztalok és padok I–III`** (`16 / 32 / 48 H`: több Arany/Hírnév + megnyitja az **Úriemberek** érkezését!)
+    - **`Söntéspult megerősítése I–II`** (`18 / 40 H` — `-20% / -40%` Hírnév-veszteség) → **`Házirend tábla és Dorong`** (`24 H`: megépítve visszaszorulnak az *Agresszív iszákosok* és `-20%` tűréshatárral jönnek!)
+  - Találkozási pont: **`Kandalló megépítése`** (`40 H`) → elágazik: **`VIP Különterem`** (`50 H`), **`Bársonyos Székek`** (`34 H`: megnyitja a **Főúri Báró** érkezését, aki *Sörre teljesen immunis, kiköpi!*) és **`Pincehelyiség`** (`45 H`).
 
 ### B) „Hogyan vezessünk jó kocsmát?” kézikönyv (`[E]` az íróasztalon) — Tapasztalat (`XP`)
 **12 egymástól teljesen független**, runok között örökre megmaradó Kocsmáros stat & képesség — **KIZÁRÓLAG új kocsma nyitásakor költhető rájuk Tapasztalat!**

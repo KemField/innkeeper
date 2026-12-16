@@ -2170,6 +2170,17 @@ export class TavernUI {
               <span class="book-stat-v" style="color:#a82020">-${spec.hirnevDamage || 4} Hírnév${spec.goldSteal ? ` • -${spec.goldSteal}g` : ''}</span>
             </div>
           </div>
+          ${
+            spec.immuneDrink
+              ? `<div class="book-stat-row">
+                  <span class="book-stat-ico">${getSvgIcon(spec.immuneDrink === 'sor' ? 'sor' : spec.immuneDrink)}</span>
+                  <div class="book-stat-txt">
+                    <span class="book-stat-k">Teljes immunitás:</span>
+                    <span class="book-stat-v" style="color:#a82020">${DRINK_TYPES[spec.immuneDrink]?.name || spec.immuneDrink} — Kiköpi! (0 hatás)</span>
+                  </div>
+                </div>`
+              : ''
+          }
         </div>
       </div>
 
@@ -3014,13 +3025,13 @@ export class TavernUI {
         addPipe(d, active, locked && !toUnlocked, 9);
       };
 
-      // Padlódeszkák -> Mosdó (lefelé) + Csillárok, Asztalok, Söntéspult
+      // Padlódeszkák -> Mosdó (lefelé) + Arany Tükör (fent), Asztalok, Söntéspult
       connectOrtho('padloDeszkak', 'mosdo');
-      connectOrtho('padloDeszkak', 'csillarok');
+      connectOrtho('padloDeszkak', 'tukor');
       connectOrtho('padloDeszkak', 'asztalok');
       connectOrtho('padloDeszkak', 'sontespult');
-      // Rejtett mellékágak: Csillárok -> Tükör, Söntéspult -> Házirend & Dorong
-      connectOrtho('csillarok', 'tukor');
+      // Arany Tükör -> Csillárok (előkelőbb kocsma!), Söntéspult -> Házirend & Dorong
+      connectOrtho('tukor', 'csillarok');
       connectOrtho('sontespult', 'hazirend');
       // Csillárok, Asztalok, Söntéspult -> Kandalló
       connectOrtho('csillarok', 'kandallo');

@@ -575,4 +575,47 @@ export class SoundFX {
       osc.stop(st + (tier === 'jackpot' ? 0.48 : 0.3));
     });
   }
+
+  // Ital kiköpése / teljes immunitás hang ("Pfuj!" szűrt zaj + fintor-morgás)
+  playSpitReject() {
+    if (!this.throttle('spit_reject', 180)) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    // Rövid sziszegő "pfuj" zajlöket
+    const bufLen = Math.floor(ctx.sampleRate * 0.11);
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufLen, 1.4);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1600, t);
+    bp.frequency.exponentialRampToValueAtTime(650, t + 0.1);
+    bp.Q.value = 1.6;
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.14, t);
+    nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    noise.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(t);
+
+    // Finnyás lefelé csúszó "brrr / fúj" tónus
+    const osc = ctx.createOscillator();
+    const oGain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(290, t);
+    osc.frequency.exponentialRampToValueAtTime(135, t + 0.14);
+    oGain.gain.setValueAtTime(0.065, t);
+    oGain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    osc.connect(oGain);
+    oGain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.16);
+  }
 }
