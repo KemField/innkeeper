@@ -2181,6 +2181,18 @@ export class TavernUI {
                 </div>`
               : ''
           }
+          ${(() => {
+            const adapt = this.storage.getGuestBeerAdaptation(spec.id);
+            return adapt.resistPct > 0
+              ? `<div class="book-stat-row">
+                  <span class="book-stat-ico">${getSvgIcon('sor')}</span>
+                  <div class="book-stat-txt">
+                    <span class="book-stat-k">Sör-megszokás:</span>
+                    <span class="book-stat-v" style="color:#b45309">-${adapt.resistPct}% Sör hatás (${adapt.daysSeen} napja jár ide!)</span>
+                  </div>
+                </div>`
+              : '';
+          })()}
         </div>
       </div>
 
@@ -2570,9 +2582,14 @@ export class TavernUI {
           : item.isStinker
           ? '<span class="guest-special-pill stinker-pill">BŰZ!</span>'
           : '';
+        const adaptPill =
+          item.beerAdaptPct > 0
+            ? `<span class="guest-special-pill beer-adapt-pill">SÖR -${item.beerAdaptPct}%</span>`
+            : '';
         el.innerHTML = `
           <div class="plateup-bubble hidden" title="Felfedett italgyengeség"></div>
           <span class="guest-special-pill iron-will-pill ${item.ironWill ? '' : 'hidden'}">ACÉLGYOMOR (-85%)</span>
+          ${adaptPill}
           ${specialPill}
           <div class="guest-top-row">
             <div class="weakness-badge" title="Ismeretlen italgyengeség (Rendelésfelvevő pult fedi fel)">?</div>

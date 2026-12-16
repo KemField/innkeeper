@@ -158,6 +158,8 @@ Minden vendég feje felett két 2D állapotjelző sáv lebeg:
 
 ### Találati és Hírnév-túlélési szabályok
 - **Gyengeség-találat (arany szikra):** a vendég saját italgyengesége **azonnal átlépi a Tűréshatár pajzsot**, és `1,15×` szorzóval közvetlenül a Kiszolgáltság sávot tölti.
+- **Teljes ital-immunitás („Kiköpik!”):** a **Főúri Báró** `100%`-ban immunis a **Sörre**, a **Hölgy** pedig `100%`-ban immunis a **Pálinkára** — meg se isszák, kiköpik (`0` sebzés, külön köpés-hang és `IMMUNIS!` beszólás).
+- **Sör-megszokás (3 naponta nő!):** minden vendégtípusnál számolódik, hány napja jár az aktuális kocsmádba. Minden **3. látogatott nap** után a szervezetük hozzászokik a sörhöz (**`-25%` → `-45%` → `-65%` → `-80%` Sör hatás**; pl. *„Már 3 napja ugyanezt a sört iszom, meg se kottyan!”*), a fejük felett **`SÖR -XX%`** jelvény jelenik meg, és új italtornyok (Pálinkatapult, Koktélágyú, Rumos-ágyú) bevetésére kényszerít! Új kocsma nyitásakor lenullázódik.
 - **Nem-gyengeség találat:** először a Tűréshatár pajzsot bontja. `0`-nál **Pajzstörés** animáció + hangeffekt történik, utána minden ital teljes értékkel tölti a Kiszolgáltságot.
 - **Kiszolgálás (`100%`):** a vendég ünnepelve kilép, arany csillag- és habrészecskékkel jutalmaz, **Aranyat** (különleges vendégek és a Boss plusz **Hírnevet** is) ad, és megóvja a kocsma jó hírét.
 - **Józan vendég a Söntéspultnál — Hírnév-veszteség és dühös beszólások:**

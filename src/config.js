@@ -317,6 +317,34 @@ export const LADY_PALINKA_SPIT_QUIPS = [
   'Pálinkát egy hölgynek?! Kizárt!',
 ];
 
+// Sör-megszokás (minden 3. látogatott nap után a visszatérő vendégek szervezete hozzászokik a sörhöz!)
+export const BEER_ADAPT_QUIPS = [
+  'Már 3 napja ugyanezt a sört iszom, meg se kottyan!',
+  'Hozzászokott a szervezetem ehhez a sörhöz!',
+  'Ugyanaz a sör? Már csak víznek érzem!',
+  'Csapos, valami új italt! A sört már megszoktam!',
+  'Ennyi nap után ez a sör már meg se csíp!',
+];
+
+export const BEER_ADAPT_TIERS = [
+  { tier: 0, resistPct: 0, mult: 1.0 },
+  { tier: 1, resistPct: 25, mult: 0.75 }, // 3+ napja jár ide
+  { tier: 2, resistPct: 45, mult: 0.55 }, // 6+ napja jár ide
+  { tier: 3, resistPct: 65, mult: 0.35 }, // 9+ napja jár ide
+  { tier: 4, resistPct: 80, mult: 0.20 }, // 12+ napja jár ide
+];
+
+export function getBeerAdaptation(daysSeen = 0) {
+  const tierIdx = Math.min(BEER_ADAPT_TIERS.length - 1, Math.floor(Math.max(0, daysSeen) / 3));
+  const cfg = BEER_ADAPT_TIERS[tierIdx];
+  return {
+    daysSeen: Math.max(0, daysSeen),
+    tier: cfg.tier,
+    resistPct: cfg.resistPct,
+    mult: cfg.mult,
+  };
+}
+
 export const DRINK_TYPES = {
   sor: {
     id: 'sor',

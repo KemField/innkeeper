@@ -1,5 +1,13 @@
 // Perzisztens meta-haladás (Hírnév, 3 füles Képességfa, fizikai kocsma-felújítások és tutorial állapot)
-import { SKILL_TREE_NODES, SLOT_BUFFS, STARTING_HIRNEV, WORLD_REGIONS, getSlotSpinCost } from './config.js';
+import {
+  GUEST_TYPES,
+  SKILL_TREE_NODES,
+  SLOT_BUFFS,
+  STARTING_HIRNEV,
+  WORLD_REGIONS,
+  getBeerAdaptation,
+  getSlotSpinCost,
+} from './config.js';
 
 const STORAGE_KEY = 'innkeeper_roguelite_v4';
 
@@ -82,6 +90,7 @@ const DEFAULT_SAVE = {
   tavernTowers: [],
   slotSpins: 0,
   slotBuffs: {},
+  guestDaysSeen: {}, // Jelenlegi kocsmában hány napon át járt ide az adott vendégtípus (3 naponta +Sör-megszokás!)
   // Örökös Arany Jackpot áldások (megmaradnak „Új kocsma nyitása” után is!)
   permanentJackpots: {},
 };
@@ -104,6 +113,7 @@ export class MetaStorage {
           ...(parsed.skills || {}),
         },
         slotBuffs: { ...(parsed.slotBuffs || {}) },
+        guestDaysSeen: { ...(parsed.guestDaysSeen || {}) },
         permanentJackpots: { ...(parsed.permanentJackpots || {}) },
         tavernTowers: Array.isArray(parsed.tavernTowers) ? parsed.tavernTowers : [],
         discoveredGuests: Array.isArray(parsed.discoveredGuests) ? parsed.discoveredGuests : [],
@@ -413,6 +423,41 @@ export class MetaStorage {
     return list;
   }
 
+  getGuestDaysSeen(guestType) {
+    return this.data.guestDaysSeen?.[guestType] || 0;
+  }
+
+  getGuestBeerAdaptation(guestType) {
+    // Ha már 100%-ban immunis a sörre (pl. Főúri Báró), nem adunk rá felesleges megszokás-címkét
+    if (GUEST_TYPES[guestType]?.immuneDrink === 'sor') {
+      return { daysSeen: this.getGuestDaysSeen(guestType), tier: 0, resistPct: 0, mult: 1.0 };
+    }
+    return getBeerAdaptation(this.getGuestDaysSeen(guestType));
+  }
+
+  recordGuestTypesSeenToday(guestTypes = []) {
+    if (!this.data.guestDaysSeen) this.data.guestDaysSeen = {};
+    const newlyAdapted = [];
+    for (const type of new Set(guestTypes)) {
+      if (!GUEST_TYPES[type]) continue;
+      const prevDays = this.data.guestDaysSeen[type] || 0;
+      const prevAdapt = this.getGuestBeerAdaptation(type);
+      const nextDays = prevDays + 1;
+      this.data.guestDaysSeen[type] = nextDays;
+      const nextAdapt = this.getGuestBeerAdaptation(type);
+      if (nextAdapt.tier > prevAdapt.tier) {
+        newlyAdapted.push({
+          type,
+          name: GUEST_TYPES[type].name,
+          daysSeen: nextDays,
+          resistPct: nextAdapt.resistPct,
+        });
+      }
+    }
+    this.save();
+    return newlyAdapted;
+  }
+
   recordRunStats(dayNum, served, survived = false) {
     this.data.runsPlayed += 1;
     this.data.currentDay = Math.max(1, dayNum) + 1;
@@ -437,6 +482,7 @@ export class MetaStorage {
     this.data.tavernTowers = [];
     this.data.slotSpins = 0;
     this.data.slotBuffs = {};
+    this.data.guestDaysSeen = {};
     this.data.tavernsOpened = (this.data.tavernsOpened || 1) + 1;
 
     // MINDEN Parafatabla skill (1. fül Arzenál + Szinergiák ÉS 2. fül Kocsma Felújítása) nullázása!

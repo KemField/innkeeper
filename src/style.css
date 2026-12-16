@@ -2511,6 +2511,13 @@ body {
   animation: tauntPulse 1.15s ease-in-out infinite;
 }
 
+.beer-adapt-pill {
+  background: linear-gradient(180deg, #b86a14, #6e3b08);
+  color: #fff3d1;
+  border: 1px solid #f7c459;
+  box-shadow: 0 0 8px rgba(242, 169, 44, 0.55);
+}
+
 @keyframes tauntPulse {
   0%, 100% {
     transform: scale(1);

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {
   ABILITIES,
   ANGRY_GUEST_INSULTS,
+  BEER_ADAPT_QUIPS,
   BUILD_PADS,
   DANDY_MIRROR_QUIPS,
   DRINK_TYPES,
@@ -763,13 +764,20 @@ export class TavernGame {
       this.env.frontDoor.doorBeacon.visible = false;
       this.particles.spawnRing(new THREE.Vector3(this.env.frontDoor.standX, 0.05, this.env.frontDoor.standZ), 0x7ef29a, 3.2, 0.6);
     }
+    const adaptedToday = Object.keys(this.shiftSpec?.counts || {})
+      .map((t) => ({ type: t, name: GUEST_TYPES[t]?.name || t, ...this.storage.getGuestBeerAdaptation(t) }))
+      .filter((a) => a.resistPct > 0);
+    const adaptBannerNote =
+      adaptedToday.length > 0
+        ? ` • Sör-megszokás: ${adaptedToday.slice(0, 2).map((a) => `${a.name} (-${a.resistPct}%)`).join(', ')}!`
+        : '';
     this.cb.onBanner(
       this.shiftSpec?.isBreakpointDay
         ? `${this.currentDay}. NAP — TÖRÉS! Acélgyomrú vendégek (-85% sebzés a „Főnök Tekintélye” nélkül)!`
         : this.shiftSpec?.isBossDay
-        ? `${this.currentDay}. NAP — 18:00 Nyitás! Éjfélkor érkezik a Kocsmatöltelék Bajnok!`
-        : `${this.currentDay}. NAP — 18:00 Nyitás! Megnyílt a kocsmaajtó, jönnek a vendégek!`,
-      this.shiftSpec?.isBreakpointDay || this.shiftSpec?.isBossDay ? 'boss' : 'gold'
+        ? `${this.currentDay}. NAP — 18:00 Nyitás! Éjfélkor érkezik a Kocsmatöltelék Bajnok!${adaptBannerNote}`
+        : `${this.currentDay}. NAP — 18:00 Nyitás! Megnyílt a kocsmaajtó, jönnek a vendégek!${adaptBannerNote}`,
+      this.shiftSpec?.isBreakpointDay || this.shiftSpec?.isBossDay ? 'boss' : adaptedToday.length > 0 ? 'warn' : 'gold'
     );
     this.cb.onStateChange();
     this.cb.onTutorialEvent?.('shift_started');
@@ -1345,6 +1353,7 @@ export class TavernGame {
       mesh.add(ironWillRing);
     }
 
+    const beerAdapt = this.storage.getGuestBeerAdaptation(spawnEntry.type);
     const guest = {
       id: this.nextGuestId++,
       type: spawnEntry.type,
@@ -1356,6 +1365,10 @@ export class TavernGame {
       ironWillBroken: false,
       ironWillRing,
       ironWillQuipCd: 0,
+      beerAdaptMult: beerAdapt.mult,
+      beerAdaptPct: beerAdapt.resistPct,
+      beerAdaptDays: beerAdapt.daysSeen,
+      beerAdaptQuipCd: 0,
       scanBonus: 1,
       tolerance: maxTol,
       maxTolerance: maxTol,
@@ -1406,6 +1419,9 @@ export class TavernGame {
     this.guests.push(guest);
     if (newlyDiscovered) {
       this.cb.onFloatingText(start.x, 2.55, start.z, `Új vendég a naplóban: ${spec.name}!`, 'info');
+    } else if (beerAdapt.resistPct > 0 && Math.random() < 0.42) {
+      const q = BEER_ADAPT_QUIPS[(Math.random() * BEER_ADAPT_QUIPS.length) | 0];
+      this.cb.onFloatingText(start.x, 2.5, start.z, `„${q}” (-${beerAdapt.resistPct}% Sör)`, 'callout');
     } else if (spawnEntry.type === 'budos' && !bonuses.hasRestroom && Math.random() < 0.48) {
       const q = NO_RESTROOM_QUIPS[(Math.random() * NO_RESTROOM_QUIPS.length) | 0];
       this.cb.onFloatingText(start.x, 2.45, start.z, `„${q}”`, 'callout');
@@ -1598,6 +1614,21 @@ export class TavernGame {
     const heldMult = guest.distractedBy ? bonuses.heldDamageMult : 1;
     const isSlotCrit = bonuses.slotCritChance > 0 && Math.random() < bonuses.slotCritChance;
     const critMult = isSlotCrit ? bonuses.slotCritMult : 1;
+    // SÖR-MEGSZOKÁS (3 naponta nő a visszatérő vendégek sör-rezisztenciája — „Már meg se kottyan ez a sör!”)
+    let beerAdaptMult = 1;
+    if (drinkType === 'sor' && guest.beerAdaptPct > 0 && guest.beerAdaptMult < 1) {
+      beerAdaptMult = guest.beerAdaptMult;
+      if (guest.beerAdaptQuipCd <= 0) {
+        guest.beerAdaptQuipCd = 4.6;
+        this.cb.onFloatingText(
+          guest.mesh.position.x,
+          2.45,
+          guest.mesh.position.z,
+          `Megszokta a sört! (-${guest.beerAdaptPct}%)`,
+          'warn'
+        );
+      }
+    }
     // 11. NAP+ ACÉLGYOMOR TÖRÉS: a „Főnök Tekintélye” nélkül -85% sebzés és nincs gyengeség-átütés!
     const ironWillActive = !!(guest.ironWill && !guest.ironWillBroken);
     let ironMult = 1;
@@ -1611,8 +1642,8 @@ export class TavernGame {
       ironMult = bonuses.authorityBonusMult || 1;
     }
 
-    const mult = (guest.scanBonus || 1) * heldMult * critMult * ironMult;
-    const effTolDmg = tolDmg * ironMult;
+    const mult = (guest.scanBonus || 1) * heldMult * critMult * beerAdaptMult * ironMult;
+    const effTolDmg = tolDmg * beerAdaptMult * ironMult;
 
     if (isSlotCrit) {
       this.particles.burstDrinkSplash(guest.mesh.position, 0xffe478, 5);
@@ -1861,8 +1892,13 @@ export class TavernGame {
       );
     }
 
-    // Jelenlegi kocsma Arany + tornyok mentése a következő napra!
+    // Jelenlegi kocsma Arany + tornyok mentése a következő napra + vendégek sör-megszokásának léptetése!
     this.storage.saveTavernSnapshot(this.gold, this.towers);
+    const newlyAdapted = this.storage.recordGuestTypesSeenToday(Object.keys(spec?.counts || {}));
+    if (survived && newlyAdapted.length > 0) {
+      const names = newlyAdapted.map((a) => `${a.name} (-${a.resistPct}% Sör)`).join(', ');
+      this.cb.onBanner(`Új Sör-megszokás holnaptól! ${names} — hozzászoktak a sörödhöz!`, 'warn');
+    }
 
     const finishedDay = this.currentDay;
     this.storage.recordRunStats(finishedDay, this.servedCount, survived);
@@ -2761,6 +2797,9 @@ export class TavernGame {
       if (g.immuneQuipCd > 0) {
         g.immuneQuipCd = Math.max(0, g.immuneQuipCd - dt);
       }
+      if (g.beerAdaptQuipCd > 0) {
+        g.beerAdaptQuipCd = Math.max(0, g.beerAdaptQuipCd - dt);
+      }
       if (g.ironWillQuipCd > 0) {
         g.ironWillQuipCd = Math.max(0, g.ironWillQuipCd - dt);
       }
@@ -2986,6 +3025,7 @@ export class TavernGame {
         tauntsTurrets: g.tauntsTurrets,
         isStinker: g.scaresAheadRadius > 0,
         ironWill: !!(g.ironWill && !g.ironWillBroken),
+        beerAdaptPct: g.beerAdaptPct || 0,
       });
       g.shieldJustBroke = false;
     }
