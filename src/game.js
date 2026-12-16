@@ -17,6 +17,7 @@ import {
   TOWERS,
   buildPathWaypoints,
   generateDayShift,
+  getRegionPadFloorTier,
 } from './config.js';
 import {
   buildTavernEnvironment,
@@ -124,7 +125,7 @@ export class TavernGame {
       const mesh = createBuildPadMesh(pData);
       this.scene.add(mesh);
       let brokenPitMesh = null;
-      if (pData.room === 'main' && (pData.floorTier || 0) > 0) {
+      if (pData.room === 'main') {
         brokenPitMesh = createBrokenFloorPitMesh(pData.x, pData.z);
         this.scene.add(brokenPitMesh);
       }
@@ -132,7 +133,7 @@ export class TavernGame {
         ...pData,
         mesh,
         brokenPitMesh,
-        unlocked: pData.room === 'main' && (pData.floorTier || 0) === 0,
+        unlocked: pData.room === 'main' && getRegionPadFloorTier(this.storage.getRegionId(), pData.id) === 0,
         tower: null,
       };
       this.pads.push(pad);
@@ -408,9 +409,12 @@ export class TavernGame {
     this._wasCellarOpen = cellarOpen;
     this._wasVipOpen = vipOpen;
 
-    // 6. Padok engedélyezése (Padlódeszkák I–III javítja a törött padlót!) + gyors raycast lista
+    // 6. Padok engedélyezése (ország-specifikus kezdő padlódeszkák + Padlódeszkák I–III javítás!)
     this.unlockedHitColliders.length = 0;
     for (const pad of this.pads) {
+      if (pad.room === 'main') {
+        pad.floorTier = getRegionPadFloorTier(bonuses.regionId, pad.id);
+      }
       const floorOk = pad.room !== 'main' || (pad.floorTier || 0) <= bonuses.floorRank;
       pad.unlocked =
         (pad.room === 'main' && floorOk) ||
@@ -1924,12 +1928,12 @@ export class TavernGame {
   }
 
   getRecommendedTutorialPad() {
-    return (
-      this.pads.find((p) => p.id === 'main_1' && !p.tower) ||
-      this.pads.find((p) => p.id === 'main_2' && !p.tower) ||
-      this.pads.find((p) => p.unlocked && !p.tower) ||
-      null
-    );
+    const starterIds = this.storage.getRegion()?.padTiers?.[0] || [];
+    for (const id of starterIds) {
+      const found = this.pads.find((p) => p.id === id && p.unlocked && !p.tower);
+      if (found) return found;
+    }
+    return this.pads.find((p) => p.unlocked && !p.tower) || null;
   }
 
   getActiveTutorialGuest() {

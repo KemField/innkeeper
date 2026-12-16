@@ -71,10 +71,10 @@ Az **első játék indításakor** és **minden „Új kocsma nyitása” / cső
 
 | Ország | Nehézség | WHO/OECD adat & háttér | Kezdő Arany | Vendég HP / Sebesség | Toronyár / Bevétel | Különleges hatás | Tapasztalat (`XP`) |
 | :--- | :---: | :--- | :---: | :---: | :---: | :--- | :---: |
-| **Magyarország** | ★ `KÖNNYŰ` | `~11,1 L/fő/év` — erős közép-európai kocsma- és fröccskultúra | `185g` | `-18%` tűréshatár, `-15%` bódulat, `-6%` sebesség | Alap (`1,0×`) | Barátságos indulás és tanulási görbe | **`1,0×`** |
-| **Norvégia** | ★★ `KÖZEPES` | `~7,1 L/fő/év` — állami *Vinmonopolet* monopólium, magas adók | `180g` | `-4%` tűréshatár, `-4%` bódulat, alap sebesség | **`+10%`** toronyár, `-4%` Arany | Drágább italtornyok és fejlesztések | **`+30%` (`1,3×`)** |
-| **Törökország** | ★★★ `NEHÉZ` | `~1,4 L/fő/év` — Európában a legalacsonyabb fogyasztás, éjszakai tiltások | `180g` | `+10%` tűréshatár, `+8%` bódulat, `+4%` sebesség | **`+15%`** toronyár, **`-8%`** Arany | **`+15%`** Hírnév-veszteség kiszökéskor | **`+65%` (`1,65×`)** |
-| **Szaúd-Arábia** | ★★★★ `EXTRÉM` | `~0,0 L/fő/év` — teljes alkoholtilalom, globális véglet | `190g` | `+24%` tűréshatár, `+18%` bódulat, `+8%` sebesség | **`+20%`** toronyár, **`-12%`** Arany | **`+25%`** Hírnév-veszteség + **korai Adóbehajtó razziák már az 1. Naptól!** | **`+125%` (`2,25×`)** |
+| **Magyarország** | ★ `KÖNNYŰ` | `~11,1 L/fő/év` — erős közép-európai kocsma- és fröccskultúra | `185g` | `-18%` tűréshatár, `-15%` bódulat, `-6%` sebesség | Alap (`1,0×`) | **4 legjobb központi kanyar-padlódeszka** nyitva (`main_2, 3, 6, 7` — `73,1 m` lefedettség!) | **`1,0×`** |
+| **Norvégia** | ★★ `KÖZEPES` | `~7,1 L/fő/év` — állami *Vinmonopolet* monopólium, magas adók | `180g` | `-6%` tűréshatár, `-6%` bódulat, `-1%` sebesség | **`+10%`** toronyár, `-4%` Arany | **Vegyes, kiegyensúlyozott** kezdő padlódeszkák (`52,9 m` lefedettség) | **`+30%` (`1,3×`)** |
+| **Törökország** | ★★★ `NEHÉZ` | `~1,4 L/fő/év` — Európában a legalacsonyabb fogyasztás, éjszakai tiltások | `185g` | `+4%` tűréshatár, `+3%` bódulat, `+2%` sebesség | **`+15%`** toronyár, **`-8%`** Arany | **Gyengébb, szélső padlódeszkák** (`45,1 m` — a legjobb U-kanyarok csak a 3. padlójavítással!) | **`+65%` (`1,65×`)** |
+| **Szaúd-Arábia** | ★★★★ `EXTRÉM` | `~0,0 L/fő/év` — teljes alkoholtilalom, globális véglet | `240g` | `+12%` tűréshatár, `+10%` bódulat, `+5%` sebesség | **`+20%`** toronyár, **`-12%`** Arany | **Csak a 4 LEGROSSZABB szélső sarok** épen (`main_4, 5, 10, 11` — `41,1 m`) + korai Adóbehajtó! | **`+125%` (`2,25×`)** |
 
 A kiválasztott ország neve megjelenik a **Főmenüben**, a **felső HUD nap-táblán** és az **Emeleti hálószoba** fejlécében is.
 

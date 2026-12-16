@@ -23,7 +23,14 @@ export const WORLD_REGIONS = {
     mapPos: { x: 54.5, y: 31.5 },
     consumptionStat: '~11,1 liter / fő / év (WHO)',
     fact: 'Európa egyik legerősebb kocsma- és pálinkakultúrája: a vendégek szívesen betérnek és örömmel rendelnek még egy kört!',
-    flavor: 'Édesapád falusi kocsmája — barátságos indulás (-18% vendég HP), ideális hely az alapok elsajátításához.',
+    flavor: 'Édesapád falusi kocsmája — a 4 legjobb, központi kanyar melletti padlódeszka már épen vár!',
+    floorLayoutLabel: 'Kiváló (központi kanyarok)',
+    padTiers: {
+      0: ['main_2', 'main_3', 'main_6', 'main_7'], // TOP 4 legjobb (73,1 m lefedettség!)
+      1: ['main_1', 'main_9'],
+      2: ['main_8', 'main_4', 'main_5'],
+      3: ['main_10', 'main_11'],
+    },
     startingGold: 185,
     tolMult: 0.82,
     intoxMult: 0.85,
@@ -44,11 +51,18 @@ export const WORLD_REGIONS = {
     mapPos: { x: 51.0, y: 18.0 },
     consumptionStat: '~7,1 liter / fő / év • Állami monopólium',
     fact: 'Európa egyik legszigorúbb és legdrágább alkoholpiaca: Vinmonopolet monopólium, kőkemény jövedéki adók és reklámtilalom!',
-    flavor: 'Drágább felszerelés (+10%) és szívósabb északi vendégek — cserébe +30% Tapasztalat!',
+    flavor: 'Vegyes elrendezésű kezdő padlódeszkák és +10% toronyár — cserébe +30% Tapasztalat!',
+    floorLayoutLabel: 'Vegyes (kiegyensúlyozott)',
+    padTiers: {
+      0: ['main_1', 'main_6', 'main_8', 'main_4'], // Vegyes (52,9 m lefedettség)
+      1: ['main_2', 'main_9'],
+      2: ['main_3', 'main_7', 'main_5'],
+      3: ['main_10', 'main_11'],
+    },
     startingGold: 180,
-    tolMult: 0.96,
-    intoxMult: 0.96,
-    speedMult: 1.0,
+    tolMult: 0.94,
+    intoxMult: 0.94,
+    speedMult: 0.99,
     towerCostMult: 1.1,
     goldMult: 0.96,
     hirnevLossMult: 1.05,
@@ -65,11 +79,18 @@ export const WORLD_REGIONS = {
     mapPos: { x: 59.5, y: 38.0 },
     consumptionStat: '~1,4 liter / fő / év (WHO / OECD)',
     fact: 'Európa és az OECD legalacsonyabb alkoholfogyasztású országa, extrém jövedéki adókkal és szigorú éjszakai korlátozásokkal!',
-    flavor: 'Keményebb vendégek (+10% életerő), drágább tornyok (+15%) és feszesebb gazdaság — de +65% Tapasztalat!',
-    startingGold: 180,
-    tolMult: 1.10,
-    intoxMult: 1.08,
-    speedMult: 1.04,
+    flavor: 'Gyengébb, szélső kezdő padlódeszkák (a központi kanyarok beszakadtak!) és +15% toronyár — de +65% Tapasztalat!',
+    floorLayoutLabel: 'Szélső (gyengébb helyek)',
+    padTiers: {
+      0: ['main_4', 'main_5', 'main_9', 'main_10'], // Gyenge szélső (45,1 m lefedettség)
+      1: ['main_1', 'main_8'],
+      2: ['main_6', 'main_7', 'main_11'],
+      3: ['main_2', 'main_3'], // A 2 legjobb kanyar csak a 3. padlójavítással!
+    },
+    startingGold: 185,
+    tolMult: 1.04,
+    intoxMult: 1.03,
+    speedMult: 1.02,
     towerCostMult: 1.15,
     goldMult: 0.92,
     hirnevLossMult: 1.15,
@@ -86,11 +107,18 @@ export const WORLD_REGIONS = {
     mapPos: { x: 63.5, y: 49.5 },
     consumptionStat: '~0,0 liter / fő / év (WHO — Teljes tilalom!)',
     fact: 'A WHO adatai szerint a világ legalacsonyabb alkoholfogyasztású régiója (~0,0 L/év), teljes alkoholtilalommal és szigorú hatóságokkal!',
-    flavor: 'Sivatagi kihívás: +24% vendég-életerő, +20% toronyár, korai Adóbehajtók — de +125% Tapasztalat!',
-    startingGold: 190,
-    tolMult: 1.24,
-    intoxMult: 1.18,
-    speedMult: 1.08,
+    flavor: 'Csak a 4 legrosszabb szélső sarok van épen, drága tornyok (+20%) és korai Adóbehajtó — de +125% Tapasztalat!',
+    floorLayoutLabel: 'Legrosszabb szélső sarkok!',
+    padTiers: {
+      0: ['main_4', 'main_5', 'main_10', 'main_11'], // A 4 LEGROSSZABB sarok (41,1 m!)
+      1: ['main_8', 'main_9'],
+      2: ['main_1', 'main_6', 'main_7'],
+      3: ['main_2', 'main_3'], // A 2 legjobb kanyar csak a 3. padlójavítással!
+    },
+    startingGold: 240,
+    tolMult: 1.12,
+    intoxMult: 1.10,
+    speedMult: 1.05,
     towerCostMult: 1.2,
     goldMult: 0.88,
     hirnevLossMult: 1.25,
@@ -98,6 +126,17 @@ export const WORLD_REGIONS = {
     extraTaxCollectors: true,
   },
 };
+
+export function getRegionPadFloorTier(regionId, padId) {
+  const reg = WORLD_REGIONS[regionId] || WORLD_REGIONS.magyarorszag;
+  if (reg?.padTiers) {
+    for (const [tierStr, ids] of Object.entries(reg.padTiers)) {
+      if (ids.includes(padId)) return Number(tierStr);
+    }
+  }
+  const fallback = BUILD_PADS.find((p) => p.id === padId);
+  return fallback?.floorTier || 0;
+}
 
 // VIP Szerencseautomata (3 tárcsás nyerőgép — emelkedő pörgetési költség & halmozódó buffok!)
 export const SLOT_MACHINE_CONFIG = {

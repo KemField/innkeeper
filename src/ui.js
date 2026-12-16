@@ -1050,6 +1050,7 @@ export class TavernUI {
         <p class="wm-fact-text">${reg.fact}</p>
         <p class="wm-flavor-text">${reg.flavor}</p>
         <div class="wm-mods-row">
+          <span class="wm-mod-chip">Kezdő deszkák: <strong>${reg.floorLayoutLabel || 'Vegyes'}</strong></span>
           <span class="wm-mod-chip">Kezdő Arany: <strong>${reg.startingGold}g</strong></span>
           <span class="wm-mod-chip">Vendég HP: <strong>${hpPct >= 0 ? '+' : ''}${hpPct}%</strong></span>
           <span class="wm-mod-chip">Toronyár: <strong>${costPct > 0 ? `+${costPct}%` : 'Alap'}</strong></span>
