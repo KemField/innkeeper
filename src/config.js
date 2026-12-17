@@ -166,7 +166,7 @@ export const REGION_MILESTONES = {
   ],
 };
 
-// KOCSMAI TAKARÉKPÉNZTÁR / KAMAT-SZÉF (Bármennyi Arany berakható — akár 100% is! + Kamat-események!)
+// KOCSMAI TAKARÉKPÉNZTÁR / PÉNZES LÁDIKÓ (Bármennyi Arany berakható — csak egyben vehető ki! + Küszöbös Kamat-események!)
 export const BANK_CONFIG = {
   baseDailyRate: 0.10, // Alap napi kamat: +10%
   events: [
@@ -174,33 +174,45 @@ export const BANK_CONFIG = {
       targetDay: 3,
       mult: 1.5,
       minHoldDays: 1,
+      minBalance: 80,
       title: 'Piaci Fellendülés',
+      titleEn: 'Market Boom',
       badge: '1,5× KAMAT (15%)',
-      desc: 'Ha a 3. nap reggeléig nem veszed ki a pénzed, 1,5× kamatot (15%) kapsz!',
+      desc: 'Ha a 3. nap reggelén legalább 80 Arany van a ládikódban kivétel nélkül, 1,5× kamatot (15%) kapsz!',
+      descEn: 'Have at least 80g locked in your strongbox by Day 3 morning to earn 1.5× interest (15%)!',
     },
     {
       targetDay: 5,
       mult: 2.0,
       minHoldDays: 2,
+      minBalance: 200,
       title: 'Vásárnap — DUPLA KAMAT!',
+      titleEn: 'Fair Day — DOUBLE INTEREST!',
       badge: '2× KAMAT (20%)',
-      desc: 'Ha legalább 2 napig bent tartod kivétel nélkül az 5. nap reggeléig, DUPLA kamatot (20%) fizet a széf!',
+      desc: 'Ha az 5. nap reggelén legalább 200 Arany van bent (min. 2 napja kivétel nélkül), DUPLA kamatot (20%) fizet a ládikó!',
+      descEn: 'Have at least 200g locked in your strongbox (held 2+ days) by Day 5 morning for DOUBLE interest (20%)!',
     },
     {
       targetDay: 7,
       mult: 2.0,
       minHoldDays: 2,
+      minBalance: 350,
       title: 'Borkereskedők Konvoja',
+      titleEn: 'Wine Merchants Convoy',
       badge: '2× KAMAT (20%)',
-      desc: 'Ha legalább 2 napig kivétel nélkül bent hagyod a 7. nap reggeléig, 2× kamat (20%) jár!',
+      desc: 'Ha a 7. nap reggelén legalább 350 Arany van a ládikódban (min. 2 napja kivétel nélkül), 2× kamat (20%) jár!',
+      descEn: 'Have at least 350g locked in your strongbox (held 2+ days) by Day 7 morning for 2× interest (20%)!',
     },
     {
       targetDay: 10,
       mult: 3.0,
       minHoldDays: 3,
+      minBalance: 600,
       title: 'Arany Jubileum — TRIPLA KAMAT!',
+      titleEn: 'Golden Jubilee — TRIPLE INTEREST!',
       badge: '3× KAMAT (30%)',
-      desc: 'Ha legalább 3 napig kivétel nélkül bent tartod a 10. nap reggeléig, TRIPLA kamatot (30%) kapsz!',
+      desc: 'Ha a 10. nap reggelén legalább 600 Arany van bent (min. 3 napja kivétel nélkül), TRIPLA kamatot (30%) kapsz!',
+      descEn: 'Have at least 600g locked in your strongbox (held 3+ days) by Day 10 morning for TRIPLE interest (30%)!',
     },
   ],
 };
@@ -209,24 +221,56 @@ export function getBankEventForMorning(targetDay) {
   const fixed = BANK_CONFIG.events.find((e) => e.targetDay === targetDay);
   if (fixed) return fixed;
   if (targetDay > 10 && targetDay % 5 === 0) {
+    const minBal = 600 + (targetDay - 10) * 60;
     return {
       targetDay,
       mult: 2.5,
       minHoldDays: 2,
+      minBalance: minBal,
       title: 'Jubileumi Kamat-Ünnep',
+      titleEn: 'Jubilee Rate Festival',
       badge: '2,5× KAMAT (25%)',
-      desc: `Ha legalább 2 napig kivétel nélkül bent tartod a ${targetDay}. nap reggeléig, 2,5× kamatot (25%) kapsz!`,
+      desc: `Ha a ${targetDay}. nap reggelén legalább ${minBal} Arany van bent (min. 2 napja kivétel nélkül), 2,5× kamatot (25%) kapsz!`,
+      descEn: `Have at least ${minBal}g locked in your strongbox (held 2+ days) by Day ${targetDay} morning for 2.5× interest (25%)!`,
     };
   }
   return null;
 }
 
-export function getBankPayoutRate(targetDay, holdStreakAfterNight) {
+export function getBankPayoutRate(targetDay, holdStreakAfterNight, balance = Infinity) {
   const ev = getBankEventForMorning(targetDay);
-  if (ev && holdStreakAfterNight >= ev.minHoldDays) {
-    return { rate: BANK_CONFIG.baseDailyRate * ev.mult, event: ev, bonusTriggered: true };
+  if (!ev) {
+    return {
+      rate: BANK_CONFIG.baseDailyRate,
+      event: null,
+      bonusTriggered: false,
+      holdOk: true,
+      balanceOk: true,
+      missingGold: 0,
+    };
   }
-  return { rate: BANK_CONFIG.baseDailyRate, event: ev, bonusTriggered: false };
+  const minBal = ev.minBalance || 0;
+  const holdOk = holdStreakAfterNight >= ev.minHoldDays;
+  const balanceOk = balance >= minBal;
+  const missingGold = Math.max(0, minBal - Math.max(0, Math.floor(balance || 0)));
+  if (holdOk && balanceOk) {
+    return {
+      rate: BANK_CONFIG.baseDailyRate * ev.mult,
+      event: ev,
+      bonusTriggered: true,
+      holdOk: true,
+      balanceOk: true,
+      missingGold: 0,
+    };
+  }
+  return {
+    rate: BANK_CONFIG.baseDailyRate,
+    event: ev,
+    bonusTriggered: false,
+    holdOk,
+    balanceOk,
+    missingGold,
+  };
 }
 
 export function getUpcomingBankSchedule(currentDay) {

@@ -315,12 +315,12 @@ Minden fejlesztési fa több mint **2× akkora** lett: a nagy mérföldkövek me
 Az **Emeleti hálószobában** elhelyezett 3D vasalt **Pénzes Ládikóhoz (`[E]`)** odasétálva este, valamint a felső HUD `SZÉF` gombján is megnyitható a **Kocsmai Takarékpénztár**, ahol valódi stratégiai kockázatvállalással növelheted az Aranyadat:
 - **Szabad összegű befizetés (este is!):** bármennyi Aranyat — **akár az összes (`100%`) pénzedet is** — betehetsz a ládikóba (beírható egyedi összeggel vagy `+25g / +50g / +100g / Összes` gyorsgombokkal).
 - **Csak egyben vehető ki (*All-or-Nothing*):** ha egyszer betetted a pénzt a ládikóba, később **nem tudsz belőle kevesebbet kivenni — kizárólag a teljes összeget egyben**! Kivételkor a **hűség-sorozatod `0`-ra nullázódik**!
-- **Előre látható Kamat-Események (`1,5×` / `2×` / `3×`):** a széf naptárában előre látszanak a kiemelt kamatnapok és a tartási követelményük:
-  - **3. Nap reggel — `Piaci Fellendülés`:** **`1,5×` (`15%`)** *(min. `1` nap bent tartás)*
-  - **5. Nap reggel — `Vásárnap — DUPLA KAMAT!`:** **`2×` (`20%`)** *(min. `2` nap bent tartás)*
-  - **7. Nap reggel — `Borkereskedők Konvoja`:** **`2×` (`20%`)** *(min. `2` nap bent tartás)*
-  - **10. Nap reggel — `Arany Jubileum — TRIPLA KAMAT!`:** **`3×` (`30%`)** *(min. `3` nap bent tartás)*
-  - **Minden további 5. napon (`15., 20., ...`):** **`2,5×` (`25%`)** *(min. `2` nap bent tartás)*
+- **Előre látható, egyenleg-küszöbös Kamat-Események (`1,5×` / `2×` / `3×`):** a ládikó naptárában előre látszanak a kiemelt kamatnapok és a pontos **minimum Arany-egyenleg + tartási követelményük**:
+  - **3. Nap reggel — `Piaci Fellendülés`:** **`1,5×` (`15%`)** *(min. **`80g`** a ládikóban, `1` nap tartás)*
+  - **5. Nap reggel — `Vásárnap — DUPLA KAMAT!`:** **`2×` (`20%`)** *(min. **`200g`** a ládikóban, `2` nap tartás)*
+  - **7. Nap reggel — `Borkereskedők Konvoja`:** **`2×` (`20%`)** *(min. **`350g`** a ládikóban, `2` nap tartás)*
+  - **10. Nap reggel — `Arany Jubileum — TRIPLA KAMAT!`:** **`3×` (`30%`)** *(min. **`600g`** a ládikóban, `3` nap tartás)*
+  - **Minden további 5. napon (`15., 20., ...`):** **`2,5×` (`25%`)** *(min. `900g / 1200g / ...`, `2` nap tartás)*
 - Új kocsma nyitásakor vagy csődnél a széf tartalma is nullázódik (az adott kocsmához kötött gazdasági kockázat!).
 
 ---

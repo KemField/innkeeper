@@ -1464,13 +1464,36 @@ export class TavernUI {
             : `A ládikó jelenleg üres. Rakj be most bármennyi Aranyat (akár az összes pénzedet!) — a következő sikeres éjszaka végén automatikusan kamatozik (alap: <strong>${basePct}%</strong>)!`;
       } else {
         const nextStreak = streak + 1;
-        const preview = getBankPayoutRate(nextMorningDay, nextStreak);
+        const preview = getBankPayoutRate(nextMorningDay, nextStreak, vault);
         const ratePct = Math.round(preview.rate * 100);
         const estInterest = Math.max(1, Math.round(vault * preview.rate));
+        const evTitle = preview.event
+          ? lang === 'en' ? preview.event.titleEn || preview.event.title : preview.event.title
+          : '';
+        let missingNote = '';
+        if (preview.event && !preview.bonusTriggered) {
+          const parts = [];
+          if (!preview.balanceOk) {
+            parts.push(
+              lang === 'en'
+                ? `need +${preview.missingGold}g more (min ${preview.event.minBalance}g)`
+                : `kell még +${preview.missingGold}g (min. ${preview.event.minBalance}g)`
+            );
+          }
+          if (!preview.holdOk) {
+            const needDays = preview.event.minHoldDays - nextStreak;
+            parts.push(
+              lang === 'en'
+                ? `hold ${needDays} more day(s)`
+                : `még ${needDays} nap tartás kell`
+            );
+          }
+          missingNote = parts.join(' • ');
+        }
         const evTxt = preview.event
           ? preview.bonusTriggered
-            ? `<span class="bank-ev-tag ok">★ ${preview.event.title} (${preview.event.mult}× = ${ratePct}%!)</span>`
-            : `<span class="bank-ev-tag warn">${preview.event.title} (${lang === 'en' ? `hold ${preview.event.minHoldDays - nextStreak} more day(s) for ${preview.event.mult}×` : `kell még ${preview.event.minHoldDays - nextStreak} nap tartás a ${preview.event.mult}×-hez`})</span>`
+            ? `<span class="bank-ev-tag ok">★ ${evTitle} (${preview.event.mult}× = ${ratePct}%!)</span>`
+            : `<span class="bank-ev-tag warn">${evTitle} (${missingNote})</span>`
           : lang === 'en'
           ? `Base interest: <strong>${ratePct}%</strong>`
           : `Alapkamat: <strong>${ratePct}%</strong>`;
@@ -1511,30 +1534,59 @@ export class TavernUI {
           const daysAway = Math.max(1, item.targetDay - curDay);
           const projectedStreak = vault > 0 ? streak + daysAway : daysAway;
           const minHold = ev ? ev.minHoldDays : 1;
-          const willQualify = vault > 0 && projectedStreak >= minHold;
+          const minBal = ev ? ev.minBalance || 0 : 0;
+          const holdOk = vault > 0 && projectedStreak >= minHold;
+          const balOk = vault >= minBal;
+          const willQualify = vault > 0 && holdOk && balOk;
           const statusCls = willQualify ? 'ok' : vault > 0 ? 'warn' : 'idle';
           const badgeTxt = ev ? `${ev.mult}× (${ratePct}%)` : `${ratePct}%`;
-          const titleTxt = ev ? ev.title : 'Holnapi alapkamat';
+          const titleTxt = ev
+            ? lang === 'en' ? ev.titleEn || ev.title : ev.title
+            : lang === 'en' ? 'Tomorrow Base Interest' : 'Holnapi alapkamat';
           const descTxt = ev
-            ? ev.desc
-            : 'Minden sikeres éjszaka után reggel automatikusan jóváíródik a széf egyenlegére.';
-          const statusTxt = ev
-            ? willQualify
-              ? '✓ Jogosult leszel rá, ha nem veszed ki!'
-              : vault > 0
-              ? `Tartsd bent ${minHold} napig a ${ev.mult}× kamatért!`
-              : `Tegyél be Aranyat legalább ${minHold} nappal előtte!`
-            : vault > 0
-            ? '✓ Holnap reggel automatikusan jóváíródik!'
-            : 'Tegyél be Aranyat ma este a kamatért!';
+            ? lang === 'en' ? ev.descEn || ev.desc : ev.desc
+            : lang === 'en'
+            ? 'Automatically credited every morning after a survived night.'
+            : 'Minden sikeres éjszaka után reggel automatikusan jóváíródik a ládikó egyenlegére.';
+
+          const reqChipsHtml = ev
+            ? `<div class="bank-ev-reqs">
+                <span class="bank-req-chip ${balOk ? 'ok' : 'need'}">💰 ${vault}g / ${minBal}g${balOk ? ' ✓' : ''}</span>
+                <span class="bank-req-chip ${holdOk ? 'ok' : 'need'}">🔒 ${minHold} ${lang === 'en' ? 'd' : 'nap'}${holdOk ? ' ✓' : ''}</span>
+              </div>`
+            : '';
+
+          let statusTxt = '';
+          if (ev) {
+            if (willQualify) {
+              statusTxt = lang === 'en'
+                ? '✓ Qualified! Keep it locked until that morning!'
+                : '✓ Jogosult vagy rá! Hagyd bent addig!';
+            } else if (!balOk) {
+              const miss = minBal - vault;
+              statusTxt = lang === 'en'
+                ? `Deposit +${miss}g more to unlock ${ev.mult}×!`
+                : `Rakj be még +${miss}g-t a ${ev.mult}× kamatért!`;
+            } else {
+              statusTxt = lang === 'en'
+                ? `Hold for ${minHold} days without withdrawing!`
+                : `Tartsd bent ${minHold} napig kivétel nélkül!`;
+            }
+          } else {
+            statusTxt = vault > 0
+              ? lang === 'en' ? '✓ Paid automatically next morning!' : '✓ Holnap reggel automatikusan jóváíródik!'
+              : lang === 'en' ? 'Deposit Gold to start earning!' : 'Tegyél be Aranyat a kamatért!';
+          }
+
           return `
-            <div class="bank-ev-card">
+            <div class="bank-ev-card ${willQualify ? 'is-ready' : ''}">
               <div class="bank-ev-head">
-                <span class="bank-ev-day">${item.targetDay}. NAP REGGEL</span>
+                <span class="bank-ev-day">${lang === 'en' ? `DAY ${item.targetDay} MORNING` : `${item.targetDay}. NAP REGGEL`}</span>
                 <strong class="bank-ev-rate">${badgeTxt}</strong>
               </div>
               <div class="bank-ev-title">${titleTxt}</div>
               <div class="bank-ev-desc">${descTxt}</div>
+              ${reqChipsHtml}
               <div class="bank-ev-status ${statusCls}">${statusTxt}</div>
             </div>
           `;

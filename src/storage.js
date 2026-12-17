@@ -543,7 +543,7 @@ export class MetaStorage {
       return null;
     }
     const nextStreak = this.getBankHoldStreak() + 1;
-    const { rate, event, bonusTriggered } = getBankPayoutRate(targetDay, nextStreak);
+    const { rate, event, bonusTriggered } = getBankPayoutRate(targetDay, nextStreak, bal);
     const interest = Math.max(1, Math.round(bal * rate));
     this.data.bankBalance = bal + interest;
     this.data.bankHoldStreak = nextStreak;
