@@ -4,20 +4,68 @@ export class SoundFX {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.bgMuted = false;
+    this.masterVol = 0.85;
+    this.combatVol = 0.9;
+    this.uiVol = 0.85;
+    this.alertVol = 0.95;
+    this.masterGain = null;
+    this.buses = null;
     this.lastPlayed = {};
   }
 
   ensureContext() {
-    if (this.muted) return null;
+    if (this.muted || this.bgMuted || this.masterVol <= 0.001) return null;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.connect(this.ctx.destination);
+      this.buses = {
+        combat: this.ctx.createGain(),
+        ui: this.ctx.createGain(),
+        alert: this.ctx.createGain(),
+      };
+      this.buses.combat.connect(this.masterGain);
+      this.buses.ui.connect(this.masterGain);
+      this.buses.alert.connect(this.masterGain);
+      this.syncGains();
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  out(channel = 'ui') {
+    if (!this.buses) return this.ctx.destination;
+    return this.buses[channel] || this.masterGain || this.ctx.destination;
+  }
+
+  syncGains() {
+    if (!this.ctx || !this.masterGain || !this.buses) return;
+    const t = this.ctx.currentTime;
+    const effMaster = this.muted || this.bgMuted ? 0 : this.masterVol;
+    this.masterGain.gain.setValueAtTime(effMaster, t);
+    this.buses.combat.gain.setValueAtTime(this.combatVol, t);
+    this.buses.ui.gain.setValueAtTime(this.uiVol, t);
+    this.buses.alert.gain.setValueAtTime(this.alertVol, t);
+  }
+
+  applySettings(settings) {
+    if (!settings) return;
+    this.muted = Boolean(settings.muted);
+    this.masterVol = Math.max(0, Math.min(1, Number(settings.masterVolume ?? 0.85)));
+    this.combatVol = Math.max(0, Math.min(1, Number(settings.combatVolume ?? 0.9)));
+    this.uiVol = Math.max(0, Math.min(1, Number(settings.uiVolume ?? 0.85)));
+    this.alertVol = Math.max(0, Math.min(1, Number(settings.alertVolume ?? 0.95)));
+    this.syncGains();
+  }
+
+  setBackgroundMuted(flag) {
+    this.bgMuted = Boolean(flag);
+    this.syncGains();
   }
 
   throttle(key, minMs) {
@@ -30,7 +78,8 @@ export class SoundFX {
   }
 
   setMuted(m) {
-    this.muted = m;
+    this.muted = Boolean(m);
+    this.syncGains();
   }
 
   // Korsó csattanás / lövés
@@ -69,7 +118,7 @@ export class SoundFX {
 
     osc.connect(gain);
     osc2.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.out('combat'));
 
     osc.start(t);
     osc2.start(t);
@@ -95,7 +144,7 @@ export class SoundFX {
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.out('combat'));
     osc.start(t);
     osc.stop(t + 0.1);
   }
@@ -117,7 +166,7 @@ export class SoundFX {
       gain.gain.setValueAtTime(0.075, st);
       gain.gain.exponentialRampToValueAtTime(0.001, st + 0.18);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.out('ui'));
       osc.start(st);
       osc.stop(st + 0.19);
     });
@@ -143,7 +192,7 @@ export class SoundFX {
       gain.gain.setValueAtTime(p.a, t);
       gain.gain.exponentialRampToValueAtTime(0.0008, t + p.d);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.out('alert'));
       osc.start(t);
       osc.stop(t + p.d + 0.05);
     }
@@ -178,7 +227,7 @@ export class SoundFX {
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.out('combat'));
     noise.start(t);
   }
 
@@ -197,7 +246,7 @@ export class SoundFX {
       gain.gain.setValueAtTime(0.11, st);
       gain.gain.exponentialRampToValueAtTime(0.001, st + 0.28);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.out('combat'));
       osc.start(st);
       osc.stop(st + 0.3);
     });
@@ -219,7 +268,7 @@ export class SoundFX {
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.out('combat'));
     osc.start(t);
     osc.stop(t + 0.17);
   }
@@ -247,7 +296,7 @@ export class SoundFX {
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
     }
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.out('combat'));
     osc.start(t);
     osc.stop(t + 0.1);
   }
@@ -265,7 +314,7 @@ export class SoundFX {
     gain.gain.setValueAtTime(0.15, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.out('ui'));
     osc.start(t);
     osc.stop(t + 0.15);
   }
@@ -283,7 +332,7 @@ export class SoundFX {
       gain.gain.setValueAtTime(0.09, st);
       gain.gain.exponentialRampToValueAtTime(0.001, st + 0.2);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.out('ui'));
       osc.start(st);
       osc.stop(st + 0.21);
     });
@@ -308,7 +357,7 @@ export class SoundFX {
       gain.gain.setValueAtTime(0.085, st);
       gain.gain.exponentialRampToValueAtTime(0.001, st + 0.16);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.out('combat'));
       osc.start(st);
       osc.stop(st + 0.17);
     });
@@ -330,7 +379,7 @@ export class SoundFX {
     ng.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
     noise.connect(hp);
     hp.connect(ng);
-    ng.connect(ctx.destination);
+    ng.connect(this.out('combat'));
     noise.start(t);
   }
 
@@ -347,7 +396,7 @@ export class SoundFX {
     gain.gain.setValueAtTime(0.1, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.out('alert'));
     osc.start(t);
     osc.stop(t + 0.32);
   }
@@ -367,7 +416,7 @@ export class SoundFX {
       gain.gain.setValueAtTime(isBoss ? 0.1 : 0.085, st);
       gain.gain.exponentialRampToValueAtTime(0.001, st + (isBoss ? 0.45 : 0.25));
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.out('alert'));
       osc.start(st);
       osc.stop(st + (isBoss ? 0.48 : 0.28));
     });
@@ -398,7 +447,7 @@ export class SoundFX {
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
     noise.connect(bp);
     bp.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.out('combat'));
     noise.start(t);
   }
 
@@ -426,7 +475,7 @@ export class SoundFX {
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
     noise.connect(bp);
     bp.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.out('ui'));
     noise.start(t);
   }
 
@@ -445,7 +494,7 @@ export class SoundFX {
       gain.gain.setValueAtTime(0.09, st);
       gain.gain.exponentialRampToValueAtTime(0.0008, st + 0.55);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.out('alert'));
       osc.start(st);
       osc.stop(st + 0.58);
     });
@@ -468,7 +517,7 @@ export class SoundFX {
       gain.gain.setValueAtTime(0.055, st);
       gain.gain.exponentialRampToValueAtTime(0.001, st + 0.08);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.out('alert'));
       osc.start(st);
       osc.stop(st + 0.085);
     });
@@ -487,7 +536,7 @@ export class SoundFX {
     gain.gain.setValueAtTime(0.08, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.out('ui'));
     osc.start(t);
     osc.stop(t + 0.075);
   }
@@ -505,7 +554,7 @@ export class SoundFX {
     gain.gain.setValueAtTime(0.11, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.out('ui'));
     osc.start(t);
     osc.stop(t + 0.17);
   }
@@ -524,7 +573,7 @@ export class SoundFX {
     gain.gain.setValueAtTime(0.06, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.038);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.out('ui'));
     osc.start(t);
     osc.stop(t + 0.04);
   }
@@ -543,7 +592,7 @@ export class SoundFX {
     gain.gain.setValueAtTime(0.12, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.out('ui'));
     osc.start(t);
     osc.stop(t + 0.12);
   }
@@ -570,13 +619,13 @@ export class SoundFX {
       gain.gain.setValueAtTime(tier === 'jackpot' ? 0.13 : 0.095, st);
       gain.gain.exponentialRampToValueAtTime(0.0008, st + (tier === 'jackpot' ? 0.45 : 0.28));
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.out('ui'));
       osc.start(st);
       osc.stop(st + (tier === 'jackpot' ? 0.48 : 0.3));
     });
   }
 
-  // Ital kiköpése / teljes immunitás hang ("Pfuj!" szűrt zaj + fintor-morgás)
+  // Ital kiköpése / ellenállás hang ("Pfuj!" szűrt zaj + fintor-morgás)
   playSpitReject() {
     if (!this.throttle('spit_reject', 180)) return;
     const ctx = this.ensureContext();
@@ -602,7 +651,7 @@ export class SoundFX {
     nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
     noise.connect(bp);
     bp.connect(nGain);
-    nGain.connect(ctx.destination);
+    nGain.connect(this.out('combat'));
     noise.start(t);
 
     // Finnyás lefelé csúszó "brrr / fúj" tónus
@@ -614,7 +663,7 @@ export class SoundFX {
     oGain.gain.setValueAtTime(0.065, t);
     oGain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
     osc.connect(oGain);
-    oGain.connect(ctx.destination);
+    oGain.connect(this.out('combat'));
     osc.start(t);
     osc.stop(t + 0.16);
   }

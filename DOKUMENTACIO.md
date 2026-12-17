@@ -33,9 +33,11 @@ c:\xampp\htdocs\ink keeper\
 ├── vite.config.js      # Vite konfiguráció (base: './')
 ├── DOKUMENTACIO.md     # Ez a dokumentáció
 └── src/
-    ├── main.js         # Belépési pont: modulok példányosítása és callback-ek bekötése
-    ├── config.js       # Játékadatok: Világtérkép (4 ország WHO/OECD adatokkal), italok, tornyok, állomások, vendégek, dühös beszólások, képességek, Parafatabla/Kézikönyv csomópontok, 18:00–04:00 műszakgenerátor
-    ├── storage.js      # Perzisztens localStorage mentés (kiválasztott ország, Hírnév, Tapasztalat, napok száma, Parafatabla & Kézikönyv rangok, bónusz-kalkulátor)
+    ├── main.js         # Belépési pont: modulok, Beállítások és callback-ek bekötése
+    ├── config.js       # Játékadatok: Világtérkép (4 ország), italok, tornyok, állomások, vendégek, Takarékpénztár, 18:00–04:00 műszakgenerátor
+    ├── settings.js     # Perzisztens 6 füles Beállítások (Grafika, Hang, UI, Játékmenet, Irányítás/Keybindok, Nyelv)
+    ├── i18n.js         # Magyar / Angol (HU/EN) kétnyelvű lokalizációs szótár és élő DOM fordító
+    ├── storage.js      # Perzisztens localStorage mentés + JSON export/import, Takarékpénztár, Ország-mérföldkövek
     ├── meshes.js       # 100% procedurális 3D modellek: lepukkant/felújított kocsma, kültéri táj, 3D Emeleti hálószoba (szarufák, mezős ablak, Parafatabla, íróasztal könyvvel, ágy), 4 animált torony, 3 állomás, 5 vendég, Kocsmáros
     ├── particles.js    # Optimalizált 3D részecskerendszer (hab, szikra, tűzparázs, pajzstörés, gyűrűk, ünneplő csillagok, por)
     ├── game.js         # Fő 3D motor: izometrikus kamera, WASD hős, 18:00–04:00 műszak & alkony-éjszaka-hajnal fényváltás, Hírnév-veszteség & csőd, 3D emeleti hub ([E] interakció)
@@ -341,10 +343,18 @@ Amint a játékos feloldja a **VIP Különterem** felújítást a Parafatablán,
 ## 12. HUD és Irányítás
 
 ### Esti HUD (Kocsma — `18:00`–`04:00`)
-- **Főmenü és Világtérkép:** `Folytatás — X. nap (18:00) ▶` (vagy új mentésnél `Új játék indítása — Világtérkép ▶`), **`📖 Kocsmáros Képességfa (XP)`** (elérhető közvetlenül a Főmenüből ÉS a Világtérkép térképválasztójából is, bezáráskor pontosan ugyanoda tér vissza!), `Emeleti hálószoba`, **`Új játék (0-ról)`** (teljes mentés-törlés megerősítő ablakkal, 0 XP, üres Vendéglista, friss Világtérkép és 7 lépéses tutorial!), valamint `Útmutató újrajátszása`.
+- **Főmenü (Filmes címlap — Title Screen) és Világtérkép:** élő, lassan keringő 3D kocsma dióráma-háttér meleg alkonyi átmenettel és lebegő kandalló-parazsakkal, bal oldali faragott tölgyfa címlap-sávval (`Inn keeper` címer + `Folytatás` / `Új játék — Világtérkép ▶`, **`📖 Kocsmáros Képességfa (XP)`**, `Emeleti hálószoba`, **`⚙ Beállítások`**, `Új játék (0-ról)`), jobb felső gyors **`HU | EN`** nyelvváltóval + fogaskerék gombbal, és jobb alsó lebegő **Kocsma-Krónika** statisztika-kártyával.
 - **Bal felső sarok:** Szegecselt fa/vas jelvények — `HÍRNÉV` (életben maradás + fejlesztési valuta, `10` alatt pirosan lüktet!), `ARANY` és a kattintható **`SZÉF`** (Kocsmai Takarékpénztár).
 - **Felső közép:** Láncokon függő **`X. NAP • HH:MM`** óra-tábla, műszak-előrehaladási sávval, napszak-címkével, napi esemény-jelvénnyel és a lebegő **Esti Előrejelzés** sávval.
-- **Jobb felső sarok:** **`🗺 [F]` Teljes Kocsma nézet** gomb, 1 gombos sebességváltó (**`0.5x → 1x → 2x → 3x → 4x`** — `0.5x` lassított móddal!), mellette **Szünet / Folytatás (`⏸ / ▶`)** gomb (**teljes szünet-tervezéssel:** szünet alatt is azonnal építhetsz, fejleszthetsz, eladhatsz és célzást válthatsz!) + `MENÜ` gomb.
+- **Jobb felső sarok:** **`🗺 [F]` Teljes Kocsma nézet** gomb, 1 gombos sebességváltó (**`0.5x → 1x → 2x → 3x → 4x`** — `0.5x` lassított móddal!), mellette **Szünet / Folytatás (`⏸ / ▶`)** gomb (**teljes szünet-tervezéssel**), közvetlenül mellette a **fogaskerék (`⚙`) Beállítások** gomb + `MENÜ` gomb.
+
+### 6 füles Beállítások menü (`#settings-modal` — Főmenüből, HUD fogaskerékről, Emeleti HUD-ról és Szünet menüből is elérhető)
+1. **Játékmenet & Nyelv (`Játékmenet`):** **Magyar (`HU`) / Angol (`EN`)** élő nyelvváltás, automatikus szünet ablakváltáskor, vész-szünet alacsony Hírnévnél (`Ki / ≤5 / ≤10`), 3+ szintű torony eladásának kettős megerősítése, sebesség megjegyzése napok között, folyamatos építés mód.
+2. **Grafika & Teljesítmény (`Grafika`):** `Alacsony / Közepes / Magas` profilok, Felbontás-skála (`75%–150%`), Árnyékok (`Ki / Alacsony / Magas`), Részecskesűrűség, Képernyő-rázkódás (`Ki / Enyhe / Teljes`), **FPS számláló**, **Teljes képernyő**.
+3. **Hang (`Hang`):** fő némítás + **4 külön Web Audio GainNode csatorna** (Fő hangerő, Torony & harc, Kocsmai & UI, Riasztások & vendég morgás) + némítás háttérben.
+4. **Kezelőfelület (`Kezelőfelület`):** HUD méretezés (`85% / 100% / 115%`), lebegő szövegek szűrése (`Mind / Csak fontosak / Ki`), dühös beszólások ki/be, torony hatótáv gyűrűk (`Csak kijelölve / Építéskor mind / Mindig halványan`), vendég csíkok (`Mindig / Csak sérültnél`), **Magas kontraszt / Színvak mód**.
+5. **Irányítás (`Irányítás`):** Kamera húzás érzékenység, Zoom sebesség & megfordítás, alapértelmezett kamerakövetés, valamint **14 kattintással átállítható billentyűkiosztás** (`WASD`, `E`, `Szóköz`, `F`, `C`, `Q`, `B`, `G`, `1/2/3`).
+6. **Mentés (`Mentés`):** teljes haladás **exportálása** (vágólapra vagy `.json` fájlba) és **importálása**, beállítások visszaállítása, teljes törlés 0-ról.
 - **Bal alsó sarok:** `VENDÉGLISTA` könyv gomb.
 - **Alsó közép:** Feloldott italtornyok és állomások pergamen kártyái.
 - **Jobb alsó sarok:** `KOCSMÁROS KÉPESSÉGEK` — 3 kerek arany medál (feloldásig lakattal, utána köríves CD-jelzővel).

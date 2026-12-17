@@ -44,11 +44,17 @@ import {
 import { ParticleSystem } from './particles.js';
 
 export class TavernGame {
-  constructor(canvas, storage, sfx, callbacks) {
+  constructor(canvas, storage, sfx, callbacks, settings = null) {
     this.canvas = canvas;
     this.storage = storage;
     this.sfx = sfx;
     this.cb = callbacks;
+    this.settings = settings;
+    this.shakeStrength = 0;
+    this.fpsFrames = 0;
+    this.fpsAccum = 0;
+    this.lowRepPausedThisShift = false;
+    this.isRebindingKey = false;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xcce3ee);
@@ -188,6 +194,19 @@ export class TavernGame {
     this.rangeFill.position.y = 0.14;
     this.rangeFill.visible = false;
     this.scene.add(this.rangeFill);
+
+    // Opcionális halvány hatótáv-gyűrűk minden lerakott toronyhoz (UI beállítás: Mindig halványan / Építéskor mind)
+    this.ambientRangeGroup = new THREE.Group();
+    this.scene.add(this.ambientRangeGroup);
+    this._ambientRingGeo = new THREE.RingGeometry(0.96, 1.0, 40);
+    this._ambientRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffd25a,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+    });
+    this._lastAmbientRingSig = '';
 
     // Kocsmáros képesség hatókör előnézet (a Kocsmáros körül!)
     this.abilityPreviewRing = new THREE.Mesh(
@@ -622,10 +641,12 @@ export class TavernGame {
     this.mode = 'playing';
     this.storage.setCanSpendXp(false); // Műszak indulásakor a Tapasztalat költése bezárul a következő új kocsmáig!
     this.paused = false;
-    this.cameraFollow = false;
+    this.cameraFollow = Boolean(this.settings?.get('defaultCameraFollow'));
     this.tutorialPaused = false;
     this.tutorialGuestNotified = false;
-    this.speedMultiplier = 1;
+    this.lowRepPausedThisShift = false;
+    const savedSpd = this.settings?.get('rememberSpeed') ? Number(this.settings.get('lastSpeed') || 1) : 1;
+    this.speedMultiplier = [0.5, 1, 2, 3, 4].includes(savedSpd) ? savedSpd : 1;
 
     this.currentDay = this.storage.getCurrentDay();
     const savedGold = this.storage.getTavernGold();
@@ -1478,9 +1499,16 @@ export class TavernGame {
     this.sfx.playBuild();
     this.particles.burstDrinkSplash(new THREE.Vector3(pad.x, 0.5, pad.z), 0xffd25a, 7);
 
-    this.selectedBuildType = null;
-    this.cb.onSelectBuild(null);
-    this.selectTower(tower);
+    const keepBuilding =
+      Boolean(this.settings?.get('continuousBuild')) &&
+      this.gold >= this.getTowerCost(typeId);
+    if (!keepBuilding) {
+      this.selectedBuildType = null;
+      this.cb.onSelectBuild(null);
+      this.selectTower(tower);
+    } else {
+      this.cb.onSelectBuild(this.selectedBuildType);
+    }
     this.storage.saveTavernSnapshot(this.gold, this.towers);
     this.cb.onStateChange();
     this.cb.onTutorialEvent?.('tower_placed', tower);
@@ -1625,6 +1653,7 @@ export class TavernGame {
       this.player.actionAnim = 0.45;
       this.bellSwingTimer = 1.6;
       this.sfx.playBellRing();
+      this.triggerShake(0.42);
       this.particles.spawnRing(new THREE.Vector3(2.5, 0, 6.4), 0xffd740, 12, 0.75);
       this.cb.onBanner(
         bonuses.bellExtraStun > 0
@@ -1663,6 +1692,7 @@ export class TavernGame {
       this.abilityCooldowns[abilityId] = cd;
       this.player.actionAnim = 0.45;
       this.sfx.playBarrelRumble();
+      this.triggerShake(0.55);
       this.cb.onBanner(
         bonuses.barrelFoamTrail
           ? 'Óriáshordó+! Széles hordó és lassító sörhab-ösvény!'
@@ -2313,6 +2343,12 @@ export class TavernGame {
       this.triggerBankruptcy(guest, loss);
       return;
     }
+    const lowRepThresh = Number(this.settings?.get('lowRepAutoPause') || 0);
+    if (lowRepThresh > 0 && !this.lowRepPausedThisShift && this.storage.getHirnev() <= lowRepThresh) {
+      this.lowRepPausedThisShift = true;
+      this.paused = true;
+      this.cb.onBanner(`⚠ VÉSZ-SZÜNET! A Hírneved ${this.storage.getHirnev()}-ra csökkent — rendezd át a védelmet!`, 'boss');
+    }
     this.cb.onStateChange();
   }
 
@@ -2473,8 +2509,23 @@ export class TavernGame {
     this.lastTime = now;
     this.elapsed += rawDt;
 
+    if (this.shakeStrength > 0) {
+      this.shakeStrength = Math.max(0, this.shakeStrength - rawDt * 1.9);
+    }
+    if (this.settings?.get('showFps')) {
+      this.fpsFrames += 1;
+      this.fpsAccum += rawDt;
+      if (this.fpsAccum >= 0.4) {
+        const fps = Math.round(this.fpsFrames / this.fpsAccum);
+        this.cb.onFpsTick?.(fps);
+        this.fpsFrames = 0;
+        this.fpsAccum = 0;
+      }
+    }
+
     this.updateCamera(rawDt);
     this.processPendingHover();
+    this.updateAmbientRangeRings();
 
     if (this.mode === 'upstairs') {
       this.updateUpstairs(rawDt);
@@ -3751,9 +3802,19 @@ export class TavernGame {
     const items = [];
     const proj = this._projVec;
 
+    const barsMode = this.settings?.get('guestBarsMode') || 'always';
     for (let i = 0; i < this.guests.length; i++) {
       const g = this.guests[i];
       if (g.state !== 'walking') continue;
+      if (
+        barsMode === 'damaged' &&
+        !g.isBoss &&
+        !g.weaknessRevealed &&
+        g.tolerance >= g.maxTolerance - 0.001 &&
+        g.intoxication <= 0.001
+      ) {
+        continue;
+      }
       const heightOffset = g.isBoss ? 3.25 : 2.2;
       proj.set(g.mesh.position.x, heightOffset, g.mesh.position.z);
       proj.project(this.camera);
@@ -3809,13 +3870,92 @@ export class TavernGame {
 
     const horiz = Math.cos(this.camPitch) * this.camZoom;
     const vert = Math.sin(this.camPitch) * this.camZoom;
+    let shakeX = 0;
+    let shakeY = 0;
+    if (this.shakeStrength > 0.005) {
+      shakeX = (Math.random() - 0.5) * this.shakeStrength;
+      shakeY = (Math.random() - 0.5) * this.shakeStrength * 0.7;
+    }
     this.camera.position.set(
-      this.camTarget.x + Math.sin(this.camYaw) * horiz,
-      vert,
+      this.camTarget.x + Math.sin(this.camYaw) * horiz + shakeX,
+      vert + shakeY,
       this.camTarget.z + Math.cos(this.camYaw) * horiz
     );
-    this.camera.lookAt(this.camTarget);
+    this.camera.lookAt(this.camTarget.x + shakeX * 0.35, this.camTarget.y + shakeY * 0.35, this.camTarget.z);
     this.camera.updateMatrixWorld();
+  }
+
+  triggerShake(amount = 0.35) {
+    const mode = this.settings?.get('screenShake') || 'mild';
+    if (mode === 'off') return;
+    const mult = mode === 'full' ? 1.15 : 0.55;
+    this.shakeStrength = Math.max(this.shakeStrength, amount * mult);
+  }
+
+  applySettings(data, changedKey = '*') {
+    if (!data) return;
+    if (changedKey === '*' || changedKey === 'pixelRatio' || changedKey === 'qualityPreset') {
+      const dpr = Math.min(window.devicePixelRatio || 1, Number(data.pixelRatio || 1));
+      this.renderer.setPixelRatio(Math.max(0.5, dpr));
+      this.renderer.setSize(this.viewW, this.viewH);
+    }
+    if (changedKey === '*' || changedKey === 'shadows' || changedKey === 'qualityPreset') {
+      const sMode = data.shadows || 'low';
+      const enabled = sMode !== 'off';
+      this.renderer.shadowMap.enabled = enabled;
+      if (this.sunLight) {
+        this.sunLight.castShadow = enabled;
+        const wantSize = sMode === 'high' ? 1024 : 512;
+        if (enabled && this.sunLight.shadow.mapSize.width !== wantSize) {
+          this.sunLight.shadow.mapSize.width = wantSize;
+          this.sunLight.shadow.mapSize.height = wantSize;
+          if (this.sunLight.shadow.map) {
+            this.sunLight.shadow.map.dispose();
+            this.sunLight.shadow.map = null;
+          }
+        }
+      }
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    if (changedKey === '*' || changedKey === 'particles' || changedKey === 'qualityPreset') {
+      this.particles?.setDensity(data.particles || 'normal');
+    }
+    if (changedKey === 'defaultCameraFollow' && this.mode === 'playing') {
+      this.cameraFollow = Boolean(data.defaultCameraFollow);
+    }
+    if (changedKey === '*' || changedKey === 'rangeRingsMode') {
+      this._lastAmbientRingSig = '';
+      this.updateAmbientRangeRings();
+    }
+  }
+
+  updateAmbientRangeRings() {
+    if (!this.ambientRangeGroup) return;
+    const mode = this.settings?.get('rangeRingsMode') || 'selected';
+    const shouldShow =
+      this.mode === 'playing' &&
+      (mode === 'always' || (mode === 'build' && Boolean(this.selectedBuildType)));
+    if (!shouldShow) {
+      if (this.ambientRangeGroup.visible) this.ambientRangeGroup.visible = false;
+      return;
+    }
+    this.ambientRangeGroup.visible = true;
+    const sig = this.towers
+      .map((t) => `${t.id}:${this.getTowerRange(t).toFixed(1)}`)
+      .join('|');
+    if (sig === this._lastAmbientRingSig) return;
+    this._lastAmbientRingSig = sig;
+    while (this.ambientRangeGroup.children.length > 0) {
+      this.ambientRangeGroup.remove(this.ambientRangeGroup.children[0]);
+    }
+    for (const tw of this.towers) {
+      const r = this.getTowerRange(tw);
+      const ring = new THREE.Mesh(this._ambientRingGeo, this._ambientRingMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(tw.pad.x, 0.13, tw.pad.z);
+      ring.scale.setScalar(r);
+      this.ambientRangeGroup.add(ring);
+    }
   }
 
   clampCameraBounds() {
@@ -3824,7 +3964,7 @@ export class TavernGame {
     const maxX = bonuses.unlockVip ? 16.5 : 9.5;
     this.targetCamTarget.x = Math.max(minX, Math.min(maxX, this.targetCamTarget.x));
     this.targetCamTarget.z = Math.max(-5.5, Math.min(5.2, this.targetCamTarget.z));
-    this.targetCamZoom = Math.max(15, Math.min(35, this.targetCamZoom));
+    this.targetCamZoom = Math.max(15, Math.min(50, this.targetCamZoom));
 
     this.camTarget.x = Math.max(minX, Math.min(maxX, this.camTarget.x));
     this.camTarget.z = Math.max(-5.5, Math.min(5.2, this.camTarget.z));
@@ -3844,10 +3984,14 @@ export class TavernGame {
 
     let moveRight = 0;
     let moveForward = 0;
-    if (this.keys['KeyW'] || this.keys['ArrowUp']) moveForward += 1;
-    if (this.keys['KeyS'] || this.keys['ArrowDown']) moveForward -= 1;
-    if (this.keys['KeyA'] || this.keys['ArrowLeft']) moveRight -= 1;
-    if (this.keys['KeyD'] || this.keys['ArrowRight']) moveRight += 1;
+    const kUp = this.settings?.getKeybind('moveUp') || 'KeyW';
+    const kDown = this.settings?.getKeybind('moveDown') || 'KeyS';
+    const kLeft = this.settings?.getKeybind('moveLeft') || 'KeyA';
+    const kRight = this.settings?.getKeybind('moveRight') || 'KeyD';
+    if (this.keys[kUp] || this.keys['ArrowUp']) moveForward += 1;
+    if (this.keys[kDown] || this.keys['ArrowDown']) moveForward -= 1;
+    if (this.keys[kLeft] || this.keys['ArrowLeft']) moveRight -= 1;
+    if (this.keys[kRight] || this.keys['ArrowRight']) moveRight += 1;
 
     let vx = 0;
     let vz = 0;
@@ -4108,10 +4252,14 @@ export class TavernGame {
     if (!this.upstairsModalOpen) {
       let moveRight = 0;
       let moveForward = 0;
-      if (this.keys['KeyW'] || this.keys['ArrowUp']) moveForward += 1;
-      if (this.keys['KeyS'] || this.keys['ArrowDown']) moveForward -= 1;
-      if (this.keys['KeyA'] || this.keys['ArrowLeft']) moveRight -= 1;
-      if (this.keys['KeyD'] || this.keys['ArrowRight']) moveRight += 1;
+      const kUp = this.settings?.getKeybind('moveUp') || 'KeyW';
+      const kDown = this.settings?.getKeybind('moveDown') || 'KeyS';
+      const kLeft = this.settings?.getKeybind('moveLeft') || 'KeyA';
+      const kRight = this.settings?.getKeybind('moveRight') || 'KeyD';
+      if (this.keys[kUp] || this.keys['ArrowUp']) moveForward += 1;
+      if (this.keys[kDown] || this.keys['ArrowDown']) moveForward -= 1;
+      if (this.keys[kLeft] || this.keys['ArrowLeft']) moveRight -= 1;
+      if (this.keys[kRight] || this.keys['ArrowRight']) moveRight += 1;
 
       if (moveRight !== 0 || moveForward !== 0) {
         const cosY = Math.cos(this.camYaw);
@@ -4210,8 +4358,11 @@ export class TavernGame {
     }
 
     if (this.mode === 'menu') {
-      this.camYaw = 0.44 + Math.sin(this.elapsed * 0.25) * 0.14;
-      this.clampCameraBounds();
+      // Filmszerű, lassan lebegő főmenü dióráma-kamera (a kocsma a képernyő jobb oldalán ragyog!)
+      this.camPitch = 0.56 + Math.sin(this.elapsed * 0.14) * 0.03;
+      this.camYaw = 0.52 + Math.sin(this.elapsed * 0.18) * 0.22;
+      this.targetCamTarget.set(-3.4 + Math.cos(this.elapsed * 0.12) * 0.7, 0.55, 0.4);
+      this.targetCamZoom = 23.5 + Math.sin(this.elapsed * 0.15) * 1.1;
       this.updateCameraPosition(false, dt);
       return;
     }
@@ -4221,8 +4372,9 @@ export class TavernGame {
       const hitPrev = this.screenToGround(this.pendingDragFrom.x, this.pendingDragFrom.y, this._dragPrevWorld);
       const hitCurr = this.screenToGround(this.pendingDragTo.x, this.pendingDragTo.y, this._dragCurrWorld);
       if (hitPrev && hitCurr) {
-        const dx = Math.max(-4, Math.min(4, hitPrev.x - hitCurr.x));
-        const dz = Math.max(-4, Math.min(4, hitPrev.z - hitCurr.z));
+        const panSens = Number(this.settings?.get('panSensitivity') ?? 1.0);
+        const dx = Math.max(-5, Math.min(5, (hitPrev.x - hitCurr.x) * panSens));
+        const dz = Math.max(-5, Math.min(5, (hitPrev.z - hitCurr.z) * panSens));
         this.targetCamTarget.x += dx;
         this.targetCamTarget.z += dz;
       }
@@ -4281,11 +4433,45 @@ export class TavernGame {
       this.renderer.setSize(this.viewW, this.viewH);
     });
 
+    document.addEventListener('visibilitychange', () => {
+      const hidden = document.hidden;
+      if (this.settings?.get('muteInBackground')) {
+        this.sfx.setBackgroundMuted(hidden);
+      }
+      if (hidden && this.settings?.get('autoPauseOnBlur') && this.mode === 'playing' && !this.paused) {
+        this.paused = true;
+        this.keys = {};
+        this.cb.onStateChange();
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      this.keys = {};
+      if (this.settings?.get('autoPauseOnBlur') && this.mode === 'playing' && !this.paused) {
+        this.paused = true;
+        this.cb.onStateChange();
+      }
+    });
+
     window.addEventListener('keydown', (e) => {
+      if (this.isRebindingKey) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
       this.keys[e.code] = true;
+      const kInteract = this.settings?.getKeybind('interact') || 'KeyE';
+      const kPause = this.settings?.getKeybind('pause') || 'Space';
+      const kOverview = this.settings?.getKeybind('overview') || 'KeyF';
+      const kFollow = this.settings?.getKeybind('camFollow') || 'KeyC';
+      const kAb1 = this.settings?.getKeybind('ability1') || 'Digit1';
+      const kAb2 = this.settings?.getKeybind('ability2') || 'Digit2';
+      const kAb3 = this.settings?.getKeybind('ability3') || 'Digit3';
+      const kSpeed = this.settings?.getKeybind('speedCycle') || 'KeyQ';
+      const kBank = this.settings?.getKeybind('openBank') || 'KeyB';
+      const kGuests = this.settings?.getKeybind('openGuests') || 'KeyG';
+
       if (this.mode === 'upstairs') {
-        // KIZÁRÓLAG az [E] billentyű aktiválja a közeli emeleti tárgyat!
-        if (!this.upstairsModalOpen && e.code === 'KeyE' && !e.repeat) {
+        if (!this.upstairsModalOpen && e.code === kInteract && !e.repeat) {
           if (this.upstairsPlayer?.nearInteract) {
             this.interactUpstairs(this.upstairsPlayer.nearInteract);
           }
@@ -4298,24 +4484,20 @@ export class TavernGame {
         this.player.pendingBuild = null;
         this.selectTower(null);
         this.cb.onSelectBuild(null);
-      } else if (e.code === 'KeyE' && !e.repeat) {
-        // 0. Ha a Kocsmáros szabotált/tönkretett torony mellett áll -> AZONNALI JAVÍTÁS!
+      } else if (e.code === kInteract && !e.repeat) {
         if (this.player?.nearBrokenTower && !this.slotModalOpen) {
           this.repairBrokenTower(this.player.nearBrokenTower);
           return;
         }
-        // 1. Ha a kocsma még zárva van (előkészületi fázis) és a Kocsmáros az ajtónál áll -> NYITÁS!
         if (this.waitingDoorOpen && this.player?.nearFrontDoor && !this.slotModalOpen) {
           this.beginNightShift();
           return;
         }
-        // 2. Ha a Kocsmáros a VIP Szerencseautomata mellett áll -> megnyitja a 3 tárcsás nyerőgépet!
         if (this.player?.nearSlotMachine && !this.slotModalOpen) {
           this.sfx.playClick();
           this.cb.onOpenSlotMachine?.();
           return;
         }
-        // Gyorsépítés a Kocsmáros melletti legközelebbi üres padlólapra!
         if (this.selectedBuildType) {
           let nearest = null;
           let bestD = this.player.buildReach;
@@ -4329,19 +4511,23 @@ export class TavernGame {
           }
           if (nearest) this.placeTowerOnPad(nearest, this.selectedBuildType);
         }
-      } else if (e.code === 'KeyC') {
+      } else if (e.code === kFollow && !e.repeat) {
         this.toggleCameraFollow();
-      } else if (e.code === 'KeyF') {
+      } else if (e.code === kOverview && !e.repeat) {
         this.toggleOverviewCamera();
-      } else if (e.code === 'KeyQ') {
+      } else if (e.code === kSpeed && !e.repeat) {
+        this.toggleSpeed();
+      } else if (e.code === kBank && !e.repeat) {
+        this.cb.onOpenBank?.();
+      } else if (e.code === kGuests && !e.repeat) {
+        this.cb.onOpenGuests?.();
+      } else if (e.code === kAb1 && !e.repeat) {
         this.triggerAbility('hazAjandeka');
-      } else if (e.code === 'Digit1') {
-        this.triggerAbility('hazAjandeka');
-      } else if (e.code === 'Digit2') {
+      } else if (e.code === kAb2 && !e.repeat) {
         this.triggerAbility('zaroraKolomp');
-      } else if (e.code === 'Digit3') {
+      } else if (e.code === kAb3 && !e.repeat) {
         this.triggerAbility('oriashordo');
-      } else if (e.code === 'Space') {
+      } else if (e.code === kPause && !e.repeat) {
         e.preventDefault();
         this.togglePause();
       }
@@ -4355,10 +4541,12 @@ export class TavernGame {
       'wheel',
       (e) => {
         e.preventDefault();
-        const clampedDelta = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 100);
+        const zoomSpd = Number(this.settings?.get('zoomSpeed') ?? 1.0);
+        const dir = this.settings?.get('invertZoom') ? -1 : 1;
+        const clampedDelta = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 100) * dir;
         const minZ = this.mode === 'upstairs' ? 11.5 : 15;
         const maxZ = this.mode === 'upstairs' ? 18.5 : 50;
-        this.targetCamZoom = Math.max(minZ, Math.min(maxZ, this.targetCamZoom + clampedDelta * 0.016));
+        this.targetCamZoom = Math.max(minZ, Math.min(maxZ, this.targetCamZoom + clampedDelta * 0.016 * zoomSpd));
       },
       { passive: false }
     );
@@ -4442,14 +4630,16 @@ export class TavernGame {
   setSpeed(mult) {
     const allowed = [0.5, 1, 2, 3, 4];
     this.speedMultiplier = allowed.includes(mult) ? mult : 1;
+    if (this.settings?.get('rememberSpeed')) {
+      this.settings.set('lastSpeed', this.speedMultiplier);
+    }
     this.cb.onStateChange();
   }
 
   toggleSpeed() {
     const order = [0.5, 1, 2, 3, 4];
     const idx = order.indexOf(this.speedMultiplier);
-    this.speedMultiplier = order[(idx + 1) % order.length];
-    this.cb.onStateChange();
+    this.setSpeed(order[(idx + 1) % order.length]);
   }
 
   returnToMainMenu() {

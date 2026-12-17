@@ -938,4 +938,31 @@ export class MetaStorage {
       unlockVip: (s.unlockVip || 0) > 0,
     };
   }
+
+  exportSaveString() {
+    return JSON.stringify({
+      version: 4,
+      exportedAt: new Date().toISOString(),
+      data: this.data,
+    });
+  }
+
+  importSaveString(raw) {
+    try {
+      const parsed = JSON.parse(String(raw || '').trim());
+      const payload = parsed?.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+      if (!payload || typeof payload !== 'object' || typeof payload.skills !== 'object') {
+        return false;
+      }
+      this.data = {
+        ...DEFAULT_SAVE,
+        ...payload,
+        skills: { ...DEFAULT_SAVE.skills, ...(payload.skills || {}) },
+      };
+      this.save();
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }

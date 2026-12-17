@@ -9,6 +9,9 @@
 <body>
   <canvas id="game-canvas"></canvas>
 
+  <!-- Opcionális FPS számláló (Grafika beállításokban kapcsolható) -->
+  <div id="fps-badge" class="fps-badge hidden">60 FPS</div>
+
   <!-- Lebegő 2D vendég-sávok (Tűréshatár + Kiszolgáltság + Gyengeség ikon) -->
   <div id="guest-bars-layer"></div>
 
@@ -147,10 +150,11 @@
 
       <div class="top-right-actions upstairs-right-actions">
         <button id="btn-up-new-tavern" class="new-tavern-hud-btn" title="Kocsma lecserélése • Teljes reset az 1. Naptól és Tapasztalat elköltése a Kézikönyvben">
-          <strong>Új kocsma nyitása</strong>
-          <small>Tapasztalat elköltése • 1. Naptól</small>
+          <strong data-i18n="up.newTavern">Új kocsma nyitása</strong>
+          <small data-i18n="up.newTavernSub">Tapasztalat elköltése • 1. Naptól</small>
         </button>
-        <button id="btn-up-mainmenu" class="menu-plaque-btn" title="Vissza a főmenübe">FŐMENÜ</button>
+        <button id="btn-up-settings" class="settings-gear-btn" data-i18n-title="hud.settings.title" title="Beállítások" aria-label="Beállítások"></button>
+        <button id="btn-up-mainmenu" class="menu-plaque-btn" data-i18n="up.mainmenu" title="Vissza a főmenübe">FŐMENÜ</button>
       </div>
     </header>
 
@@ -231,7 +235,7 @@
           <button id="btn-skill-tree" class="rivet-badge stat-hirnev clickable-badge" title="Hírnév — Ha egy józan vendég a Söntéspulthoz ér, Hírnevet veszítesz! Ha 0-ra vagy az alá csökken, csődbe megy a kocsma és újra kell kezdened! Az Emeleti hálószobában fejlesztésekre is elkölthető.">
             <span class="badge-overflow-icon" id="icon-hirnev"></span>
             <div class="rivet-badge-inner">
-              <span class="stat-label">HÍRNÉV:</span>
+              <span class="stat-label" data-i18n="hud.rep">HÍRNÉV:</span>
               <strong id="hud-hirnev">18</strong>
             </div>
             <span id="skill-notify-dot" class="notify-dot hidden"></span>
@@ -240,7 +244,7 @@
           <div class="rivet-badge stat-gold" title="Arany — A jelenlegi kocsmád pénztára (tornyokra, fejlesztésekre és a VIP Automatára).">
             <span class="badge-overflow-icon" id="icon-gold"></span>
             <div class="rivet-badge-inner">
-              <span class="stat-label">ARANY:</span>
+              <span class="stat-label" data-i18n="hud.gold">ARANY:</span>
               <strong id="hud-gold">155</strong>
             </div>
           </div>
@@ -248,7 +252,7 @@
           <button id="btn-hud-bank" class="rivet-badge stat-bank clickable-badge" title="Kocsmai Takarékpénztár — Tegyél be bármennyi Aranyat kamatra (10%/nap + 1,5×/2×/3× kamat-események)!">
             <span class="badge-overflow-icon" id="icon-hud-bank"></span>
             <div class="rivet-badge-inner">
-              <span class="stat-label">SZÉF:</span>
+              <span class="stat-label" data-i18n="hud.bank">SZÉF:</span>
               <strong id="hud-bank-val">0g</strong>
             </div>
           </button>
@@ -269,41 +273,42 @@
           </div>
           <span id="hud-phase" class="shift-phase-pill">Esti nyitás</span>
           <div id="hud-event-pill" class="hud-event-pill hidden"></div>
-          <div id="shift-forecast-bar" class="shift-forecast-bar hidden"></div>
-          <button id="btn-after-hours-upstairs" class="after-hours-btn hidden">
+          <div id="shift-forecast-bar" class="shift-forecast-bar"></div>
+          <button id="btn-after-hours-upstairs" class="after-hours-btn hidden" data-i18n="hud.afterHours">
             04:00 Záróra — Fel az Emeleti hálószobába ➔
           </button>
         </div>
       </div>
 
-      <!-- Jobb felső sarok: Teljes Kocsma kamera [F] + 0.5x–4x sebességváltó + Szünet + MENÜ -->
+      <!-- Jobb felső sarok: Teljes Kocsma kamera [F] + 0.5x–4x sebességváltó + Szünet + Fogaskerék Beállítások + MENÜ -->
       <div class="top-right-actions">
-        <button id="btn-cam-overview" class="overview-cam-btn" title="1 kattintásos Teljes Kocsma nézet [F] — minden nyitott szoba egy képernyőn!">
+        <button id="btn-cam-overview" class="overview-cam-btn" data-i18n-title="hud.overview.title" title="1 kattintásos Teljes Kocsma nézet [F] — minden nyitott szoba egy képernyőn!">
           🗺 [F]
         </button>
         <div id="speed-control" class="speed-bar">
           <button id="btn-speed-cycle" class="speed-seg speed-cycle-btn active" title="Játéksebesség váltása kattintásra (0.5x → 1x → 2x → 3x → 4x)">1x</button>
           <button id="btn-hud-pause" class="speed-seg pause-toggle-btn" title="Szünet / Tervezés mód (Szóköz — szünetben is építhetsz és fejleszthetsz!)">⏸</button>
+          <button id="btn-hud-settings" class="speed-seg hud-settings-btn" data-i18n-title="hud.settings.title" title="Beállítások" aria-label="Beállítások"></button>
         </div>
-        <button id="btn-hud-menu" class="menu-plaque-btn" title="Játékmenü, Kamerakövetés, Hang">
+        <button id="btn-hud-menu" class="menu-plaque-btn" data-i18n="hud.menu" title="Játékmenü, Kamerakövetés, Hang">
           MENÜ
         </button>
       </div>
     </header>
 
     <!-- Szünet jelző sáv (Teljes Tervezés Mód!) -->
-    <div id="paused-pill" class="hidden">SZÜNET (TERVEZÉS MÓD) — Nyugodtan építs, fejlessz és állíts célzást! • Folytatás: Szóköz</div>
+    <div id="paused-pill" class="hidden" data-i18n="hud.paused">⏸ SZÜNET • TERVEZÉSI MÓD (építhetsz, fejleszthetsz, eladhatsz!) — Szóköz a folytatáshoz</div>
 
     <!-- Építési segédlet sáv -->
-    <div id="build-hint" class="hidden">
-      Kattints egy megvilágított padlólapra az építéshez • Jobb klikk / ESC: Mégse
+    <div id="build-hint" class="hidden" data-i18n="hud.buildHint">
+      Kattints egy kiemelt padlóhelyre az építéshez • Jobb klikk / ESC: mégse
     </div>
 
     <!-- BAL ALSÓ SAROK: VENDÉGLISTA gomb -->
     <button id="btn-guest-list" class="guest-list-dock" title="Vendéglista és esti vendégek megnyitása">
       <div class="guest-list-inner">
         <span id="icon-guest-book" class="guest-book-icon"></span>
-        <span class="guest-list-label">VENDÉGLISTA</span>
+        <span class="guest-list-label" data-i18n="hud.guests">VENDÉGLISTA</span>
       </div>
     </button>
 
@@ -316,7 +321,7 @@
 
     <!-- JOBB ALSÓ SAROK: KOCSMÁROS KÉPESSÉGEK (3 kerek arany medál) -->
     <section id="abilities-dock" class="abilities-dock">
-      <div class="abilities-header-tag">KOCSMÁROS KÉPESSÉGEK</div>
+      <div class="abilities-header-tag" data-i18n="hud.abilities">KOCSMÁROS KÉPESSÉGEK</div>
       <div class="abilities-dock-inner">
         <div id="ability-buttons" class="ability-row"></div>
       </div>
@@ -329,50 +334,87 @@
   <!-- Lebegő dinamikus tooltip -->
   <div id="tooltip" class="hidden"></div>
 
-  <!-- Főmenü átfedés az élő 3D kocsma felett -->
-  <div id="main-menu" class="modal-backdrop">
-    <div class="wood-panel menu-card">
-      <div id="menu-region-badge" class="emblem-badge">ÉDESAPÁD HAGYATÉKA • MAGYARORSZÁG</div>
-      <h1 class="game-title"><span>Inn keeper</span></h1>
-      <p class="menu-subtitle">
+  <!-- FŐMENÜ — Filmes hangulatú középkori címlap az élő, lassan keringő 3D kocsma felett -->
+  <div id="main-menu" class="title-screen">
+    <!-- Atmoszférikus rétegelt háttér: meleg alkonyi fény + lebegő kandalló-parazsak (100% procedurális) -->
+    <div class="ts-vignette" aria-hidden="true"></div>
+    <div class="ts-embers" aria-hidden="true">
+      <span class="ts-ember e1"></span><span class="ts-ember e2"></span><span class="ts-ember e3"></span>
+      <span class="ts-ember e4"></span><span class="ts-ember e5"></span><span class="ts-ember e6"></span>
+      <span class="ts-ember e7"></span><span class="ts-ember e8"></span><span class="ts-ember e9"></span>
+      <span class="ts-ember e10"></span><span class="ts-ember e11"></span><span class="ts-ember e12"></span>
+    </div>
+
+    <!-- Jobb felső gyors sáv: Nyelvváltó (HU / EN) + Fogaskerék Beállítások -->
+    <div class="ts-top-right">
+      <div class="ts-lang-pill" role="group" aria-label="Language">
+        <button id="btn-menu-lang-hu" class="ts-lang-btn active">HU</button>
+        <button id="btn-menu-lang-en" class="ts-lang-btn">EN</button>
+      </div>
+      <button id="btn-menu-settings-top" class="settings-gear-btn ts-gear-top" data-i18n-title="hud.settings.title" title="Beállítások" aria-label="Beállítások"></button>
+    </div>
+
+    <!-- Bal oldali faragott tölgyfa címlap & főmenü sáv -->
+    <aside class="ts-sidebar">
+      <div class="ts-crest">
+        <!-- Procedurális kocsma-címer (habzó arany korsó + tölgykoszorú) -->
+        <svg class="ts-crest-svg" viewBox="0 0 120 76" fill="none" aria-hidden="true">
+          <path d="M16 54 Q30 68 60 68 Q90 68 104 54" stroke="#d9a43d" stroke-width="2.5" stroke-linecap="round" opacity="0.75"/>
+          <path d="M24 46 C18 32 24 18 38 14 M96 46 C102 32 96 18 82 14" stroke="#e4b64c" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/>
+          <circle cx="60" cy="36" r="24" fill="rgba(54,30,12,0.85)" stroke="#eab748" stroke-width="2.6"/>
+          <rect x="48" y="24" width="21" height="26" rx="4" fill="#d9891e" stroke="#452106" stroke-width="2.2"/>
+          <path d="M69 29 h6 a4 4 0 0 1 4 4 v8 a4 4 0 0 1 -4 4 h-6" stroke="#eab748" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+          <path d="M46 25 c0-6 6-9 12-7 c3-4 10-3 12 2 c3 0 4 4 1 6 H46 z" fill="#fff6dc" stroke="#b67d29" stroke-width="1.6"/>
+          <path d="M53 31 v13 M59 31 v13 M64 31 v13" stroke="#fff0b3" stroke-width="1.5" opacity="0.55" stroke-linecap="round"/>
+        </svg>
+        <div class="ts-eyebrow" data-i18n="menu.crest.sub">3D KOCSMAVÉDŐ ROGUELITE</div>
+        <h1 class="game-title ts-title"><span>Inn keeper</span></h1>
+        <div id="menu-region-badge" class="emblem-badge ts-region-pill">ÉDESAPÁD HAGYATÉKA • MAGYARORSZÁG</div>
+      </div>
+
+      <p class="ts-subtitle" data-i18n="menu.subtitle">
         Édesapád ránk hagyta ezt az öreg, lepukkant kocsmát — a te feladatod, hogy újra felvirágoztasd!
-        Szolgáld ki a vendégeket esténként 18:00-tól 04:00-ig, és őrizd meg a <strong>Hírneved</strong> — ha 0-ra csökken, bezár a kocsma és újra kell kezdened!
+        Szolgáld ki a vendégeket 18:00-tól 04:00-ig, és őrizd meg a Hírneved.
       </p>
 
-      <div class="menu-stats-row">
-        <div class="menu-stat">
-          <span>Következő nap</span>
-          <strong id="menu-day">1. nap</strong>
-        </div>
-        <div class="menu-stat">
-          <span>Tapasztalat (XP)</span>
-          <strong id="menu-xp">0</strong>
-        </div>
-        <div class="menu-stat">
-          <span>Hírnév</span>
-          <strong id="menu-hirnev">10</strong>
-        </div>
-        <div class="menu-stat">
-          <span>Legjobb nap</span>
-          <strong id="menu-best-day">0</strong>
-        </div>
-        <div class="menu-stat hidden">
-          <span>Kiszolgálva</span>
-          <strong id="menu-served">0</strong>
-        </div>
-      </div>
+      <nav class="ts-nav">
+        <button id="btn-start-run" class="iron-btn primary-btn ts-btn ts-btn-hero">Új játék — Világtérkép ▶</button>
+        <button id="btn-menu-handbook" class="iron-btn xp-btn ts-btn">📖 Kocsmáros Képességfa (0 XP)</button>
+        <button id="btn-menu-skills" class="iron-btn hirnev-btn ts-btn" data-i18n="menu.btn.upstairs">Emeleti hálószoba</button>
+        <button id="btn-menu-settings" class="iron-btn ts-btn ts-btn-settings">
+          <span id="icon-menu-gear" class="btn-gear-ico"></span>
+          <span data-i18n="menu.btn.settings">Beállítások</span>
+        </button>
+        <button id="btn-new-game-zero" class="iron-btn danger-btn ts-btn" data-i18n="menu.btn.newZero">Új játék (0-ról)</button>
+      </nav>
 
-      <div class="menu-actions">
-        <button id="btn-start-run" class="iron-btn primary-btn large-btn">Új játék indítása — Világtérkép ▶</button>
-        <button id="btn-menu-handbook" class="iron-btn xp-btn large-btn">Kocsmáros Képességfa (0 XP)</button>
-        <button id="btn-menu-skills" class="iron-btn hirnev-btn large-btn">Emeleti hálószoba</button>
-        <button id="btn-new-game-zero" class="iron-btn danger-btn large-btn">Új játék (0-ról)</button>
+      <div class="ts-footer">
+        <button id="btn-replay-tutorial" class="text-link-btn" data-i18n="menu.btn.tutorial">Útmutató újrajátszása</button>
+        <span class="ts-footer-hint" data-i18n="menu.footer.hint">WASD: Mozgás • E: Interakció • F: Teljes kocsma • Szóköz: Szünet</span>
       </div>
+    </aside>
 
-      <div class="menu-secondary-row">
-        <button id="btn-replay-tutorial" class="text-link-btn">Útmutató újrajátszása</button>
-        <span>•</span>
-        <span class="controls-hint-inline">WASD: Kocsmáros • E: Interakció • C: kamerakövetés • 1-3: képességek</span>
+    <!-- Jobb alsó lebegő Kocsma-Krónika kártya az élő 3D kocsma fölött -->
+    <div class="ts-chronicle-card">
+      <div class="ts-stat">
+        <span data-i18n="menu.stat.nextDay">Következő nap</span>
+        <strong id="menu-day">1. nap</strong>
+      </div>
+      <div class="ts-stat">
+        <span data-i18n="menu.stat.xp">Tapasztalat</span>
+        <strong id="menu-xp">0 XP</strong>
+      </div>
+      <div class="ts-stat">
+        <span data-i18n="menu.stat.rep">Hírnév</span>
+        <strong id="menu-hirnev">18</strong>
+      </div>
+      <div class="ts-stat">
+        <span data-i18n="menu.stat.bestDay">Legjobb nap</span>
+        <strong id="menu-best-day">0</strong>
+      </div>
+      <div class="ts-stat hidden">
+        <span>Kiszolgálva</span>
+        <strong id="menu-served">0</strong>
       </div>
     </div>
   </div>
@@ -789,15 +831,63 @@
       <p class="menu-subtitle">A Parafatabla és a Kézikönyv az Emeleti hálószobában, a napok között nyitható meg [E] gombbal. Nap közben Aranyból építs és fejlessz!</p>
 
       <div class="pause-menu-buttons">
-        <button id="btn-resume-game" class="iron-btn primary-btn large-btn">Játék folytatása</button>
+        <button id="btn-resume-game" class="iron-btn primary-btn large-btn" data-i18n="pause.resume">Játék folytatása</button>
+        <button id="btn-pause-settings" class="iron-btn large-btn" data-i18n="pause.settings">⚙ Beállítások</button>
         <div class="pause-menu-row">
           <button id="btn-pause" class="iron-btn">Szünet: Be</button>
           <button id="btn-mute" class="iron-btn">Hang: Be</button>
         </div>
         <button id="btn-cam-follow" class="iron-btn">Kamerakövetés: Ki [C]</button>
-        <button id="btn-pause-upstairs" class="iron-btn hirnev-btn">Nap befejezése (Fel a szobába)</button>
-        <button id="btn-pause-restart" class="iron-btn">Nap újraindítása</button>
-        <button id="btn-pause-mainmenu" class="iron-btn sell-btn">Kilépés a főmenübe</button>
+        <button id="btn-pause-upstairs" class="iron-btn hirnev-btn" data-i18n="pause.upstairs">Nap befejezése (Fel a szobába)</button>
+        <button id="btn-pause-restart" class="iron-btn" data-i18n="pause.restart">Nap újraindítása</button>
+        <button id="btn-pause-mainmenu" class="iron-btn sell-btn" data-i18n="pause.mainmenu">Kilépés a főmenübe</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 FÜLES BEÁLLÍTÁSOK MODÁL (Játékmenet & Nyelv, Grafika, Hang, UI, Irányítás, Mentés) -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="wood-panel settings-shell">
+      <header class="settings-header">
+        <div class="settings-head-left">
+          <span id="icon-settings-title" class="settings-head-gear"></span>
+          <div>
+            <div class="emblem-badge" data-i18n="set.badge">BEÁLLÍTÁSOK</div>
+            <h2 class="settings-title" data-i18n="set.title">Kocsma &amp; Rendszerbeállítások</h2>
+          </div>
+        </div>
+        <button id="btn-close-settings" class="iron-btn" data-i18n="set.close">Bezárás</button>
+      </header>
+
+      <div class="settings-layout">
+        <nav class="settings-tabs" aria-label="Beállítás kategóriák">
+          <button class="settings-tab active" data-settings-tab="gameplay">
+            <span class="stab-ico">🎮</span>
+            <span data-i18n="set.tab.gameplay">Játékmenet</span>
+          </button>
+          <button class="settings-tab" data-settings-tab="graphics">
+            <span class="stab-ico">✨</span>
+            <span data-i18n="set.tab.graphics">Grafika</span>
+          </button>
+          <button class="settings-tab" data-settings-tab="audio">
+            <span class="stab-ico">🔊</span>
+            <span data-i18n="set.tab.audio">Hang</span>
+          </button>
+          <button class="settings-tab" data-settings-tab="ui">
+            <span class="stab-ico">🖥</span>
+            <span data-i18n="set.tab.ui">Kezelőfelület</span>
+          </button>
+          <button class="settings-tab" data-settings-tab="controls">
+            <span class="stab-ico">⌨</span>
+            <span data-i18n="set.tab.controls">Irányítás</span>
+          </button>
+          <button class="settings-tab" data-settings-tab="save">
+            <span class="stab-ico">💾</span>
+            <span data-i18n="set.tab.save">Mentés</span>
+          </button>
+        </nav>
+
+        <div id="settings-body" class="settings-body"></div>
       </div>
     </div>
   </div>

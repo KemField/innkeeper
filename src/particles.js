@@ -18,6 +18,7 @@ export class ParticleSystem {
 
     this.dummy = new THREE.Object3D();
     this.colorScratch = new THREE.Color();
+    this.densityMult = 1.0;
 
     // Pool tömb
     this.pool = new Array(MAX_PARTICLES);
@@ -77,7 +78,12 @@ export class ParticleSystem {
     this.nextRingCursor = 0;
   }
 
+  setDensity(mode = 'normal') {
+    this.densityMult = mode === 'low' ? 0.35 : mode === 'high' ? 1.45 : 1.0;
+  }
+
   spawnOne(x, y, z, vx, vy, vz, colorHex, scale, life, gravity) {
+    if (this.densityMult < 1 && Math.random() > this.densityMult) return;
     const idx = this.nextCursor;
     this.nextCursor = (this.nextCursor + 1) % MAX_PARTICLES;
     const p = this.pool[idx];

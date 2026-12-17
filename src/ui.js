@@ -21,6 +21,8 @@ import {
   getUpcomingBankSchedule,
   rollSlotOutcome,
 } from './config.js';
+import { applyStaticI18n, getLanguage, t } from './i18n.js';
+import { KEYBIND_ORDER, formatKeyCode } from './settings.js';
 
 // Középkori festői SVG ikonok (a HUD tervrajz pontos stílusában!)
 export function getSvgIcon(name) {
@@ -56,6 +58,8 @@ export function getSvgIcon(name) {
     </svg>`,
 
     wave: `<svg viewBox="0 0 24 24" fill="none"><path d="M4 19V5l14 4-14 4" fill="#d97706" stroke="#fde68a" stroke-width="1.6" stroke-linejoin="round"/><line x1="4" y1="4" x2="4" y2="21" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/></svg>`,
+
+    gear: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
 
     // BAL ALSÓ VENDÉGLISTA BŐRKÖTÉSŰ KÖNYV
     guestBook: `<svg viewBox="0 0 64 64" fill="none">
@@ -717,9 +721,10 @@ function getGuestPortraitHtml(spec) {
 }
 
 export class TavernUI {
-  constructor(storage, sfx) {
+  constructor(storage, sfx, settings = null) {
     this.storage = storage;
     this.sfx = sfx;
+    this.settings = settings;
     this.game = null;
 
     this.el = {
@@ -913,6 +918,19 @@ export class TavernUI {
       tutActions: document.getElementById('tutorial-actions'),
       btnTutContinue: document.getElementById('btn-tutorial-continue'),
       btnTutSkip: document.getElementById('btn-tutorial-skip'),
+      // Beállítások & FPS & Főmenü gyors sáv
+      fpsBadge: document.getElementById('fps-badge'),
+      btnHudSettings: document.getElementById('btn-hud-settings'),
+      btnUpSettings: document.getElementById('btn-up-settings'),
+      btnMenuSettings: document.getElementById('btn-menu-settings'),
+      btnMenuSettingsTop: document.getElementById('btn-menu-settings-top'),
+      btnMenuLangHu: document.getElementById('btn-menu-lang-hu'),
+      btnMenuLangEn: document.getElementById('btn-menu-lang-en'),
+      btnPauseSettings: document.getElementById('btn-pause-settings'),
+      settingsModal: document.getElementById('settings-modal'),
+      settingsBody: document.getElementById('settings-body'),
+      btnCloseSettings: document.getElementById('btn-close-settings'),
+      settingsTabs: Array.from(document.querySelectorAll('.settings-tabs .settings-tab')),
     };
 
     document.getElementById('kd-portrait-slot').innerHTML = getSvgIcon('innkeeperPortrait');
@@ -929,6 +947,13 @@ export class TavernUI {
     document.getElementById('icon-radial-up').innerHTML = getSvgIcon('upgradeArrow');
     document.getElementById('icon-radial-sell').innerHTML = getSvgIcon('sellCoin');
     document.getElementById('icon-radial-prio').innerHTML = getSvgIcon('targetCrosshair');
+    if (this.el.btnHudSettings) this.el.btnHudSettings.innerHTML = getSvgIcon('gear');
+    if (this.el.btnUpSettings) this.el.btnUpSettings.innerHTML = getSvgIcon('gear');
+    if (this.el.btnMenuSettingsTop) this.el.btnMenuSettingsTop.innerHTML = getSvgIcon('gear');
+    const menuGearEl = document.getElementById('icon-menu-gear');
+    if (menuGearEl) menuGearEl.innerHTML = getSvgIcon('gear');
+    const setTitleGearEl = document.getElementById('icon-settings-title');
+    if (setTitleGearEl) setTitleGearEl.innerHTML = getSvgIcon('gear');
     this.el.iconLockCellar.innerHTML = getSvgIcon('padlock');
     this.el.iconLockVip.innerHTML = getSvgIcon('padlock');
 
@@ -942,6 +967,9 @@ export class TavernUI {
     this.selectedSkillId = 'padloDeszkak';
     this.selectedHandbookSkillId = 'furgeLeptek';
     this.handbookReturnTo = null;
+    this.activeSettingsTab = 'gameplay';
+    this.rebindingAction = null;
+    this._sellConfirmTowerId = null;
     this.selectedMapRegionId = this.storage.getRegionId();
     this.activeSkillTab = 'tavern';
     this.activeTurretTreeId = 'sorcsap';
@@ -2107,10 +2135,64 @@ export class TavernUI {
       this.game?.toggleOverviewCamera();
     });
 
+    // Beállítások gombok (Főmenü, HUD fogaskerék a sebességváltó mellett, Emeleti HUD, Szünet menü)
+    this.el.btnHudSettings?.addEventListener('click', () => this.openSettingsModal());
+    this.el.btnUpSettings?.addEventListener('click', () => this.openSettingsModal());
+    this.el.btnMenuSettings?.addEventListener('click', () => this.openSettingsModal());
+    this.el.btnMenuSettingsTop?.addEventListener('click', () => this.openSettingsModal());
+    this.el.btnPauseSettings?.addEventListener('click', () => {
+      this.el.pauseMenuModal.classList.add('hidden');
+      this.openSettingsModal({ returnToPause: true });
+    });
+    this.el.btnCloseSettings?.addEventListener('click', () => this.closeSettingsModal());
+    this.el.settingsModal?.addEventListener('click', (e) => {
+      if (e.target === this.el.settingsModal) this.closeSettingsModal();
+    });
+    for (const tabBtn of this.el.settingsTabs || []) {
+      tabBtn.addEventListener('click', () => {
+        this.cancelKeyRebind();
+        this.activeSettingsTab = tabBtn.dataset.settingsTab || 'gameplay';
+        this.sfx.playClick();
+        this.renderSettingsModal();
+      });
+    }
+
+    // Főmenü gyors nyelvváltó (HU / EN)
+    this.el.btnMenuLangHu?.addEventListener('click', () => {
+      this.sfx.playClick();
+      this.settings?.set('language', 'hu');
+    });
+    this.el.btnMenuLangEn?.addEventListener('click', () => {
+      this.sfx.playClick();
+      this.settings?.set('language', 'en');
+    });
+
+    // Interaktív billentyű-átkötés elkapása (Irányítás fül)
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (!this.rebindingAction) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.code === 'Escape') {
+          this.cancelKeyRebind();
+          return;
+        }
+        const action = this.rebindingAction;
+        this.cancelKeyRebind();
+        this.settings?.setKeybind(action, e.code);
+        this.sfx.playClick();
+        this.renderSettingsModal();
+      },
+      true
+    );
+
     // ESC zárja a nyitott modálokat
     window.addEventListener('keydown', (e) => {
-      if (e.code !== 'Escape') return;
-      if (this.el.resetSaveModal && !this.el.resetSaveModal.classList.contains('hidden')) {
+      if (e.code !== 'Escape' || this.rebindingAction) return;
+      if (this.el.settingsModal && !this.el.settingsModal.classList.contains('hidden')) {
+        this.closeSettingsModal();
+      } else if (this.el.resetSaveModal && !this.el.resetSaveModal.classList.contains('hidden')) {
         this.el.resetSaveModal.classList.add('hidden');
       } else if (this.el.bankModal && !this.el.bankModal.classList.contains('hidden')) {
         this.closeBankModal();
@@ -2234,8 +2316,14 @@ export class TavernUI {
 
     this.el.btnMute.addEventListener('click', () => {
       const next = !this.sfx.muted;
-      this.sfx.setMuted(next);
-      this.el.btnMute.textContent = next ? 'Hang: Néma' : 'Hang: Be';
+      if (this.settings) {
+        this.settings.set('muted', next);
+      } else {
+        this.sfx.setMuted(next);
+      }
+      this.el.btnMute.textContent = next
+        ? getLanguage() === 'en' ? 'Audio: Muted' : 'Hang: Néma'
+        : getLanguage() === 'en' ? 'Audio: On' : 'Hang: Be';
       this.el.btnMute.classList.toggle('active-toggle', next);
     });
 
@@ -2720,12 +2808,13 @@ export class TavernUI {
     const reg = this.storage.getRegion();
     const needsPick = this.storage.needsRegionPick();
     const hasProgress = this.storage.hasSavedProgress();
+    const lang = getLanguage();
     if (this.el.menuRegionBadge) {
       this.el.menuRegionBadge.textContent = needsPick
-        ? 'ÉDESAPÁD HAGYATÉKA • VÁLASSZ HELYSZÍNT!'
-        : `HELYSZÍN: ${reg.name.toUpperCase()} (${reg.difficultyLabel})`;
+        ? t('menu.region.pick')
+        : t('menu.region.active', { name: reg.name.toUpperCase(), diff: reg.difficultyLabel });
     }
-    if (this.el.menuDay) this.el.menuDay.textContent = `${day}. nap`;
+    if (this.el.menuDay) this.el.menuDay.textContent = lang === 'en' ? `Day ${day}` : `${day}. nap`;
     if (this.el.menuXp) this.el.menuXp.textContent = `${this.storage.getXp()} XP`;
     this.el.menuHirnev.textContent = this.storage.getHirnev();
     if (this.el.menuBestDay) {
@@ -2733,11 +2822,11 @@ export class TavernUI {
     }
     this.el.menuServed.textContent = this.storage.data.totalServed;
     this.el.btnStartRun.textContent = needsPick
-      ? 'Új játék indítása — Világtérkép ▶'
-      : `Folytatás — ${day}. nap (18:00) ▶`;
+      ? t('menu.btn.startNew')
+      : t('menu.btn.continue', { day });
     if (this.el.btnMenuHandbook) {
       const xp = this.storage.getXp();
-      this.el.btnMenuHandbook.textContent = `📖 Kocsmáros Képességfa (${xp} XP)`;
+      this.el.btnMenuHandbook.textContent = `📖 ${t('menu.btn.handbook', { xp })}`;
     }
     if (this.el.btnMenuSkills) {
       this.el.btnMenuSkills.classList.toggle('hidden', !hasProgress);
@@ -2745,6 +2834,481 @@ export class TavernUI {
     if (this.el.btnNewGameZero) {
       this.el.btnNewGameZero.classList.toggle('hidden', !hasProgress);
     }
+  }
+
+  // --- BEÁLLÍTÁSOK (6 FÜL: Játékmenet & Nyelv, Grafika, Hang, UI, Irányítás, Mentés) ---
+  applySettings(data, changedKey = '*') {
+    if (!data) return;
+    const lang = data.language === 'en' ? 'en' : 'hu';
+
+    // 1. Nyelv & statikus fordítás
+    if (this.el.btnMenuLangHu) this.el.btnMenuLangHu.classList.toggle('active', lang === 'hu');
+    if (this.el.btnMenuLangEn) this.el.btnMenuLangEn.classList.toggle('active', lang === 'en');
+    applyStaticI18n(document);
+    this.refreshMainMenuStats();
+
+    // 2. HUD méretezés & Magas kontraszt
+    const scale = Number(data.hudScale || 1.0);
+    document.documentElement.style.setProperty('--hud-scale', String(scale));
+    document.body.classList.toggle('hud-scale-sm', scale < 0.95);
+    document.body.classList.toggle('hud-scale-lg', scale > 1.05);
+    document.body.classList.toggle('high-contrast', Boolean(data.highContrast));
+
+    // 3. FPS kijelző
+    if (this.el.fpsBadge) {
+      this.el.fpsBadge.classList.toggle('hidden', !data.showFps);
+    }
+
+    // 4. Némítás gomb szinkronja a Szünet menüben
+    if (this.el.btnMute) {
+      this.el.btnMute.textContent = data.muted
+        ? lang === 'en' ? 'Audio: Muted' : 'Hang: Néma'
+        : lang === 'en' ? 'Audio: On' : 'Hang: Be';
+      this.el.btnMute.classList.toggle('active-toggle', Boolean(data.muted));
+    }
+
+    if (this.el.settingsModal && !this.el.settingsModal.classList.contains('hidden')) {
+      this.renderSettingsModal();
+    }
+    if (changedKey === 'language' && this.game) {
+      this.refreshHUD();
+    }
+  }
+
+  updateFpsDisplay(fps) {
+    if (!this.el.fpsBadge || this.el.fpsBadge.classList.contains('hidden')) return;
+    this.el.fpsBadge.textContent = `${fps} FPS`;
+    this.el.fpsBadge.classList.toggle('fps-low', fps < 35);
+    this.el.fpsBadge.classList.toggle('fps-mid', fps >= 35 && fps < 52);
+  }
+
+  cancelKeyRebind() {
+    this.rebindingAction = null;
+    if (this.game) this.game.isRebindingKey = false;
+  }
+
+  openSettingsModal(options = {}) {
+    if (!this.el.settingsModal) return;
+    this.sfx.playClick();
+    this.hideTooltip();
+    this._settingsReturnToPause = Boolean(options.returnToPause);
+    if (this.game && this.game.mode === 'playing') {
+      if (!this._settingsReturnToPause) {
+        this._wasPausedBeforeSettings = this.game.paused;
+        this.game.setPaused(true);
+      }
+    } else if (this.game && this.game.mode === 'upstairs') {
+      this.game.setUpstairsModalOpen(true);
+    }
+    this.el.settingsModal.classList.remove('hidden');
+    this.renderSettingsModal();
+    this.refreshHUD();
+  }
+
+  closeSettingsModal() {
+    if (!this.el.settingsModal || this.el.settingsModal.classList.contains('hidden')) return;
+    this.cancelKeyRebind();
+    this.el.settingsModal.classList.add('hidden');
+    if (this._settingsReturnToPause) {
+      this._settingsReturnToPause = false;
+      this.el.pauseMenuModal.classList.remove('hidden');
+      return;
+    }
+    if (this.game && this.game.mode === 'playing') {
+      if (!this._wasPausedBeforeSettings) this.game.setPaused(false);
+    } else if (this.game && this.game.mode === 'upstairs') {
+      const anyOther =
+        !this.el.skillModal.classList.contains('hidden') ||
+        !this.el.handbookModal.classList.contains('hidden') ||
+        !this.el.newTavernModal.classList.contains('hidden') ||
+        (this.el.bankModal && !this.el.bankModal.classList.contains('hidden'));
+      this.game.setUpstairsModalOpen(anyOther);
+    }
+    this.refreshHUD();
+  }
+
+  renderSettingsModal() {
+    if (!this.el.settingsBody || !this.settings) return;
+    const d = this.settings.data;
+    const lang = getLanguage();
+
+    for (const tabBtn of this.el.settingsTabs || []) {
+      tabBtn.classList.toggle('active', tabBtn.dataset.settingsTab === this.activeSettingsTab);
+    }
+
+    const seg = (key, curVal, opts) => `
+      <div class="set-seg-group" data-set-seg="${key}">
+        ${opts
+          .map(
+            (o) =>
+              `<button class="set-seg-btn ${String(curVal) === String(o.val) ? 'active' : ''}" data-val="${o.val}">${o.label}</button>`
+          )
+          .join('')}
+      </div>`;
+
+    const tog = (key, checked) => `
+      <button class="set-toggle ${checked ? 'is-on' : ''}" data-set-toggle="${key}" aria-pressed="${checked}">
+        <span class="set-toggle-knob"></span>
+        <span class="set-toggle-txt">${checked ? t('opt.on') : t('opt.off')}</span>
+      </button>`;
+
+    const slider = (key, val, min, max, step, fmt = (v) => `${Math.round(v * 100)}%`) => `
+      <div class="set-slider-wrap">
+        <input type="range" class="set-slider" data-set-slider="${key}" min="${min}" max="${max}" step="${step}" value="${val}" />
+        <strong class="set-slider-val">${fmt(val)}</strong>
+      </div>`;
+
+    const row = (labelKey, descKey, controlHtml) => `
+      <div class="set-row">
+        <div class="set-row-info">
+          <div class="set-row-label">${t(labelKey)}</div>
+          ${descKey ? `<div class="set-row-desc">${t(descKey)}</div>` : ''}
+        </div>
+        <div class="set-row-ctrl">${controlHtml}</div>
+      </div>`;
+
+    let html = '';
+
+    if (this.activeSettingsTab === 'gameplay') {
+      html = `
+        <div class="set-section-title">${t('set.sec.lang')}</div>
+        ${row(
+          'set.lang.label',
+          'set.lang.desc',
+          seg('language', d.language, [
+            { val: 'hu', label: '🇭🇺 Magyar' },
+            { val: 'en', label: '🇬🇧 English' },
+          ])
+        )}
+        <div class="set-section-title">${t('set.sec.qol')}</div>
+        ${row('set.autoPauseBlur.label', 'set.autoPauseBlur.desc', tog('autoPauseOnBlur', d.autoPauseOnBlur))}
+        ${row(
+          'set.lowRepPause.label',
+          'set.lowRepPause.desc',
+          seg('lowRepAutoPause', d.lowRepAutoPause, [
+            { val: 0, label: t('opt.off') },
+            { val: 5, label: '≤ 5' },
+            { val: 10, label: '≤ 10' },
+          ])
+        )}
+        ${row('set.confirmSell.label', 'set.confirmSell.desc', tog('confirmSellTier3', d.confirmSellTier3))}
+        ${row('set.rememberSpeed.label', 'set.rememberSpeed.desc', tog('rememberSpeed', d.rememberSpeed))}
+        ${row('set.contBuild.label', 'set.contBuild.desc', tog('continuousBuild', d.continuousBuild))}
+      `;
+    } else if (this.activeSettingsTab === 'graphics') {
+      const isFs = Boolean(document.fullscreenElement);
+      html = `
+        <div class="set-section-title">${t('set.sec.gfx')}</div>
+        ${row(
+          'set.preset.label',
+          'set.preset.desc',
+          seg('qualityPreset', d.qualityPreset, [
+            { val: 'low', label: t('opt.low') },
+            { val: 'medium', label: t('opt.med') },
+            { val: 'high', label: t('opt.high') },
+          ])
+        )}
+        ${row(
+          'set.pixelRatio.label',
+          'set.pixelRatio.desc',
+          seg('pixelRatio', d.pixelRatio, [
+            { val: 0.75, label: '75%' },
+            { val: 1, label: '100%' },
+            { val: 1.25, label: '125%' },
+            { val: 1.5, label: '150%' },
+          ])
+        )}
+        ${row(
+          'set.shadows.label',
+          'set.shadows.desc',
+          seg('shadows', d.shadows, [
+            { val: 'off', label: t('opt.off') },
+            { val: 'low', label: t('opt.low') },
+            { val: 'high', label: t('opt.high') },
+          ])
+        )}
+        ${row(
+          'set.particles.label',
+          'set.particles.desc',
+          seg('particles', d.particles, [
+            { val: 'low', label: t('opt.few') },
+            { val: 'normal', label: t('opt.normal') },
+            { val: 'high', label: t('opt.many') },
+          ])
+        )}
+        ${row(
+          'set.shake.label',
+          'set.shake.desc',
+          seg('screenShake', d.screenShake, [
+            { val: 'off', label: t('opt.off') },
+            { val: 'mild', label: t('opt.mild') },
+            { val: 'full', label: t('opt.full') },
+          ])
+        )}
+        ${row('set.fps.label', 'set.fps.desc', tog('showFps', d.showFps))}
+        ${row(
+          'set.fullscreen.label',
+          'set.fullscreen.desc',
+          `<button id="btn-set-fullscreen" class="iron-btn set-act-btn">${isFs ? t('set.fullscreen.exit') : t('set.fullscreen.enter')}</button>`
+        )}
+      `;
+    } else if (this.activeSettingsTab === 'audio') {
+      html = `
+        <div class="set-section-title">${t('set.sec.audio')}</div>
+        ${row('set.mute.label', 'set.mute.desc', tog('muted', d.muted))}
+        ${row('set.masterVol.label', null, slider('masterVolume', d.masterVolume, 0, 1, 0.05))}
+        ${row('set.combatVol.label', 'set.combatVol.desc', slider('combatVolume', d.combatVolume, 0, 1, 0.05))}
+        ${row('set.uiVol.label', 'set.uiVol.desc', slider('uiVolume', d.uiVolume, 0, 1, 0.05))}
+        ${row('set.alertVol.label', 'set.alertVol.desc', slider('alertVolume', d.alertVolume, 0, 1, 0.05))}
+        ${row('set.muteBg.label', 'set.muteBg.desc', tog('muteInBackground', d.muteInBackground))}
+      `;
+    } else if (this.activeSettingsTab === 'ui') {
+      html = `
+        <div class="set-section-title">${t('set.sec.ui')}</div>
+        ${row(
+          'set.hudScale.label',
+          'set.hudScale.desc',
+          seg('hudScale', d.hudScale, [
+            { val: 0.85, label: t('opt.small') },
+            { val: 1, label: t('opt.normal') },
+            { val: 1.15, label: t('opt.large') },
+          ])
+        )}
+        ${row(
+          'set.floatText.label',
+          'set.floatText.desc',
+          seg('floatingTextMode', d.floatingTextMode, [
+            { val: 'all', label: t('opt.all') },
+            { val: 'important', label: t('opt.important') },
+            { val: 'off', label: t('opt.off') },
+          ])
+        )}
+        ${row('set.insults.label', 'set.insults.desc', tog('showInsults', d.showInsults))}
+        ${row(
+          'set.rangeRings.label',
+          'set.rangeRings.desc',
+          seg('rangeRingsMode', d.rangeRingsMode, [
+            { val: 'selected', label: t('opt.selected') },
+            { val: 'build', label: t('opt.buildAll') },
+            { val: 'always', label: t('opt.alwaysFaint') },
+          ])
+        )}
+        ${row(
+          'set.guestBars.label',
+          'set.guestBars.desc',
+          seg('guestBarsMode', d.guestBarsMode, [
+            { val: 'always', label: t('opt.always') },
+            { val: 'damaged', label: t('opt.damaged') },
+          ])
+        )}
+        ${row('set.contrast.label', 'set.contrast.desc', tog('highContrast', d.highContrast))}
+      `;
+    } else if (this.activeSettingsTab === 'controls') {
+      const keyRows = KEYBIND_ORDER.map((act) => {
+        const isListening = this.rebindingAction === act;
+        const label = formatKeyCode(this.settings.getKeybind(act), lang);
+        return `
+          <div class="set-key-row">
+            <span class="set-key-name">${t(`key.${act}`)}</span>
+            <button class="set-key-btn ${isListening ? 'listening' : ''}" data-rebind="${act}">
+              ${isListening ? t('set.keys.press') : label}
+            </button>
+          </div>
+        `;
+      }).join('');
+      html = `
+        <div class="set-section-title">${t('set.sec.cam')}</div>
+        ${row('set.panSens.label', null, slider('panSensitivity', d.panSensitivity, 0.5, 2.0, 0.1, (v) => `${Number(v).toFixed(1)}×`))}
+        ${row('set.zoomSpd.label', null, slider('zoomSpeed', d.zoomSpeed, 0.5, 2.0, 0.1, (v) => `${Number(v).toFixed(1)}×`))}
+        ${row('set.invertZoom.label', 'set.invertZoom.desc', tog('invertZoom', d.invertZoom))}
+        ${row('set.defFollow.label', 'set.defFollow.desc', tog('defaultCameraFollow', d.defaultCameraFollow))}
+        <div class="set-section-title set-keys-head">
+          <span>${t('set.sec.keys')}</span>
+          <button id="btn-set-reset-keys" class="iron-btn set-mini-btn">${t('set.keys.reset')}</button>
+        </div>
+        <div class="set-keys-grid">${keyRows}</div>
+      `;
+    } else if (this.activeSettingsTab === 'save') {
+      html = `
+        <div class="set-section-title">${t('set.sec.save')}</div>
+        ${row(
+          'set.export.label',
+          'set.export.desc',
+          `<div class="set-btn-pair">
+            <button id="btn-save-copy" class="iron-btn primary-btn set-act-btn">${t('set.export.copy')}</button>
+            <button id="btn-save-dl" class="iron-btn set-act-btn">${t('set.export.dl')}</button>
+          </div>`
+        )}
+        <div class="set-import-box">
+          <div class="set-row-label">${t('set.import.label')}</div>
+          <div class="set-row-desc">${t('set.import.desc')}</div>
+          <textarea id="set-import-textarea" class="set-import-ta" rows="3" placeholder="${t('set.import.placeholder')}"></textarea>
+          <div class="set-btn-pair">
+            <button id="btn-save-import" class="iron-btn primary-btn set-act-btn">${t('set.import.btn')}</button>
+            <label class="iron-btn set-act-btn set-file-lbl">
+              ${t('set.import.file')}
+              <input id="set-import-file" type="file" accept=".json,application/json,text/plain" hidden />
+            </label>
+          </div>
+          <div id="set-save-status" class="set-save-status"></div>
+        </div>
+        <div class="set-section-title">${t('set.sec.danger')}</div>
+        ${row(
+          'set.resetSet.label',
+          'set.resetSet.desc',
+          `<button id="btn-reset-settings" class="iron-btn set-act-btn">${t('set.resetSet.btn')}</button>`
+        )}
+        ${row(
+          'set.wipe.label',
+          'set.wipe.desc',
+          `<button id="btn-set-wipe-save" class="iron-btn danger-btn set-act-btn">${t('set.wipe.btn')}</button>`
+        )}
+      `;
+    }
+
+    this.el.settingsBody.innerHTML = html;
+
+    // Eseménykezelők bekötése
+    for (const grp of this.el.settingsBody.querySelectorAll('[data-set-seg]')) {
+      const key = grp.dataset.setSeg;
+      for (const btn of grp.querySelectorAll('[data-val]')) {
+        btn.addEventListener('click', () => {
+          this.sfx.playClick();
+          const raw = btn.dataset.val;
+          if (key === 'qualityPreset') {
+            this.settings.applyQualityPreset(raw);
+            return;
+          }
+          const numKeys = new Set(['lowRepAutoPause', 'pixelRatio', 'hudScale']);
+          this.settings.set(key, numKeys.has(key) ? Number(raw) : raw);
+        });
+      }
+    }
+
+    for (const btn of this.el.settingsBody.querySelectorAll('[data-set-toggle]')) {
+      const key = btn.dataset.setToggle;
+      btn.addEventListener('click', () => {
+        this.sfx.playClick();
+        this.settings.set(key, !this.settings.get(key));
+      });
+    }
+
+    for (const inp of this.el.settingsBody.querySelectorAll('[data-set-slider]')) {
+      const key = inp.dataset.setSlider;
+      inp.addEventListener('input', () => {
+        const val = Number(inp.value);
+        const valEl = inp.parentElement?.querySelector('.set-slider-val');
+        if (valEl) {
+          valEl.textContent =
+            key === 'panSensitivity' || key === 'zoomSpeed'
+              ? `${val.toFixed(1)}×`
+              : `${Math.round(val * 100)}%`;
+        }
+        this.settings.set(key, val);
+      });
+    }
+
+    for (const btn of this.el.settingsBody.querySelectorAll('[data-rebind]')) {
+      btn.addEventListener('click', () => {
+        this.sfx.playClick();
+        this.rebindingAction = btn.dataset.rebind;
+        if (this.game) this.game.isRebindingKey = true;
+        this.renderSettingsModal();
+      });
+    }
+
+    this.el.settingsBody.querySelector('#btn-set-reset-keys')?.addEventListener('click', () => {
+      this.sfx.playClick();
+      this.cancelKeyRebind();
+      this.settings.resetKeybinds();
+      this.renderSettingsModal();
+    });
+
+    this.el.settingsBody.querySelector('#btn-set-fullscreen')?.addEventListener('click', () => {
+      this.sfx.playClick();
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+      setTimeout(() => this.renderSettingsModal(), 180);
+    });
+
+    const statusEl = this.el.settingsBody.querySelector('#set-save-status');
+    const setStatus = (msg, ok = true) => {
+      if (!statusEl) return;
+      statusEl.textContent = msg;
+      statusEl.className = `set-save-status ${ok ? 'ok' : 'err'}`;
+    };
+
+    this.el.settingsBody.querySelector('#btn-save-copy')?.addEventListener('click', async () => {
+      this.sfx.playClick();
+      const raw = this.storage.exportSaveString();
+      try {
+        await navigator.clipboard.writeText(raw);
+        setStatus(lang === 'en' ? '✓ Save copied to clipboard!' : '✓ Mentés vágólapra másolva!', true);
+      } catch {
+        const ta = this.el.settingsBody.querySelector('#set-import-textarea');
+        if (ta) {
+          ta.value = raw;
+          ta.select();
+        }
+        setStatus(lang === 'en' ? 'Copy the code from the box above.' : 'Másold ki a kódot a fenti mezőből!', true);
+      }
+    });
+
+    this.el.settingsBody.querySelector('#btn-save-dl')?.addEventListener('click', () => {
+      this.sfx.playClick();
+      const raw = this.storage.exportSaveString();
+      const blob = new Blob([raw], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `innkeeper-save-day${this.storage.getCurrentDay()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus(lang === 'en' ? '✓ Backup file downloaded!' : '✓ Mentésfájl letöltve!', true);
+    });
+
+    const doImport = (rawText) => {
+      if (this.storage.importSaveString(rawText)) {
+        this.sfx.playUpgrade();
+        this.rebuildBuildCardsUI();
+        this.refreshMainMenuStats();
+        this.refreshUpstairsUI();
+        this.game?.applyRoomUnlocks(true);
+        this.refreshHUD();
+        setStatus(lang === 'en' ? '✓ Save loaded successfully!' : '✓ Mentés sikeresen betöltve!', true);
+      } else {
+        this.sfx.playLeakWarn();
+        setStatus(lang === 'en' ? '✕ Invalid save JSON!' : '✕ Érvénytelen mentés formátum!', false);
+      }
+    };
+
+    this.el.settingsBody.querySelector('#btn-save-import')?.addEventListener('click', () => {
+      const ta = this.el.settingsBody.querySelector('#set-import-textarea');
+      doImport(ta?.value || '');
+    });
+
+    this.el.settingsBody.querySelector('#set-import-file')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => doImport(String(reader.result || ''));
+      reader.readAsText(file);
+    });
+
+    this.el.settingsBody.querySelector('#btn-reset-settings')?.addEventListener('click', () => {
+      this.sfx.playClick();
+      this.settings.resetAll();
+      this.renderSettingsModal();
+    });
+
+    this.el.settingsBody.querySelector('#btn-set-wipe-save')?.addEventListener('click', () => {
+      this.sfx.playClick();
+      this.closeSettingsModal();
+      this.el.resetSaveModal?.classList.remove('hidden');
+    });
   }
 
   refreshHUD() {
@@ -2804,7 +3368,8 @@ export class TavernUI {
     const anyPauseModalOpen =
       !this.el.pauseMenuModal.classList.contains('hidden') ||
       !this.el.guestListModal.classList.contains('hidden') ||
-      (this.el.bankModal && !this.el.bankModal.classList.contains('hidden'));
+      (this.el.bankModal && !this.el.bankModal.classList.contains('hidden')) ||
+      (this.el.settingsModal && !this.el.settingsModal.classList.contains('hidden'));
     this.el.pausedPill.classList.toggle('hidden', !this.game.paused || anyPauseModalOpen);
 
     if (this.el.btnSpeedCycle) {
@@ -3389,6 +3954,16 @@ export class TavernUI {
     });
     drawer.querySelector('#btn-tud-sell')?.addEventListener('click', (e) => {
       e.stopPropagation();
+      const needConfirm = Boolean(this.settings?.get('confirmSellTier3')) && totalStage >= 3;
+      if (needConfirm && this._sellConfirmTowerId !== tower.id) {
+        this._sellConfirmTowerId = tower.id;
+        const btn = e.currentTarget;
+        btn.classList.add('confirm-armed');
+        btn.innerHTML = `<span>${getLanguage() === 'en' ? 'Click again to SELL!' : 'Biztosan eladod? Kattints újra!'}</span>`;
+        this.sfx.playClick();
+        return;
+      }
+      this._sellConfirmTowerId = null;
       this.hideTooltip();
       this.game.sellSelectedTower();
     });
@@ -3772,6 +4347,12 @@ export class TavernUI {
 
   spawnFloatingText(worldX, worldY, worldZ, text, kind = 'gold') {
     if (!this.game) return;
+    if (kind === 'insult' && this.settings && !this.settings.get('showInsults')) return;
+    const fMode = this.settings?.get('floatingTextMode') || 'all';
+    if (kind !== 'insult') {
+      if (fMode === 'off') return;
+      if (fMode === 'important' && !['gold', 'danger', 'shield', 'warn'].includes(kind)) return;
+    }
     const screen = this.game.projectToScreen(worldX, worldY, worldZ);
     const el = document.createElement('div');
     el.className = `floating-popup ${kind}`;
