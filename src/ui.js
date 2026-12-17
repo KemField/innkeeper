@@ -1212,12 +1212,6 @@ export class TavernUI {
         this.selectedMapRegionId = id;
         this.renderWorldMap();
       });
-      pin.addEventListener('mouseenter', () => {
-        if (this.selectedMapRegionId !== id) {
-          this.selectedMapRegionId = id;
-          this.renderWorldMap();
-        }
-      });
       this.el.worldMapPins.appendChild(pin);
     }
 
