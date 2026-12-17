@@ -197,11 +197,11 @@ Kezdetben csak a **Sörágyú (1. szint)** érhető el; a többi torony, támoga
 | **Darts tábla** | `80g` | `4,5 m` | Megállít és elterel `1` elhaladó vendéget `3,5 mp`-re (`7,0 mp` egyéni újrafogási idő). |
 | **Biliárdasztal** | `140g` | `5,2 m` | Egyszerre akár `2` vendéget (fejlesztve `3`-at) vonz magához és tart fel `5,0 mp`-ig. |
 
-### In-game Toronyfejlesztés — Vertikális Jobb Oldali Fejlődési Panel (`#tower-upgrade-drawer`) & Állomás Körmenü
-- **Italtornyok (`Sörágyú`, `Pálinkatapult`, `Koktélágyú`, `Rumos-ágyú`):** Bármely lerakott italtoronyra kattintva a képernyő jobb oldalán nyílik meg a **vertikális fejlődési panel** (kizárólag a fő mérföldkövekkel — az apró passzív mikro-buffok nem terhelik a meccs UI-t):
-  1. **Közös Törzs (`1. szint → 2. szint`):** Először a közös törzset kell felfejleszteni `1.` majd `2.` szintre Aranyért.
-  2. **3. szint — Specializáció választás (`3 ágból 1`):** A `2.` szint után választhatsz egyet a **3 egyedi specializáció (`A / B / C`)** közül (pl. Sörágyúnál **`Guruló Hordóvető`** 3D továbbguruló hordókkal, **`Sör-Gattling Sorozó`** villámgyors sorozatlövéssel, vagy **`Habágyú Permetező`** területi hab-AoE-val).
-  3. **Továbbfejlesztés a választott ágon (`4. szint → 5. szint`):** A kiválasztott specializáció után is tovább fejleszthető a torony **`4.` és `5.` szintre** (pl. **Lassítás**, **Bénítás**, **Hátralökés**, **Extra Arany**, **3× sorozat**, **`5,8 m` guruló hordó**)!
+### In-game Toronyfejlesztés — Teljes Magasságú Jobb Oldali Kör-Ikonos Fejlődési Fa (`#tower-upgrade-drawer`) & Állomás Körmenü
+- **Italtornyok (`Sörágyú`, `Pálinkatapult`, `Koktélágyú`, `Rumos-ágyú`):** Bármely lerakott italtoronyra kattintva a jobb szél **teljes magasságát kitöltő** (`top: 66px; bottom: 10px; width: min(448px, 35vw)`) **vertikális kör-ikonos fejlődési fa** nyílik meg (az aktív képességek simán balra csúsznak, így semmi nem takar ki semmit; az apró passzív mikro-buffok nem terhelik a meccs UI-t):
+  1. **Közös Törzs (`1. szint ↓ 2. szint`):** 2 arany kör-medál kifejező SVG ikonokkal (először ezt kell felfejleszteni `1.` majd `2.` szintre Aranyért).
+  2. **3. szint — 3-irányú Elágazás (`A | B | C`):** Mind a 3 oszlop végig látszik a jobb szélen kör-medálokkal és fénylő csövekkel (`3. ↓ 4. ↓ 5. szint`) — a `2.` szint után választhatsz 1 specializációt (pl. Sörágyúnál **`Guruló Hordóvető`** 3D továbbguruló hordókkal, **`Sör-Gattling Sorozó`** villámgyors sorozatlövéssel, vagy **`Habágyú Permetező`** területi hab-AoE-val).
+  3. **Továbbfejlesztés a választott ágon (`4. szint ↓ 5. szint`):** A kiválasztott ág aranyba borul és tovább fejleszthető `4.` és `5.` szintre (pl. **Lassítás**, **Bénítás**, **Hátralökés**, **Extra Arany**, **3× sorozat**, **`5,8 m` guruló hordó**)!
   - A panel élőben mutatja a statokat (`Hatótáv`, `Tűzgyorsaság`, `Kiszolgálás`, `Pajzsbontás`), az összegyűjtött passzív fa-buffokat, a **Célzási prioritást** és az **Eladás (`70%`)** gombot.
 - **Támogató Állomások (`Rendelésfelvevő pult`, `Darts tábla`, `Biliárdasztal`):** Kattintásra továbbra is a **Kingdom Rush-stílusú körmenü (Radial Menu)** nyílik meg (`1–3. szint` és eladás).
 

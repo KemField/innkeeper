@@ -372,9 +372,99 @@ export function getSvgIcon(name) {
       <rect x="11" y="31" width="26" height="5" rx="2" fill="#e5a324" stroke="#5c3105" stroke-width="2"/>
       <circle cx="24" cy="24" r="3" fill="#c77dff" stroke="#3b0e63" stroke-width="1.4"/>
     </svg>`,
+
+    // TORONY SKILLFA & MIKRO-BUFF SPECIÁLIS KÖR-IKONOK
+    iconRoll: `<svg viewBox="0 0 48 48" fill="none">
+      <path d="M5 17h9M3 24h10M6 31h8" stroke="#ffe07d" stroke-width="2.6" stroke-linecap="round"/>
+      <ellipse cx="29" cy="24" rx="14" ry="16" fill="#9c5c26" stroke="#381c08" stroke-width="2.4"/>
+      <path d="M16 18h26M16 30h26" stroke="#4d5563" stroke-width="3.2"/>
+      <path d="M23 9c-2 9-2 21 0 30M35 9c2 9 2 21 0 30" stroke="#592f10" stroke-width="1.8"/>
+      <circle cx="29" cy="24" r="3" fill="#ffd54f" stroke="#5c3105" stroke-width="1.4"/>
+    </svg>`,
+
+    iconSpeed: `<svg viewBox="0 0 48 48" fill="none">
+      <polygon points="27,5 11,26 22,26 19,43 37,21 25,21" fill="#ffd94a" stroke="#5c3105" stroke-width="2.4" stroke-linejoin="round"/>
+      <polygon points="25,11 16,23 23,23 22,34 32,23 24,23" fill="#fff7cc"/>
+    </svg>`,
+
+    iconDmg: `<svg viewBox="0 0 48 48" fill="none">
+      <path d="M24 5c4 8 13 11 13 21a13 13 0 01-26 0c0-7 5-13 8-17 0 4 2 6 4 6-1-4 0-7 1-10z" fill="#ff6b2b" stroke="#521606" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M24 18c3 4 7 6 7 12a7 7 0 01-14 0c0-4 3-8 7-12z" fill="#ffe066"/>
+    </svg>`,
+
+    iconShield: `<svg viewBox="0 0 48 48" fill="none">
+      <path d="M24 6l15 5v12c0 10-6.5 16-15 19-8.5-3-15-9-15-19V11l15-5z" fill="#4ea8de" stroke="#143852" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M25 11l-5 10 6 3-5 11" stroke="#fff6d6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`,
+
+    iconSlow: `<svg viewBox="0 0 48 48" fill="none">
+      <path d="M24 6v36M9 15l30 18M39 15L9 33" stroke="#6ee7ff" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="24" cy="24" r="6" fill="#d9f9ff" stroke="#1d6a87" stroke-width="2.2"/>
+      <circle cx="24" cy="9" r="3" fill="#b8f3ff"/><circle cx="24" cy="39" r="3" fill="#b8f3ff"/>
+      <circle cx="11" cy="16" r="3" fill="#b8f3ff"/><circle cx="37" cy="32" r="3" fill="#b8f3ff"/>
+      <circle cx="37" cy="16" r="3" fill="#b8f3ff"/><circle cx="11" cy="32" r="3" fill="#b8f3ff"/>
+    </svg>`,
+
+    iconStun: `<svg viewBox="0 0 48 48" fill="none">
+      <ellipse cx="24" cy="26" rx="17" ry="8" stroke="#ffe066" stroke-width="2.4" stroke-dasharray="5 4"/>
+      <polygon points="14,10 16,15 21,15 17,18 18.5,23 14,20 9.5,23 11,18 7,15 12,15" fill="#ffd447" stroke="#5c3105" stroke-width="1.6"/>
+      <polygon points="34,14 35.8,18.2 40,18.5 36.8,21.2 38,25.5 34,23 30,25.5 31.2,21.2 28,18.5 32.2,18.2" fill="#fff099" stroke="#5c3105" stroke-width="1.6"/>
+      <polygon points="24,27 25.5,31 29.5,31.2 26.2,33.8 27.5,38 24,35.5 20.5,38 21.8,33.8 18.5,31.2 22.5,31" fill="#ff9e3d" stroke="#5c2805" stroke-width="1.6"/>
+    </svg>`,
+
+    iconSplash: `<svg viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="10" fill="#ff85b3" stroke="#5c1430" stroke-width="2.2"/>
+      <circle cx="24" cy="8" r="4" fill="#ffe066" stroke="#5c3105" stroke-width="1.6"/>
+      <circle cx="39" cy="16" r="4" fill="#7ef29a" stroke="#184d27" stroke-width="1.6"/>
+      <circle cx="38" cy="34" r="4" fill="#6ee7ff" stroke="#154d63" stroke-width="1.6"/>
+      <circle cx="10" cy="34" r="4" fill="#ffd166" stroke="#5c3105" stroke-width="1.6"/>
+      <circle cx="9" cy="16" r="4" fill="#c77dff" stroke="#3c1161" stroke-width="1.6"/>
+      <circle cx="24" cy="40" r="3.5" fill="#ff9f43" stroke="#5c2905" stroke-width="1.6"/>
+    </svg>`,
+
+    iconMulti: `<svg viewBox="0 0 48 48" fill="none">
+      <path d="M10 38L24 9M10 38L37 18M10 38L40 31" stroke="#ffe066" stroke-width="3.2" stroke-linecap="round"/>
+      <polygon points="24,6 28,14 20,13" fill="#ff6b2b" stroke="#4f1606" stroke-width="1.5"/>
+      <polygon points="40,16 36,24 31,17" fill="#ff6b2b" stroke="#4f1606" stroke-width="1.5"/>
+      <polygon points="43,31 35,36 35,27" fill="#ff6b2b" stroke="#4f1606" stroke-width="1.5"/>
+    </svg>`,
+
+    iconRange: `<svg viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="15" stroke="#52c8ff" stroke-width="2.8" fill="rgba(82,200,255,0.16)"/>
+      <circle cx="24" cy="24" r="7" stroke="#ffe066" stroke-width="2.2"/>
+      <path d="M24 5v8M24 35v8M5 24h8M35 24h8" stroke="#fff4cc" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="24" cy="24" r="2.5" fill="#ff4d4d"/>
+    </svg>`,
+
+    iconCrit: `<svg viewBox="0 0 48 48" fill="none">
+      <polygon points="24,4 29,17 43,14 33,25 41,38 27,33 21,44 19,31 6,33 15,23 9,11 21,16" fill="#ff4d4d" stroke="#520c0c" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="24,12 27,20 35,19 29,25 33,33 25,29 21,36 20,28 12,29 18,23 15,16 22,19" fill="#ffe066"/>
+    </svg>`,
   };
 
   return icons[name] || icons.gold;
+}
+
+// Képesség / mikro-buff tartalmához illő kifejező ikon választása
+function pickUpgradeIcon(item, fallback = 'sorcsap') {
+  const mods = item?.mods || item?.passiveBonus || {};
+  if (mods.rollDistance || mods.rollDistanceAdd) return 'iconRoll';
+  if (mods.burstCount || mods.tRatePct || mods.ratePct || mods.rateMult > 1.25) return 'iconSpeed';
+  if (mods.multiShot >= 2) return 'iconMulti';
+  if (mods.stunDuration) return 'iconStun';
+  if (mods.slowFactor && mods.slowFactor < 1) return 'iconSlow';
+  if (mods.splashRadius || mods.tSplashPct || (mods.splashMult && mods.splashMult > 1.15)) return 'iconSplash';
+  if (mods.shatterThreshold || mods.tTolPct || mods.tolPct || (mods.tolMult && mods.tolMult >= 1.5)) return 'iconShield';
+  if (mods.critChance || mods.tCritPct || mods.critPct) return 'iconCrit';
+  if (mods.bonusGoldMult || mods.tGoldPct || mods.goldPct || mods.startGold || mods.costRed) return 'gold';
+  if (mods.revealRadius || mods.scanBonusPct) return 'rendeles';
+  if (mods.tRangePct || mods.rangePct || mods.stationRangePct || (mods.rangeMult && mods.rangeMult > 1.15)) return 'iconRange';
+  if (mods.holdBonus) return 'darts';
+  if (mods.hirnevPct || mods.hirnevLossRed) return 'hirnev';
+  if (mods.moveSpeedPct) return 'heroBoots';
+  if (mods.cooldownRed) return 'hazAjandeka';
+  if (mods.tDmgPct || mods.dmgPct) return 'iconDmg';
+  return item?.icon || fallback;
 }
 
 // 100% procedurális, részletes SVG vendég portrék fa talapzaton (zéró külső képfájl!)
@@ -1028,6 +1118,7 @@ export class TavernUI {
     this.el.upstairsHud.classList.add('hidden');
     this.el.upstairsWorldLayer.classList.add('hidden');
     this.el.towerUpgradeDrawer?.classList.add('hidden');
+    this.el.hud?.classList.remove('has-tower-drawer');
     this.selectedMapRegionId = this.storage.getRegionId();
     this.el.worldMapModal.classList.remove('hidden');
     this.renderWorldMap();
@@ -1183,6 +1274,7 @@ export class TavernUI {
     this.el.hud.classList.add('hidden');
     this.el.worldUiLayer.classList.add('hidden');
     this.el.towerUpgradeDrawer?.classList.add('hidden');
+    this.el.hud?.classList.remove('has-tower-drawer');
     this.el.pauseMenuModal.classList.add('hidden');
     this.el.guestListModal.classList.add('hidden');
     this.el.slotModal.classList.add('hidden');
@@ -1368,6 +1460,7 @@ export class TavernUI {
     this.el.hud.classList.add('hidden');
     this.el.worldUiLayer.classList.add('hidden');
     this.el.towerUpgradeDrawer?.classList.add('hidden');
+    this.el.hud?.classList.remove('has-tower-drawer');
     this.el.upstairsHud.classList.add('hidden');
     this.el.upstairsWorldLayer.classList.add('hidden');
     this.el.slotModal.classList.add('hidden');
@@ -2575,10 +2668,11 @@ export class TavernUI {
     this.el.buildHint.classList.toggle('hidden', !typeId);
   }
 
-  // Torony / állomás kiválasztó: Italtornyoknak JOBB OLDALI BTD6-stílusú 3 ágas panel, Állomásoknak Körmenü!
+  // Torony / állomás kiválasztó: Italtornyoknak teljes magasságú JOBB OLDALI vertikális kör-ikonos fejlődési fa, Állomásoknak Körmenü!
   showInspector(tower) {
     if (!tower) {
       this.el.radialMenu.classList.add('hidden');
+      this.el.hud?.classList.remove('has-tower-drawer');
       if (this.el.towerUpgradeDrawer) {
         this.el.towerUpgradeDrawer.classList.add('hidden');
         this.el.towerUpgradeDrawer.dataset.renderSig = '';
@@ -2590,11 +2684,13 @@ export class TavernUI {
     if (tower.kind === 'turret' && this.el.towerUpgradeDrawer) {
       this.el.radialMenu.classList.add('hidden');
       this.el.towerUpgradeDrawer.classList.remove('hidden');
+      this.el.hud?.classList.add('has-tower-drawer');
       this.renderTowerUpgradeDrawer(tower);
       this.updateWorldOverlays();
       return;
     }
 
+    this.el.hud?.classList.remove('has-tower-drawer');
     this.el.towerUpgradeDrawer?.classList.add('hidden');
     const spec = TOWERS[tower.typeId];
     const upState = this.game.getUpgradeStatus(tower);
@@ -2690,101 +2786,100 @@ export class TavernUI {
     };
     const prioLabel = shortPrio[tower.targetPriority] || 'Legelőrébb';
 
-    // 1. Közös Törzs kártyák (1. szint ↓ 2. szint)
-    const renderTrunkCard = (tier) => {
+    // 1. Közös Törzs kör-ikonos medálok (1. szint ↓ 2. szint)
+    const renderTrunkCircle = (tier) => {
       const st = this.game.getTowerTrunkTierStatus(tower, tier);
       const ts = st.tierSpec;
       const canAfford = st.status === 'ready' && gold >= st.cost;
-      let cls = `tud-v-card status-${st.status}`;
+      let cls = `tud-circ-node status-${st.status}`;
       if (st.status === 'ready') cls += canAfford ? ' can-buy' : ' cant-afford';
       let priceTxt = '';
       if (st.status === 'owned') priceTxt = '✓ AKTÍV';
-      else if (st.status === 'ready') priceTxt = `${st.cost} Arany`;
-      else if (st.status === 'locked_prev') priceTxt = `Előbb: 1. szint • ${st.cost}g`;
-      else priceTxt = `🔒 Parafatabla`;
+      else if (st.status === 'ready') priceTxt = `${st.cost}g`;
+      else if (st.status === 'locked_prev') priceTxt = `${st.cost}g`;
+      else priceTxt = '🔒';
+      const ico = pickUpgradeIcon(ts, tower.typeId);
       return `
-        <button class="${cls}" data-kind="trunk" data-tier="${tier}">
-          <span class="tud-vc-lvl">${tier}. SZINT</span>
-          <span class="tud-vc-body">
+        <div class="tud-trunk-node-row">
+          <button class="${cls}" data-kind="trunk" data-tier="${tier}">
+            <span class="tud-cn-lvl">${tier}.</span>
+            <span class="tud-cn-inner">${getSvgIcon(ico)}</span>
+            <span class="tud-cn-price">${priceTxt}</span>
+          </button>
+          <div class="tud-trunk-node-meta">
             <strong>${ts.name}</strong>
             <small>${ts.shortEffect}</small>
-          </span>
-          <span class="tud-vc-price">${priceTxt}</span>
-        </button>
+          </div>
+        </div>
       `;
     };
 
-    // 2. 3-ágú Elágazás (ha még nem választott: 3 specializációs kártya egymás mellett; ha már választott: a választott ág vertikálisan 3 -> 4 -> 5!)
-    let branchSectionHtml = '';
-    if (!chosenBranch) {
-      branchSectionHtml = `
-        <div class="tud-fork-banner">
-          <span>3. SZINT — VÁLASSZ 1 IRÁNYT A 3 KÖZÜL!</span>
-        </div>
-        <div class="tud-choice-grid">
-          ${PATH_KEYS.map((pk) => {
-            const pDef = cfg[pk];
-            const st3 = this.game.getTowerBranchTierStatus(tower, pk, 3);
-            const ts3 = pDef.tiers[0];
-            const ts4 = pDef.tiers[1];
-            const ts5 = pDef.tiers[2];
-            const canAfford = st3.status === 'ready' && gold >= st3.cost;
-            let cls = `tud-choice-card status-${st3.status}`;
-            if (st3.status === 'ready') cls += canAfford ? ' can-buy' : ' cant-afford';
-            let priceTxt = '';
-            if (st3.status === 'ready') priceTxt = `${st3.cost} Arany`;
-            else if (st3.status === 'locked_trunk') priceTxt = `Előbb: 2. sz. • ${st3.cost}g`;
-            else if (st3.status === 'locked_tree') priceTxt = `🔒 Parafatabla`;
-            else priceTxt = `${st3.cost}g`;
-            return `
-              <button class="${cls}" style="--path-accent:${pDef.color}" data-kind="branch" data-path="${pk}" data-tier="3">
-                <span class="tud-ch-tag">${pk} ÁG • 3. SZ.</span>
-                <strong class="tud-ch-name">${ts3.name}</strong>
-                <span class="tud-ch-short">${ts3.shortEffect}</span>
-                <span class="tud-ch-future">4.: ${ts4.name}<br/>5.: ${ts5.name}</span>
-                <span class="tud-ch-price">${priceTxt}</span>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      `;
-    } else {
-      const pDef = cfg[chosenBranch];
-      const tabsRow = PATH_KEYS.map((pk) => {
-        const isMe = pk === chosenBranch;
-        return `<span class="tud-chosen-pill ${isMe ? 'active' : 'dim'}" style="--path-accent:${cfg[pk].color}">${isMe ? `✓ ${pk}: ${cfg[pk].name}` : `✕ ${pk} ág`}</span>`;
-      }).join('');
-
-      const branchCards = [3, 4, 5]
-        .map((tier) => {
-          const st = this.game.getTowerBranchTierStatus(tower, chosenBranch, tier);
+    // 2. Teljes 3 oszlopos vertikális kör-ikonos fejlődési fa (ÁG A | ÁG B | ÁG C × 3. -> 4. -> 5. szint!)
+    const renderBranchColumn = (pk) => {
+      const pDef = cfg[pk];
+      const isChosen = chosenBranch === pk;
+      const isOther = Boolean(chosenBranch && chosenBranch !== pk);
+      const nodesHtml = [3, 4, 5]
+        .map((tier, idx) => {
+          const st = this.game.getTowerBranchTierStatus(tower, pk, tier);
           const ts = st.tierSpec;
           const canAfford = st.status === 'ready' && gold >= st.cost;
-          let cls = `tud-v-card is-branch-card status-${st.status}`;
+          let cls = `tud-circ-node is-branch-node status-${st.status}`;
+          if (tier === 3) cls += ' is-spec';
+          if (tier === 5) cls += ' is-ult';
           if (st.status === 'ready') cls += canAfford ? ' can-buy' : ' cant-afford';
           let priceTxt = '';
-          if (st.status === 'owned') priceTxt = '✓ AKTÍV';
-          else if (st.status === 'ready') priceTxt = `${st.cost} Arany`;
-          else if (st.status === 'locked_prev') priceTxt = `Előbb: ${tier - 1}. sz. • ${st.cost}g`;
-          else priceTxt = `🔒 Parafatabla`;
+          if (st.status === 'owned') priceTxt = '✓';
+          else if (st.status === 'ready') priceTxt = `${st.cost}g`;
+          else if (st.status === 'locked_trunk' || st.status === 'locked_prev') priceTxt = `${st.cost}g`;
+          else if (st.status === 'locked_tree') priceTxt = '🔒';
+          else priceTxt = '✕';
+
+          const ico = pickUpgradeIcon(ts, tower.typeId);
+          const pipeBelow =
+            idx < 2
+              ? `<div class="tud-v-pipe ${st.status === 'owned' ? 'lit' : ''}"></div>`
+              : '';
           return `
-            <button class="${cls}" style="--path-accent:${pDef.color}" data-kind="branch" data-path="${chosenBranch}" data-tier="${tier}">
-              <span class="tud-vc-lvl">${chosenBranch}${tier}. SZ.</span>
-              <span class="tud-vc-body">
-                <strong>${ts.name}</strong>
-                <small>${ts.shortEffect}</small>
-              </span>
-              <span class="tud-vc-price">${priceTxt}</span>
-            </button>
+            <div class="tud-bnode-wrap">
+              <button class="${cls}" style="--path-accent:${pDef.color}" data-kind="branch" data-path="${pk}" data-tier="${tier}">
+                <span class="tud-cn-lvl">${tier}.</span>
+                <span class="tud-cn-inner">${getSvgIcon(ico)}</span>
+                <span class="tud-cn-price">${priceTxt}</span>
+              </button>
+              <span class="tud-bnode-name">${ts.name}</span>
+            </div>
+            ${pipeBelow}
           `;
         })
-        .join('<div class="tud-v-arrow">↓</div>');
+        .join('');
 
-      branchSectionHtml = `
-        <div class="tud-chosen-strip">${tabsRow}</div>
-        <div class="tud-v-stack">${branchCards}</div>
+      return `
+        <div class="tud-tree-col ${isChosen ? 'is-chosen' : ''} ${isOther ? 'is-dimmed' : ''}" style="--path-accent:${pDef.color}">
+          <div class="tud-tree-col-head">
+            <span class="tud-tc-badge">${isChosen ? `✓ ${pk}` : `${pk} ÁG`}</span>
+            <strong>${pDef.name}</strong>
+          </div>
+          <div class="tud-tree-col-nodes">
+            ${nodesHtml}
+          </div>
+        </div>
       `;
-    }
+    };
+
+    const branchSectionHtml = `
+      <div class="tud-tree-fork ${trunkRank >= 2 ? 'lit' : ''}">
+        <svg class="tud-tree-fork-svg" viewBox="0 0 360 32" preserveAspectRatio="none">
+          <path d="M 180 0 L 180 14 M 60 14 L 300 14 M 60 14 L 60 32 M 180 14 L 180 32 M 300 14 L 300 32" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="tud-fork-banner">
+          <span>${chosenBranch ? `AKTÍV IRÁNY: ${chosenBranch} — ${cfg[chosenBranch].name.toUpperCase()}` : '3. SZINT — VÁLASSZ 1 IRÁNYT A 3 KÖZÜL!'}</span>
+        </div>
+      </div>
+      <div class="tud-tree-cols">
+        ${PATH_KEYS.map((pk) => renderBranchColumn(pk)).join('')}
+      </div>
+    `;
 
     drawer.innerHTML = `
       <div class="tud-header">
@@ -2821,12 +2916,11 @@ export class TavernUI {
 
       <div class="tud-v-flow">
         <div class="tud-section-tag">KÖZÖS TÖRZS (1. → 2. SZINT)</div>
-        <div class="tud-v-stack">
-          ${renderTrunkCard(1)}
-          <div class="tud-v-arrow ${trunkRank >= 1 ? 'lit' : ''}">↓</div>
-          ${renderTrunkCard(2)}
+        <div class="tud-trunk-stack">
+          ${renderTrunkCircle(1)}
+          <div class="tud-v-pipe ${trunkRank >= 1 ? 'lit' : ''}"></div>
+          ${renderTrunkCircle(2)}
         </div>
-        <div class="tud-v-arrow tud-fork-down ${trunkRank >= 2 ? 'lit' : ''}">⫶</div>
         ${branchSectionHtml}
       </div>
 
@@ -3428,6 +3522,7 @@ export class TavernUI {
           else if (canBuy) chip.classList.add('can-buy');
           else if (!canSpend) chip.classList.add('xp-locked');
           chip.innerHTML = `
+            <span class="hb-mc-ico">${getSvgIcon(pickUpgradeIcon(node, node.icon))}</span>
             <span class="hb-mc-txt">${node.shortName}</span>
             <span class="hb-mc-cost">${isMax ? '✓' : !canSpend ? `🔒${cost}` : `${cost} XP`}</span>
           `;
@@ -3769,23 +3864,33 @@ export class TavernUI {
         const meetsReqs = this.storage.meetsNodeRequirements(node);
         const isSelected = this.selectedSkillId === node.id;
 
+        const wrap = document.createElement('div');
         const card = document.createElement('button');
+
         if (entry.kind === 'minor') {
           const m = entry.data;
-          card.className = 'st-vt-minor';
+          const ico = pickUpgradeIcon(node, activeTid);
+          wrap.className = 'st-vt-node-row is-minor-row';
+          card.className = 'st-circ-node st-vt-circ-minor';
           if (isMax) card.classList.add('maxed');
           else if (canBuy) card.classList.add('can-buy');
           if (!meetsReqs) card.classList.add('locked-req');
           if (isSelected) card.classList.add('selected');
           card.dataset.skillId = node.id;
           card.innerHTML = `
-            <span class="st-vtm-dot">★</span>
-            <span class="st-vtm-txt">${m.short}</span>
-            <span class="st-vtm-cost">${isMax ? '✓' : !meetsReqs ? `🔒${m.cost}H` : `${m.cost}H`}</span>
+            <div class="st-circ-inner">${getSvgIcon(ico)}</div>
+            <span class="st-node-price-tag">${isMax ? '✓' : !meetsReqs ? '🔒' : `${m.cost}H`}</span>
           `;
+          const lbl = document.createElement('div');
+          lbl.className = 'st-vt-circ-label minor-lbl';
+          lbl.innerHTML = `<strong>${m.short}</strong>`;
+          wrap.appendChild(card);
+          wrap.appendChild(lbl);
         } else {
           const ts = entry.data;
-          card.className = 'st-vt-milestone';
+          const ico = pickUpgradeIcon(ts, activeTid);
+          wrap.className = 'st-vt-node-row is-mile-row';
+          card.className = 'st-circ-node st-vt-circ-mile';
           if (ts.tier === 3) card.classList.add('is-spec-pick');
           if (ts.tier === 5) card.classList.add('is-ultimate');
           if (isMax) card.classList.add('maxed');
@@ -3794,22 +3899,23 @@ export class TavernUI {
           if (isSelected) card.classList.add('selected');
           card.dataset.skillId = node.id;
 
-          const priceHtml = isMax
-            ? '<span class="st-tp-cost maxed">✓ FELOLDVA</span>'
+          const badgeTxt = isMax
+            ? '✓'
             : !meetsReqs
-            ? `<span class="st-tp-cost locked">🔒 ${ts.hirnevCost} Hírnév</span>`
-            : `<span class="st-tp-cost">${ts.hirnevCost} Hírnév</span>`;
+            ? `🔒 ${ts.hirnevCost}H`
+            : `${ts.hirnevCost} H`;
 
           card.innerHTML = `
-            <div class="st-tp-node-top">
-              <span class="st-tp-roman">${ts.tier}. SZINT</span>
-              <span class="st-tp-ico">${getSvgIcon(ts.icon || activeTid)}</span>
-              <span class="st-tp-gold-pill" title="In-game Arany ár a jobb oldali panelen">${ts.goldCost}g</span>
-            </div>
-            <div class="st-vt-name">${ts.name}</div>
-            <div class="st-vt-short">${ts.shortEffect}</div>
-            ${priceHtml}
+            <span class="st-vtc-tier-pill">${ts.tier}.</span>
+            <span class="st-vtc-gold-pill" title="Meccs közbeni Arany ár">${ts.goldCost}g</span>
+            <div class="st-circ-inner">${getSvgIcon(ico)}</div>
+            <span class="st-node-price-tag">${badgeTxt}</span>
           `;
+          const lbl = document.createElement('div');
+          lbl.className = 'st-vt-circ-label';
+          lbl.innerHTML = `<strong>${ts.name}</strong><small>${ts.shortEffect}</small>`;
+          wrap.appendChild(card);
+          wrap.appendChild(lbl);
         }
 
         card.addEventListener('click', () => {
@@ -3821,7 +3927,7 @@ export class TavernUI {
           this.selectedSkillId = node.id;
           this.renderSkillDetail(node);
         });
-        return { el: card, isMax };
+        return { el: wrap, isMax };
       };
 
       const vTree = document.createElement('div');
@@ -3984,6 +4090,7 @@ export class TavernUI {
     if (isSelected) btn.classList.add('selected');
     btn.dataset.skillId = node.id;
     btn.innerHTML = `
+      <span class="st-mc-ico">${getSvgIcon(pickUpgradeIcon(node, node.icon))}</span>
       <span class="st-mc-label">${node.shortName}</span>
       <span class="st-mc-cost">${isMax ? '✓' : !meetsReqs ? `🔒${cost}H` : `${cost}H`}</span>
     `;
@@ -4065,9 +4172,13 @@ export class TavernUI {
       .filter(Boolean);
 
     // Szinergia csomópontnál mindkét összekapcsolt ikonját megmutatjuk nagyban!
+    const detailIconName =
+      node.branch === 'turretPath' || node.isMinor
+        ? pickUpgradeIcon(node, node.icon)
+        : node.icon;
     let artHtml = `
       <div class="si-art-frame">
-        <div class="si-art-svg">${getSvgIcon(node.icon)}</div>
+        <div class="si-art-svg">${getSvgIcon(detailIconName)}</div>
       </div>
     `;
     if (node.branch === 'synergy' && node.requires.length >= 2) {
