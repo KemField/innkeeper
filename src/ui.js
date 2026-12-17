@@ -21,7 +21,7 @@ import {
   getUpcomingBankSchedule,
   rollSlotOutcome,
 } from './config.js';
-import { applyStaticI18n, getLanguage, t } from './i18n.js';
+import { applyStaticI18n, getLanguage, getLocalizedRegion, t } from './i18n.js';
 import { KEYBIND_ORDER, formatKeyCode } from './settings.js';
 
 // Középkori festői SVG ikonok (a HUD tervrajz pontos stílusában!)
@@ -1193,7 +1193,7 @@ export class TavernUI {
     this.el.worldMapPins.innerHTML = '';
 
     for (const id of WORLD_REGION_ORDER) {
-      const reg = WORLD_REGIONS[id];
+      const reg = getLocalizedRegion(WORLD_REGIONS[id]);
       const pin = document.createElement('button');
       pin.className = `wm-pin tier-${reg.tierClass}`;
       if (this.selectedMapRegionId === id) pin.classList.add('selected');
@@ -1225,7 +1225,7 @@ export class TavernUI {
   }
 
   renderWorldMapDetail() {
-    const reg = WORLD_REGIONS[this.selectedMapRegionId] || WORLD_REGIONS.magyarorszag;
+    const reg = getLocalizedRegion(WORLD_REGIONS[this.selectedMapRegionId] || WORLD_REGIONS.magyarorszag);
     const starsStr = '★'.repeat(reg.stars) + '☆'.repeat(4 - reg.stars);
     const costPct = Math.round((reg.towerCostMult - 1) * 100);
     const hpPct = Math.round((reg.tolMult - 1) * 100);
@@ -1733,11 +1733,15 @@ export class TavernUI {
 
   refreshUpstairsUI() {
     const day = this.storage.getCurrentDay();
-    const reg = this.storage.getRegion();
+    const reg = getLocalizedRegion(this.storage.getRegion());
+    const lang = getLanguage();
     this.el.upHirnev.textContent = `${this.storage.getHirnev()}`;
     if (this.el.upXp) this.el.upXp.textContent = `${this.storage.getXp()}`;
     if (this.el.upBankVal) this.el.upBankVal.textContent = `${this.storage.getBankBalance()}g`;
-    this.el.upDayLabel.textContent = `${reg.shortName.toUpperCase()} • ${day}. NAP ELŐTT`;
+    this.el.upDayLabel.textContent =
+      lang === 'en'
+        ? `${reg.shortName.toUpperCase()} • BEFORE DAY ${day}`
+        : `${reg.shortName.toUpperCase()} • ${day}. NAP ELŐTT`;
     this.el.upBedTitle.textContent = `Alvás → ${day}. nap (18:00)`;
     this.el.upBoardDot.classList.toggle('hidden', !this.storage.hasAnyAffordableCorkboardSkill());
     this.el.upHandbookDot.classList.toggle('hidden', !this.storage.hasAnyAffordableHandbookSkill());
@@ -2805,7 +2809,7 @@ export class TavernUI {
 
   refreshMainMenuStats() {
     const day = this.storage.getCurrentDay();
-    const reg = this.storage.getRegion();
+    const reg = getLocalizedRegion(this.storage.getRegion());
     const needsPick = this.storage.needsRegionPick();
     const hasProgress = this.storage.hasSavedProgress();
     const lang = getLanguage();
@@ -3314,15 +3318,21 @@ export class TavernUI {
   refreshHUD() {
     if (!this.game) return;
     const day = this.game.currentDay || this.storage.getCurrentDay();
-    const reg = this.storage.getRegion();
+    const reg = getLocalizedRegion(this.storage.getRegion());
     const curHirnev = this.storage.getHirnev();
+    const lang = getLanguage();
     this.el.gold.textContent = `${Math.floor(this.game.gold)}`;
     this.el.hirnev.textContent = `${curHirnev}`;
     if (this.el.hudBankVal) this.el.hudBankVal.textContent = `${this.storage.getBankBalance()}g`;
     if (this.el.btnSkillTree) {
       this.el.btnSkillTree.classList.toggle('low-hirnev', curHirnev <= 10);
     }
-    if (this.el.hudDay) this.el.hudDay.textContent = `${reg.shortName.toUpperCase()} • ${day}. NAP`;
+    if (this.el.hudDay) {
+      this.el.hudDay.textContent =
+        lang === 'en'
+          ? `${reg.shortName.toUpperCase()} • DAY ${day}`
+          : `${reg.shortName.toUpperCase()} • ${day}. NAP`;
+    }
     if (this.el.hudClock) this.el.hudClock.textContent = this.game.getFormattedClock();
     if (this.el.hudPhase) this.el.hudPhase.textContent = this.game.getShiftPhaseLabel();
     this.renderShiftForecast();

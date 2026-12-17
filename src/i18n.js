@@ -441,6 +441,21 @@ export function getLanguage() {
   return currentLang;
 }
 
+const REGION_EN = {
+  magyarorszag: { name: 'Hungary', shortName: 'Hungary', difficultyLabel: 'EASY' },
+  norvegia: { name: 'Norway', shortName: 'Norway', difficultyLabel: 'MEDIUM' },
+  torokorszag: { name: 'Turkey', shortName: 'Turkey', difficultyLabel: 'HARD' },
+  szaud_arabia: { name: 'Saudi Arabia', shortName: 'Saudi Arabia', difficultyLabel: 'EXTREME' },
+};
+
+export function getLocalizedRegion(reg) {
+  if (!reg) return { name: '', shortName: '', difficultyLabel: '' };
+  if (currentLang === 'en' && REGION_EN[reg.id]) {
+    return { ...reg, ...REGION_EN[reg.id] };
+  }
+  return reg;
+}
+
 export function t(key, vars = null) {
   const dict = LANG_STRINGS[currentLang] || LANG_STRINGS.hu;
   let str = dict[key] ?? LANG_STRINGS.hu[key] ?? key;

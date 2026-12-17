@@ -8063,7 +8063,7 @@ body {
 .title-screen {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 45;
   display: flex;
   align-items: stretch;
   justify-content: space-between;
@@ -8311,6 +8311,12 @@ body {
 }
 
 /* 4. 6 FÜLES BEÁLLÍTÁSOK MODÁL */
+#settings-modal {
+  z-index: 80;
+}
+#reset-save-modal {
+  z-index: 85;
+}
 .settings-shell {
   width: min(860px, 95vw);
   height: min(640px, 90vh);
