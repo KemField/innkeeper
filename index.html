@@ -418,36 +418,36 @@
     </div>
   </div>
 
-  <!-- Teljes újrakezdés 0-ról megerősítő ablak (Főmenü) -->
+  <!-- Teljes újrakezdés megerősítő ablak (Főmenü) -->
   <div id="reset-save-modal" class="modal-backdrop hidden">
     <div class="wood-panel menu-card new-tavern-card">
-      <div class="emblem-badge">TELJES ÚJRAKEZDÉS • 0-RÓL</div>
-      <h2 class="nt-title">Új játék indítása teljesen 0-ról?</h2>
-      <p class="nt-lead">
+      <div class="emblem-badge" data-i18n="reset.badge">TELJES ÚJRAKEZDÉS • FIGYELMEZTETÉS</div>
+      <h2 class="nt-title" data-i18n="reset.title">Új játék indítása teljesen elölről?</h2>
+      <p class="nt-lead" data-i18n-html="reset.lead">
         Ez a művelet <strong>minden mentett haladást töröl</strong>, és teljesen elölről indítja az <strong>Inn keeper</strong> kalandot — új Világtérkép választással és a 7 lépéses oktató móddal!
       </p>
       <div class="nt-columns">
         <div class="nt-col nt-reset">
-          <h3>✕ Törlődik (0-ra nullázódik)</h3>
+          <h3 data-i18n="reset.colReset">✕ Törlődik (nullázódik)</h3>
           <ul>
-            <li><strong>Összes Tapasztalat (XP)</strong> és Kézikönyv Kocsmáros fejlesztés</li>
-            <li><strong>Aktuális kocsma</strong> (nap, tornyok, Arany, Hírnév, Parafatabla)</li>
-            <li><strong>Vendéglista</strong> felfedezések és <strong>Arany Jackpotok</strong></li>
-            <li>Oktató mód állapota (újraindul az <strong>1. Napon</strong>)</li>
+            <li data-i18n-html="reset.r1"><strong>Összes Tapasztalat (XP)</strong> és Kézikönyv Kocsmáros fejlesztés</li>
+            <li data-i18n-html="reset.r2"><strong>Aktuális kocsma</strong> (nap, tornyok, Arany, Hírnév, Parafatabla)</li>
+            <li data-i18n-html="reset.r3"><strong>Vendéglista</strong> felfedezések és <strong>Arany Jackpotok</strong></li>
+            <li data-i18n-html="reset.r4">Oktató mód állapota (újraindul az <strong>1. Napon</strong>)</li>
           </ul>
         </div>
         <div class="nt-col nt-keep">
-          <h3>★ Tiszta lap</h3>
+          <h3 data-i18n="reset.colFresh">★ Tiszta lap</h3>
           <ul>
-            <li>Megnyílik a <strong>Világtérkép</strong> (4 valós nehézségi helyszín)</li>
-            <li>Teljesen friss <strong>1. NAP</strong>, lepukkant kezdőkocsma</li>
-            <li>Elindul a <strong>7 lépéses bekarikázós tutorial</strong></li>
+            <li data-i18n-html="reset.f1">Megnyílik a <strong>Világtérkép</strong> (4 valós nehézségi helyszín)</li>
+            <li data-i18n-html="reset.f2">Teljesen friss <strong>1. NAP</strong>, lepukkant kezdőkocsma</li>
+            <li data-i18n-html="reset.f3">Elindul a <strong>7 lépéses bekarikázós tutorial</strong></li>
           </ul>
         </div>
       </div>
       <div class="nt-actions">
-        <button id="btn-cancel-reset-save" class="iron-btn">Mégse</button>
-        <button id="btn-confirm-reset-save" class="iron-btn danger-btn">Igen, új játék 0-ról! ▶</button>
+        <button id="btn-cancel-reset-save" class="iron-btn" data-i18n="reset.cancel">Mégse</button>
+        <button id="btn-confirm-reset-save" class="iron-btn danger-btn" data-i18n="reset.confirm">Igen, új játék indítása! ▶</button>
       </div>
     </div>
   </div>
@@ -659,36 +659,36 @@
   <!-- ÖNKÉNTES „ÚJ KOCSMA NYITÁSA” (PRESTIGE / KOCSMA LECSERÉLÉS) MEGERŐSÍTŐ ABLAK -->
   <div id="new-tavern-modal" class="modal-backdrop hidden">
     <div class="wood-panel prestige-modal-card">
-      <div class="emblem-badge danger-badge">KOCSMA LECSERÉLÉSE • ÚJRAKEZDÉS AZ 1. NAPTÓL</div>
-      <h2 class="modal-title">Új kocsma nyitása</h2>
-      <p class="menu-subtitle">
+      <div class="emblem-badge danger-badge" data-i18n="nt.badge">KOCSMA LECSERÉLÉSE • ÚJRAKEZDÉS AZ 1. NAPTÓL</div>
+      <h2 class="modal-title" data-i18n="nt.title">Új kocsma nyitása</h2>
+      <p class="menu-subtitle" data-i18n-html="nt.lead">
         Ha elakadtál a növekvő nehézség spiráljában, becsukhatod a jelenlegi kocsmát és tiszta lappal nyithatsz egy újat az <strong>1. Naptól</strong> — a Kocsmáros örökös tudását és Arany Jackpot áldásait magaddal viszed!
       </p>
 
       <div class="prestige-compare-grid">
         <div class="prestige-col prestige-reset-col">
-          <h4>Teljesen lenullázódik (0-ra törlődik!)</h4>
+          <h4 data-i18n="nt.colReset">Teljesen lenullázódik!</h4>
           <ul>
-            <li>Naptár visszaáll <strong>1. NAP</strong>-ra</li>
-            <li><strong>MINDEN Parafatabla fejlesztés</strong> (1. fül Arzenál &amp; Szinergiák + 2. fül Felújítások!)</li>
-            <li>Minden összegyűjtött <strong>Hírnév</strong> (törlődik, friss alap Hírnévvel indulsz)</li>
-            <li>Lerakott tornyok, állomások, <strong>Arany</strong> és Bronz/Ezüst buffok</li>
+            <li data-i18n-html="nt.r1">Naptár visszaáll <strong>1. NAP</strong>-ra</li>
+            <li data-i18n-html="nt.r2"><strong>MINDEN Parafatabla fejlesztés</strong> (Arzenál, Torony Skillfák &amp; Felújítások!)</li>
+            <li data-i18n-html="nt.r3">Minden összegyűjtött <strong>Hírnév</strong> (friss alap Hírnévvel indulsz)</li>
+            <li data-i18n-html="nt.r4">Lerakott tornyok, állomások, <strong>Arany</strong>, Széf és Bronz/Ezüst buffok</li>
           </ul>
         </div>
         <div class="prestige-col prestige-keep-col">
-          <h4>Megmarad &amp; MOST ELKÖLTHETŐ!</h4>
+          <h4 data-i18n-html="nt.colKeep">Megmarad &amp; MOST ELKÖLTHETŐ!</h4>
           <ul>
-            <li>Összegyűjtött <strong>Tapasztalat (XP)</strong> — most szabadon elköltheted a Kézikönyvben!</li>
-            <li>Minden <strong>Kocsmáros Stat &amp; Aktív Képesség</strong> (Kézikönyv)</li>
-            <li>Felfedezett <strong>Vendéglista</strong> és ismert gyengeségek</li>
-            <li>Minden <strong>Arany Jackpot</strong> örökös áldás a VIP Szerencseautomatából!</li>
+            <li data-i18n-html="nt.k1">Összegyűjtött <strong>Tapasztalat (XP)</strong> — most szabadon elköltheted a Kézikönyvben!</li>
+            <li data-i18n-html="nt.k2">Minden <strong>Kocsmáros Stat &amp; Aktív Képesség</strong> (Kézikönyv)</li>
+            <li data-i18n-html="nt.k3">Felfedezett <strong>Vendéglista</strong>, ismert gyengeségek és Mérföldkövek</li>
+            <li data-i18n-html="nt.k4">Minden <strong>Arany Jackpot</strong> örökös áldás a VIP Szerencseautomatából!</li>
           </ul>
         </div>
       </div>
 
       <div class="menu-actions">
-        <button id="btn-confirm-new-tavern" class="iron-btn primary-btn large-btn">Igen — Tapasztalat elköltése &amp; Új kocsma!</button>
-        <button id="btn-cancel-new-tavern" class="iron-btn large-btn">Mégsem</button>
+        <button id="btn-confirm-new-tavern" class="iron-btn primary-btn large-btn" data-i18n="nt.confirm">Igen — Tapasztalat elköltése &amp; Új kocsma!</button>
+        <button id="btn-cancel-new-tavern" class="iron-btn large-btn" data-i18n="nt.cancel">Mégsem</button>
       </div>
     </div>
   </div>

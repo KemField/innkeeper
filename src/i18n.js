@@ -189,7 +189,42 @@ export const LANG_STRINGS = {
     'set.resetSet.btn': 'Alapértelmezett',
     'set.wipe.label': 'Teljes mentés törlése (0-ról)',
     'set.wipe.desc': 'Törli az összes XP-t, kocsmát, Vendéglistát és Jackpotot.',
-    'set.wipe.btn': 'Törlés 0-ról...',
+    'set.wipe.btn': 'Törlés...',
+
+    // Teljes újrakezdés megerősítő popup (#reset-save-modal)
+    'reset.badge': 'TELJES ÚJRAKEZDÉS • FIGYELMEZTETÉS',
+    'reset.title': 'Új játék indítása teljesen elölről?',
+    'reset.lead':
+      'Ez a művelet <strong>minden mentett haladást töröl</strong>, és teljesen elölről indítja az <strong>Inn keeper</strong> kalandot — új Világtérkép választással és a 7 lépéses oktató móddal!',
+    'reset.colReset': '✕ Törlődik (nullázódik)',
+    'reset.r1': '<strong>Összes Tapasztalat (XP)</strong> és Kézikönyv Kocsmáros fejlesztés',
+    'reset.r2': '<strong>Aktuális kocsma</strong> (nap, tornyok, Arany, Hírnév, Parafatabla)',
+    'reset.r3': '<strong>Vendéglista</strong> felfedezések és <strong>Arany Jackpotok</strong>',
+    'reset.r4': 'Oktató mód állapota (újraindul az <strong>1. Napon</strong>)',
+    'reset.colFresh': '★ Tiszta lap',
+    'reset.f1': 'Megnyílik a <strong>Világtérkép</strong> (4 valós nehézségi helyszín)',
+    'reset.f2': 'Teljesen friss <strong>1. NAP</strong>, lepukkant kezdőkocsma',
+    'reset.f3': 'Elindul a <strong>7 lépéses bekarikázós tutorial</strong>',
+    'reset.cancel': 'Mégse',
+    'reset.confirm': 'Igen, új játék indítása! ▶',
+
+    // Önkéntes „Új kocsma nyitása” popup (#new-tavern-modal)
+    'nt.badge': 'KOCSMA LECSERÉLÉSE • ÚJRAKEZDÉS AZ 1. NAPTÓL',
+    'nt.title': 'Új kocsma nyitása',
+    'nt.lead':
+      'Ha elakadtál a növekvő nehézség spiráljában, becsukhatod a jelenlegi kocsmát és tiszta lappal nyithatsz egy újat az <strong>1. Naptól</strong> — a Kocsmáros örökös tudását és Arany Jackpot áldásait magaddal viszed!',
+    'nt.colReset': 'Teljesen lenullázódik!',
+    'nt.r1': 'Naptár visszaáll <strong>1. NAP</strong>-ra',
+    'nt.r2': '<strong>MINDEN Parafatabla fejlesztés</strong> (Arzenál, Torony Skillfák &amp; Felújítások!)',
+    'nt.r3': 'Minden összegyűjtött <strong>Hírnév</strong> (friss alap Hírnévvel indulsz)',
+    'nt.r4': 'Lerakott tornyok, állomások, <strong>Arany</strong>, Széf és Bronz/Ezüst buffok',
+    'nt.colKeep': 'Megmarad &amp; MOST ELKÖLTHETŐ!',
+    'nt.k1': 'Összegyűjtött <strong>Tapasztalat (XP)</strong> — most szabadon elköltheted a Kézikönyvben!',
+    'nt.k2': 'Minden <strong>Kocsmáros Stat &amp; Aktív Képesség</strong> (Kézikönyv)',
+    'nt.k3': 'Felfedezett <strong>Vendéglista</strong>, ismert gyengeségek és Mérföldkövek',
+    'nt.k4': 'Minden <strong>Arany Jackpot</strong> örökös áldás a VIP Szerencseautomatából!',
+    'nt.confirm': 'Igen — Tapasztalat elköltése & Új kocsma!',
+    'nt.cancel': 'Mégsem',
 
     // Közös opció szövegek
     'opt.off': 'Ki',
@@ -400,9 +435,44 @@ export const LANG_STRINGS = {
     'set.resetSet.label': 'Reset Settings',
     'set.resetSet.desc': 'Restores all settings to default (keeps your save game).',
     'set.resetSet.btn': 'Reset Defaults',
-    'set.wipe.label': 'Wipe All Progress (Reset to 0)',
+    'set.wipe.label': 'Wipe All Progress',
     'set.wipe.desc': 'Deletes all XP, tavern progress, Guest Book, and Jackpots.',
-    'set.wipe.btn': 'Reset to 0...',
+    'set.wipe.btn': 'Wipe Save...',
+
+    // Full Reset confirmation popup (#reset-save-modal)
+    'reset.badge': 'FULL RESET • WARNING',
+    'reset.title': 'Start a brand new game from scratch?',
+    'reset.lead':
+      'This action will <strong>permanently delete all saved progress</strong> and restart your <strong>Inn keeper</strong> adventure from the beginning — with a fresh World Map pick and the 7-step tutorial!',
+    'reset.colReset': '✕ Permanently Deleted',
+    'reset.r1': '<strong>All Experience (XP)</strong> and Handbook Bartender upgrades',
+    'reset.r2': '<strong>Current tavern</strong> (day, turrets, Gold, Vault, Reputation, Corkboard)',
+    'reset.r3': '<strong>Guest Book</strong> discoveries, Milestones, and <strong>Gold Jackpots</strong>',
+    'reset.r4': 'Tutorial completion state (restarts on <strong>Day 1</strong>)',
+    'reset.colFresh': '★ Fresh Start',
+    'reset.f1': 'Opens the <strong>World Map</strong> (4 real-world difficulty regions)',
+    'reset.f2': 'Brand new <strong>DAY 1</strong> in a dusty starter tavern',
+    'reset.f3': 'Launches the <strong>7-step interactive tutorial</strong>',
+    'reset.cancel': 'Cancel',
+    'reset.confirm': 'Yes, start a New Game! ▶',
+
+    // Voluntary Open New Tavern popup (#new-tavern-modal)
+    'nt.badge': 'REPLACE TAVERN • RESTART FROM DAY 1',
+    'nt.title': 'Open a New Tavern',
+    'nt.lead':
+      'Stuck in the escalating difficulty spiral? Close your current tavern and open a fresh one from <strong>Day 1</strong> — keeping your permanent Bartender mastery, XP, and Gold Jackpot blessings!',
+    'nt.colReset': 'Resets Completely!',
+    'nt.r1': 'Calendar resets to <strong>DAY 1</strong>',
+    'nt.r2': '<strong>ALL Corkboard upgrades</strong> (Arsenal, Turret Skill Trees &amp; Renovations!)',
+    'nt.r3': 'All current <strong>Reputation</strong> (starts fresh at base Reputation)',
+    'nt.r4': 'Placed turrets, stations, <strong>Gold</strong>, Vault, and Bronze/Silver buffs',
+    'nt.colKeep': 'Kept &amp; READY TO SPEND!',
+    'nt.k1': 'Collected <strong>Experience (XP)</strong> — spend freely in the Handbook right now!',
+    'nt.k2': 'All <strong>Bartender Stats &amp; Active Skills</strong> (Handbook)',
+    'nt.k3': 'Discovered <strong>Guest Book</strong>, weaknesses, and Region Milestones',
+    'nt.k4': 'All permanent <strong>Gold Jackpot</strong> blessings from the VIP Slot Machine!',
+    'nt.confirm': 'Yes — Spend XP & Open New Tavern!',
+    'nt.cancel': 'Cancel',
 
     // Common option texts
     'opt.off': 'Off',
@@ -472,6 +542,10 @@ export function applyStaticI18n(root = document) {
   for (const el of root.querySelectorAll('[data-i18n]')) {
     const key = el.dataset.i18n;
     if (key) el.textContent = t(key);
+  }
+  for (const el of root.querySelectorAll('[data-i18n-html]')) {
+    const key = el.dataset.i18nHtml;
+    if (key) el.innerHTML = t(key);
   }
   for (const el of root.querySelectorAll('[data-i18n-title]')) {
     const key = el.dataset.i18nTitle;
