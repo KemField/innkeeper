@@ -226,6 +226,24 @@ export const LANG_STRINGS = {
     'nt.confirm': 'Igen — Tapasztalat elköltése & Új kocsma!',
     'nt.cancel': 'Mégsem',
 
+    // Világtérkép (#world-map-modal)
+    'wm.title': 'VILÁGTÉRKÉP — HOL NYITSZ KOCSMÁT?',
+    'wm.sub': '(NEHÉZSÉGVÁLASZTÓ • VALÓS ALKOHOLFOGYASZTÁSI ADATOK ALAPJÁN)',
+    'wm.compass': 'É',
+    'wm.floors': 'Kezdő deszkák:',
+    'wm.startGold': 'Kezdő Arany:',
+    'wm.guestHp': 'Vendég HP:',
+    'wm.towerCost': 'Toronyár:',
+    'wm.base': 'Alap',
+    'wm.goldIncome': 'Arany bevétel:',
+    'wm.repLoss': 'Hírnév-vesztés:',
+    'wm.xp': 'Tapasztalat (XP):',
+    'wm.earlyTax': 'Korai Adóbehajtók!',
+    'wm.milestonesTitle': '★ Egyszeri Mérföldkő XP jutalmak:',
+    'wm.claimed': '✓ Felvéve',
+    'wm.openBtn': 'Kocsma megnyitása itt! (1. NAP)',
+    'wm.handbookBtn': '📖 Kocsmáros Képességfa ({xp} XP)',
+
     // Közös opció szövegek
     'opt.off': 'Ki',
     'opt.on': 'Be',
@@ -474,6 +492,24 @@ export const LANG_STRINGS = {
     'nt.confirm': 'Yes — Spend XP & Open New Tavern!',
     'nt.cancel': 'Cancel',
 
+    // World Map (#world-map-modal)
+    'wm.title': 'WORLD MAP — WHERE WILL YOU OPEN?',
+    'wm.sub': '(DIFFICULTY SELECTOR • BASED ON REAL ALCOHOL CONSUMPTION DATA)',
+    'wm.compass': 'N',
+    'wm.floors': 'Starter Floor Pads:',
+    'wm.startGold': 'Starting Gold:',
+    'wm.guestHp': 'Guest HP:',
+    'wm.towerCost': 'Tower Cost:',
+    'wm.base': 'Base',
+    'wm.goldIncome': 'Gold Income:',
+    'wm.repLoss': 'Reputation Loss:',
+    'wm.xp': 'Experience (XP):',
+    'wm.earlyTax': 'Early Tax Collectors!',
+    'wm.milestonesTitle': '★ One-Time Milestone XP Rewards:',
+    'wm.claimed': '✓ Claimed',
+    'wm.openBtn': 'Open Tavern Here! (DAY 1)',
+    'wm.handbookBtn': '📖 Bartender Skill Tree ({xp} XP)',
+
     // Common option texts
     'opt.off': 'Off',
     'opt.on': 'On',
@@ -512,10 +548,42 @@ export function getLanguage() {
 }
 
 const REGION_EN = {
-  magyarorszag: { name: 'Hungary', shortName: 'Hungary', difficultyLabel: 'EASY' },
-  norvegia: { name: 'Norway', shortName: 'Norway', difficultyLabel: 'MEDIUM' },
-  torokorszag: { name: 'Turkey', shortName: 'Turkey', difficultyLabel: 'HARD' },
-  szaud_arabia: { name: 'Saudi Arabia', shortName: 'Saudi Arabia', difficultyLabel: 'EXTREME' },
+  magyarorszag: {
+    name: 'Hungary',
+    shortName: 'Hungary',
+    difficultyLabel: 'EASY',
+    consumptionStat: '~11.1 liters / capita / year (WHO)',
+    fact: 'One of Europe’s liveliest pub and pálinka cultures: guests love stopping by and happily order another round!',
+    flavor: 'Your father’s village tavern — the 4 best central-bend floorboards are already intact!',
+    floorLayoutLabel: 'Excellent (central bends)',
+  },
+  norvegia: {
+    name: 'Norway',
+    shortName: 'Norway',
+    difficultyLabel: 'MEDIUM',
+    consumptionStat: '~7.1 liters / capita / year • State Monopoly',
+    fact: 'One of Europe’s strictest and costliest alcohol markets: Vinmonopolet monopoly, steep excise taxes, and ad bans!',
+    flavor: 'Balanced starter floorboards and +10% tower cost — rewarded with +30% Experience!',
+    floorLayoutLabel: 'Mixed (balanced)',
+  },
+  torokorszag: {
+    name: 'Turkey',
+    shortName: 'Turkey',
+    difficultyLabel: 'HARD',
+    consumptionStat: '~1.4 liters / capita / year (WHO / OECD)',
+    fact: 'The lowest alcohol consumption in Europe & the OECD, with extreme excise duties and strict nighttime curbs!',
+    flavor: 'Weaker outer starter floorboards (the central bends have collapsed!) and +15% tower cost — for +65% XP!',
+    floorLayoutLabel: 'Outer (weaker spots)',
+  },
+  szaud_arabia: {
+    name: 'Saudi Arabia',
+    shortName: 'Saudi Arabia',
+    difficultyLabel: 'EXTREME',
+    consumptionStat: '~0.0 liters / capita / year (WHO — Total Prohibition!)',
+    fact: 'According to WHO data, the world’s lowest-consumption region (~0.0 L/yr), with full prohibition and strict authorities!',
+    flavor: 'Only the 4 worst outer corners are intact, costly towers (+20%), and early Tax Collectors — for +125% XP!',
+    floorLayoutLabel: 'Worst outer corners!',
+  },
 };
 
 export function getLocalizedRegion(reg) {
@@ -524,6 +592,14 @@ export function getLocalizedRegion(reg) {
     return { ...reg, ...REGION_EN[reg.id] };
   }
   return reg;
+}
+
+export function formatMilestoneLabel(m) {
+  if (!m) return '';
+  if (currentLang === 'en') {
+    return m.day % 5 === 0 ? `Day ${m.day} (Boss)` : `Day ${m.day}`;
+  }
+  return m.label;
 }
 
 export function t(key, vars = null) {

@@ -21,7 +21,7 @@ import {
   getUpcomingBankSchedule,
   rollSlotOutcome,
 } from './config.js';
-import { applyStaticI18n, getLanguage, getLocalizedRegion, t } from './i18n.js';
+import { applyStaticI18n, formatMilestoneLabel, getLanguage, getLocalizedRegion, t } from './i18n.js';
 import { KEYBIND_ORDER, formatKeyCode } from './settings.js';
 
 // Középkori festői SVG ikonok (a HUD tervrajz pontos stílusában!)
@@ -1238,8 +1238,8 @@ export class TavernUI {
       .map(
         (m) => `
         <div class="wm-mile-chip ${m.claimed ? 'is-claimed' : ''}">
-          <span class="wm-mc-day">${m.label}</span>
-          <strong class="wm-mc-xp">${m.claimed ? '✓ Felvéve' : `+${m.xp} XP`}</strong>
+          <span class="wm-mc-day">${formatMilestoneLabel(m)}</span>
+          <strong class="wm-mc-xp">${m.claimed ? t('wm.claimed') : `+${m.xp} XP`}</strong>
         </div>
       `
       )
@@ -1255,26 +1255,26 @@ export class TavernUI {
         <p class="wm-fact-text">${reg.fact}</p>
         <p class="wm-flavor-text">${reg.flavor}</p>
         <div class="wm-mods-row">
-          <span class="wm-mod-chip">Kezdő deszkák: <strong>${reg.floorLayoutLabel || 'Vegyes'}</strong></span>
-          <span class="wm-mod-chip">Kezdő Arany: <strong>${reg.startingGold}g</strong></span>
-          <span class="wm-mod-chip">Vendég HP: <strong>${hpPct >= 0 ? '+' : ''}${hpPct}%</strong></span>
-          <span class="wm-mod-chip">Toronyár: <strong>${costPct > 0 ? `+${costPct}%` : 'Alap'}</strong></span>
-          ${goldPct !== 0 ? `<span class="wm-mod-chip">Arany bevétel: <strong>${goldPct > 0 ? '+' : ''}${goldPct}%</strong></span>` : ''}
-          ${hirnevLossPct > 0 ? `<span class="wm-mod-chip wm-danger-chip">Hírnév-vesztés: <strong>+${hirnevLossPct}%</strong></span>` : ''}
-          <span class="wm-mod-chip wm-xp-chip">Tapasztalat (XP): <strong>${xpPct > 0 ? `+${xpPct}%` : '1,0×'}</strong></span>
-          ${reg.extraTaxCollectors ? '<span class="wm-mod-chip wm-danger-chip">Korai Adóbehajtók!</span>' : ''}
+          <span class="wm-mod-chip">${t('wm.floors')} <strong>${reg.floorLayoutLabel || ''}</strong></span>
+          <span class="wm-mod-chip">${t('wm.startGold')} <strong>${reg.startingGold}g</strong></span>
+          <span class="wm-mod-chip">${t('wm.guestHp')} <strong>${hpPct >= 0 ? '+' : ''}${hpPct}%</strong></span>
+          <span class="wm-mod-chip">${t('wm.towerCost')} <strong>${costPct > 0 ? `+${costPct}%` : t('wm.base')}</strong></span>
+          ${goldPct !== 0 ? `<span class="wm-mod-chip">${t('wm.goldIncome')} <strong>${goldPct > 0 ? '+' : ''}${goldPct}%</strong></span>` : ''}
+          ${hirnevLossPct > 0 ? `<span class="wm-mod-chip wm-danger-chip">${t('wm.repLoss')} <strong>+${hirnevLossPct}%</strong></span>` : ''}
+          <span class="wm-mod-chip wm-xp-chip">${t('wm.xp')} <strong>${xpPct > 0 ? `+${xpPct}%` : '1.0×'}</strong></span>
+          ${reg.extraTaxCollectors ? `<span class="wm-mod-chip wm-danger-chip">${t('wm.earlyTax')}</span>` : ''}
         </div>
         <div class="wm-milestones-bar">
-          <span class="wm-mile-title">★ Egyszeri Mérföldkő XP jutalmak:</span>
+          <span class="wm-mile-title">${t('wm.milestonesTitle')}</span>
           <div class="wm-mile-chips">${milestonesHtml}</div>
         </div>
       </div>
       <div class="wm-detail-right">
         <button id="btn-world-map-confirm" class="iron-btn primary-btn large-btn">
-          Kocsma megnyitása itt! (1. NAP)
+          ${t('wm.openBtn')}
         </button>
-        <button id="btn-world-map-handbook" class="iron-btn xp-btn wm-handbook-btn" title="Kocsmáros Képességfa (Kézikönyv) megnyitása">
-          📖 Kocsmáros Képességfa (${this.storage.getXp()} XP)
+        <button id="btn-world-map-handbook" class="iron-btn xp-btn wm-handbook-btn">
+          ${t('wm.handbookBtn', { xp: this.storage.getXp() })}
         </button>
       </div>
     `;
@@ -2873,6 +2873,9 @@ export class TavernUI {
 
     if (this.el.settingsModal && !this.el.settingsModal.classList.contains('hidden')) {
       this.renderSettingsModal();
+    }
+    if (this.el.worldMapModal && !this.el.worldMapModal.classList.contains('hidden')) {
+      this.renderWorldMap();
     }
     if (changedKey === 'language' && this.game) {
       this.refreshHUD();
