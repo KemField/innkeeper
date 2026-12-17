@@ -324,8 +324,10 @@ export class MetaStorage {
 
   getTurretPathUnlockCount(turretId) {
     let cnt = 0;
+    if (this.getSkillRank(`tp_${turretId}_T1`) > 0) cnt++;
+    if (this.getSkillRank(`tp_${turretId}_T2`) > 0) cnt++;
     for (const key of ['A', 'B', 'C']) {
-      for (let t = 1; t <= 3; t++) {
+      for (const t of [3, 4, 5]) {
         if (this.getSkillRank(`tp_${turretId}_${key}${t}`) > 0) cnt++;
       }
     }
@@ -340,6 +342,10 @@ export class MetaStorage {
       }
     }
     return cnt;
+  }
+
+  isTurretTrunkTierUnlocked(turretId, tier) {
+    return this.getSkillRank(`tp_${turretId}_T${tier}`) > 0;
   }
 
   isTurretPathTierUnlocked(turretId, pathKey, tier) {
@@ -430,7 +436,9 @@ export class MetaStorage {
       padId: t.pad?.id || t.padId,
       typeId: t.typeId,
       level: t.level || 1,
-      pathRanks: t.pathRanks ? { A: t.pathRanks.A || 0, B: t.pathRanks.B || 0, C: t.pathRanks.C || 0 } : { A: 0, B: 0, C: 0 },
+      trunkRank: t.trunkRank || 0,
+      chosenBranch: t.chosenBranch || null,
+      branchRank: t.branchRank || 0,
       totalSpent: t.totalSpent || 0,
       targetPriority: t.targetPriority || 'first',
     }));

@@ -13,7 +13,9 @@ import {
   WORLD_REGIONS,
   WORLD_REGION_ORDER,
   fmtUpgradeJump,
+  getTurretBranchSequence,
   getTurretPathSequence,
+  getTurretTrunkSequence,
   rollSlotOutcome,
 } from './config.js';
 
@@ -1745,7 +1747,7 @@ export class TavernUI {
             : 'tavern';
         this.sfx.playPageFlip();
         if (this.activeSkillTab === 'turrets') {
-          this.selectedSkillId = `tp_${this.activeTurretTreeId}_A_m1`;
+          this.selectedSkillId = `tp_${this.activeTurretTreeId}_tm0`;
         } else {
           const firstInTab = SKILL_TREE_NODES.find((n) =>
             this.activeSkillTab === 'arsenal'
@@ -2621,32 +2623,44 @@ export class TavernUI {
     this.updateWorldOverlays();
   }
 
-  // Bloons TD-stílusú jobb oldali 3 ágas (A / B / C × I–III) toronyfejlesztő panel in-game Arany árakkal!
+  // Vertikális jobb oldali toronyfejlesztő panel: Törzs (1->2) -> 3. szinten 3 ág választása -> 4. & 5. szint (Aranyért!)
   renderTowerUpgradeDrawer(tower) {
     const drawer = this.el.towerUpgradeDrawer;
     if (!drawer || !this.game || !tower) return;
 
     const spec = TOWERS[tower.typeId];
-    const pathConfig = TOWER_UPGRADE_PATHS[tower.typeId];
-    if (!spec || !pathConfig) return;
+    const cfg = TOWER_UPGRADE_PATHS[tower.typeId];
+    if (!spec || !cfg) return;
 
-    const ranks = tower.pathRanks || { A: 0, B: 0, C: 0 };
-    const codeStr = `${ranks.A || 0}-${ranks.B || 0}-${ranks.C || 0}`;
+    const trunkRank = tower.trunkRank || 0;
+    const chosenBranch = tower.chosenBranch || null;
+    const branchRank = tower.branchRank || 0;
+    const totalStage = trunkRank + branchRank; // 0..5
+    const stageBadge = chosenBranch
+      ? `${chosenBranch} • ${2 + branchRank}. szint`
+      : trunkRank > 0
+      ? `${trunkRank}. szint`
+      : 'Alap (0. sz.)';
+
     const stats = this.game.getTowerStats(tower);
     const sellVal = this.game.getSellValue(tower);
     const gold = Math.floor(this.game.gold);
-    const activePathsCount = PATH_KEYS.filter((k) => (ranks[k] || 0) > 0).length;
 
-    // Csak akkor építsük újra a DOM-ot, ha a torony állapota vagy valamelyik szint megvehetősége változott (ne törjön meg a kattintás óraticknél!)
-    const tierStatesKey = PATH_KEYS.map((pKey) =>
-      [1, 2, 3]
-        .map((tier) => {
-          const st = this.game.getTowerPathTierStatus(tower, pKey, tier);
+    const trunkKey = [1, 2]
+      .map((t) => {
+        const st = this.game.getTowerTrunkTierStatus(tower, t);
+        return `${st.status}:${st.status === 'ready' && gold >= st.cost ? 1 : 0}`;
+      })
+      .join(',');
+    const branchKey = PATH_KEYS.map((pk) =>
+      [3, 4, 5]
+        .map((t) => {
+          const st = this.game.getTowerBranchTierStatus(tower, pk, t);
           return `${st.status}:${st.status === 'ready' && gold >= st.cost ? 1 : 0}`;
         })
         .join(',')
     ).join('|');
-    const renderSig = `${tower.pad?.id || ''}|${tower.typeId}|${codeStr}|${tower.level}|${tower.targetPriority}|${sellVal}|${stats.range.toFixed(1)}|${stats.fireRate.toFixed(2)}|${Math.round(stats.intoxicationDamage)}|${tierStatesKey}`;
+    const renderSig = `${tower.pad?.id || ''}|${tower.typeId}|${trunkRank}|${chosenBranch || ''}|${branchRank}|${tower.level}|${tower.targetPriority}|${sellVal}|${stats.range.toFixed(1)}|${stats.fireRate.toFixed(2)}|${Math.round(stats.intoxicationDamage)}|${trunkKey}|${branchKey}`;
     if (drawer.dataset.renderSig === renderSig) return;
     drawer.dataset.renderSig = renderSig;
 
@@ -2675,7 +2689,102 @@ export class TavernUI {
       closest: 'Legközelebb',
     };
     const prioLabel = shortPrio[tower.targetPriority] || 'Legelőrébb';
-    const roman = ['I', 'II', 'III'];
+
+    // 1. Közös Törzs kártyák (1. szint ↓ 2. szint)
+    const renderTrunkCard = (tier) => {
+      const st = this.game.getTowerTrunkTierStatus(tower, tier);
+      const ts = st.tierSpec;
+      const canAfford = st.status === 'ready' && gold >= st.cost;
+      let cls = `tud-v-card status-${st.status}`;
+      if (st.status === 'ready') cls += canAfford ? ' can-buy' : ' cant-afford';
+      let priceTxt = '';
+      if (st.status === 'owned') priceTxt = '✓ AKTÍV';
+      else if (st.status === 'ready') priceTxt = `${st.cost} Arany`;
+      else if (st.status === 'locked_prev') priceTxt = `Előbb: 1. szint • ${st.cost}g`;
+      else priceTxt = `🔒 Parafatabla`;
+      return `
+        <button class="${cls}" data-kind="trunk" data-tier="${tier}">
+          <span class="tud-vc-lvl">${tier}. SZINT</span>
+          <span class="tud-vc-body">
+            <strong>${ts.name}</strong>
+            <small>${ts.shortEffect}</small>
+          </span>
+          <span class="tud-vc-price">${priceTxt}</span>
+        </button>
+      `;
+    };
+
+    // 2. 3-ágú Elágazás (ha még nem választott: 3 specializációs kártya egymás mellett; ha már választott: a választott ág vertikálisan 3 -> 4 -> 5!)
+    let branchSectionHtml = '';
+    if (!chosenBranch) {
+      branchSectionHtml = `
+        <div class="tud-fork-banner">
+          <span>3. SZINT — VÁLASSZ 1 IRÁNYT A 3 KÖZÜL!</span>
+        </div>
+        <div class="tud-choice-grid">
+          ${PATH_KEYS.map((pk) => {
+            const pDef = cfg[pk];
+            const st3 = this.game.getTowerBranchTierStatus(tower, pk, 3);
+            const ts3 = pDef.tiers[0];
+            const ts4 = pDef.tiers[1];
+            const ts5 = pDef.tiers[2];
+            const canAfford = st3.status === 'ready' && gold >= st3.cost;
+            let cls = `tud-choice-card status-${st3.status}`;
+            if (st3.status === 'ready') cls += canAfford ? ' can-buy' : ' cant-afford';
+            let priceTxt = '';
+            if (st3.status === 'ready') priceTxt = `${st3.cost} Arany`;
+            else if (st3.status === 'locked_trunk') priceTxt = `Előbb: 2. sz. • ${st3.cost}g`;
+            else if (st3.status === 'locked_tree') priceTxt = `🔒 Parafatabla`;
+            else priceTxt = `${st3.cost}g`;
+            return `
+              <button class="${cls}" style="--path-accent:${pDef.color}" data-kind="branch" data-path="${pk}" data-tier="3">
+                <span class="tud-ch-tag">${pk} ÁG • 3. SZ.</span>
+                <strong class="tud-ch-name">${ts3.name}</strong>
+                <span class="tud-ch-short">${ts3.shortEffect}</span>
+                <span class="tud-ch-future">4.: ${ts4.name}<br/>5.: ${ts5.name}</span>
+                <span class="tud-ch-price">${priceTxt}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    } else {
+      const pDef = cfg[chosenBranch];
+      const tabsRow = PATH_KEYS.map((pk) => {
+        const isMe = pk === chosenBranch;
+        return `<span class="tud-chosen-pill ${isMe ? 'active' : 'dim'}" style="--path-accent:${cfg[pk].color}">${isMe ? `✓ ${pk}: ${cfg[pk].name}` : `✕ ${pk} ág`}</span>`;
+      }).join('');
+
+      const branchCards = [3, 4, 5]
+        .map((tier) => {
+          const st = this.game.getTowerBranchTierStatus(tower, chosenBranch, tier);
+          const ts = st.tierSpec;
+          const canAfford = st.status === 'ready' && gold >= st.cost;
+          let cls = `tud-v-card is-branch-card status-${st.status}`;
+          if (st.status === 'ready') cls += canAfford ? ' can-buy' : ' cant-afford';
+          let priceTxt = '';
+          if (st.status === 'owned') priceTxt = '✓ AKTÍV';
+          else if (st.status === 'ready') priceTxt = `${st.cost} Arany`;
+          else if (st.status === 'locked_prev') priceTxt = `Előbb: ${tier - 1}. sz. • ${st.cost}g`;
+          else priceTxt = `🔒 Parafatabla`;
+          return `
+            <button class="${cls}" style="--path-accent:${pDef.color}" data-kind="branch" data-path="${chosenBranch}" data-tier="${tier}">
+              <span class="tud-vc-lvl">${chosenBranch}${tier}. SZ.</span>
+              <span class="tud-vc-body">
+                <strong>${ts.name}</strong>
+                <small>${ts.shortEffect}</small>
+              </span>
+              <span class="tud-vc-price">${priceTxt}</span>
+            </button>
+          `;
+        })
+        .join('<div class="tud-v-arrow">↓</div>');
+
+      branchSectionHtml = `
+        <div class="tud-chosen-strip">${tabsRow}</div>
+        <div class="tud-v-stack">${branchCards}</div>
+      `;
+    }
 
     drawer.innerHTML = `
       <div class="tud-header">
@@ -2683,11 +2792,11 @@ export class TavernUI {
         <div class="tud-title-wrap">
           <div class="tud-title-row">
             <strong>${spec.name}</strong>
-            <span class="tud-code-pill" title="Aktív ágak szintje (A-B-C)">${codeStr}</span>
+            <span class="tud-code-pill">${stageBadge}</span>
           </div>
           <div class="tud-sub-row">
-            <span class="tud-lvl-pill">${tower.level}. külső szint</span>
-            <span class="tud-rule-pill">${activePathsCount}/2 aktív ág (max 3-2-0)</span>
+            <span class="tud-lvl-pill">${totalStage}/5 fejlettség</span>
+            <span class="tud-rule-pill">${tower.level}. vizuális szint</span>
           </div>
         </div>
         <button id="btn-tud-close" class="tud-close-btn" title="Bezárás (ESC)">✕</button>
@@ -2710,52 +2819,15 @@ export class TavernUI {
         </button>
       </div>
 
-      <div class="tud-paths-list">
-        ${PATH_KEYS.map((pKey) => {
-          const pDef = pathConfig[pKey];
-          const curRank = ranks[pKey] || 0;
-          const isPathDead = curRank === 0 && activePathsCount >= 2;
-          return `
-            <div class="tud-path-row ${isPathDead ? 'is-closed-path' : ''}" style="--path-accent:${pDef.color}">
-              <div class="tud-path-head">
-                <span class="tud-path-badge">${pKey} ÁG</span>
-                <strong class="tud-path-name">${pDef.name}</strong>
-                <span class="tud-path-rank">${curRank}/3</span>
-              </div>
-              <div class="tud-tiers-row">
-                ${[1, 2, 3]
-                  .map((tier) => {
-                    const st = this.game.getTowerPathTierStatus(tower, pKey, tier);
-                    const tierSpec = pDef.tiers[tier - 1];
-                    const canAfford = st.status === 'ready' && gold >= st.cost;
-                    let cls = `tud-tier-btn status-${st.status}`;
-                    if (st.status === 'ready') cls += canAfford ? ' can-buy' : ' cant-afford';
-                    let badge = '';
-                    if (st.status === 'owned') badge = '✓ AKTÍV';
-                    else if (st.status === 'ready') badge = `${st.cost} Arany`;
-                    else if (st.status === 'locked_prev') badge = `Előbb: ${roman[tier - 2]}. • ${st.cost}g`;
-                    else if (st.status === 'locked_tree') badge = `🔒 Parafatabla`;
-                    else badge = st.reason || '✕ Zárolva';
-
-                    return `
-                      <button
-                        class="${cls}"
-                        data-path="${pKey}"
-                        data-tier="${tier}"
-                        ${st.status !== 'ready' ? 'data-locked="1"' : ''}
-                      >
-                        <span class="tud-t-num">${roman[tier - 1]}.</span>
-                        <span class="tud-t-name">${tierSpec.name}</span>
-                        <span class="tud-t-short">${tierSpec.shortEffect}</span>
-                        <span class="tud-t-price">${badge}</span>
-                      </button>
-                    `;
-                  })
-                  .join('<span class="tud-t-arrow">➔</span>')}
-              </div>
-            </div>
-          `;
-        }).join('')}
+      <div class="tud-v-flow">
+        <div class="tud-section-tag">KÖZÖS TÖRZS (1. → 2. SZINT)</div>
+        <div class="tud-v-stack">
+          ${renderTrunkCard(1)}
+          <div class="tud-v-arrow ${trunkRank >= 1 ? 'lit' : ''}">↓</div>
+          ${renderTrunkCard(2)}
+        </div>
+        <div class="tud-v-arrow tud-fork-down ${trunkRank >= 2 ? 'lit' : ''}">⫶</div>
+        ${branchSectionHtml}
       </div>
 
       <div class="tud-footer">
@@ -2765,81 +2837,85 @@ export class TavernUI {
       </div>
     `;
 
-    const closeBtn = drawer.querySelector('#btn-tud-close');
-    if (closeBtn) {
-      closeBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.hideTooltip();
-        this.game.selectTower(null);
-      });
-    }
+    drawer.querySelector('#btn-tud-close')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.hideTooltip();
+      this.game.selectTower(null);
+    });
+    drawer.querySelector('#btn-tud-prio')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.game.cycleSelectedTowerPriority();
+    });
+    drawer.querySelector('#btn-tud-sell')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.hideTooltip();
+      this.game.sellSelectedTower();
+    });
 
-    const prioBtn = drawer.querySelector('#btn-tud-prio');
-    if (prioBtn) {
-      prioBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.game.cycleSelectedTowerPriority();
-      });
-    }
-
-    const sellBtn = drawer.querySelector('#btn-tud-sell');
-    if (sellBtn) {
-      sellBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.hideTooltip();
-        this.game.sellSelectedTower();
-      });
-    }
-
-    const tierBtns = drawer.querySelectorAll('.tud-tier-btn');
-    for (const btn of tierBtns) {
-      const pKey = btn.dataset.path;
+    const allBtns = drawer.querySelectorAll('[data-kind="trunk"], [data-kind="branch"]');
+    for (const btn of allBtns) {
+      const kind = btn.dataset.kind;
       const tier = Number(btn.dataset.tier);
-      const pDef = pathConfig[pKey];
-      const tierSpec = pDef?.tiers?.[tier - 1];
-      if (!tierSpec) continue;
+      const pk = btn.dataset.path || null;
 
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const st = this.game.getTowerPathTierStatus(tower, pKey, tier);
-        if (st.status === 'ready') {
-          this.hideTooltip();
-          this.game.upgradeTowerPath(tower, pKey);
-        } else if (st.status === 'locked_tree') {
-          this.showBanner(
-            `Előbb oldd fel a(z) „${tierSpec.name}” mérföldkövet az Emeleti Parafatabla 2. fülén (${tierSpec.hirnevCost} Hírnév)!`,
-            'warn'
-          );
-        } else if (st.status === 'locked_prev') {
-          this.showBanner(`Előbb vedd meg a(z) ${pKey} ág ${tier - 1}. szintjét Aranyért!`, 'warn');
-        } else if (st.status === 'locked_crosspath') {
-          this.showBanner(`Bloons TD crosspath szabály: ${st.reason || 'Max 2 ág (3-2-0)'}!`, 'warn');
+        if (kind === 'trunk') {
+          const st = this.game.getTowerTrunkTierStatus(tower, tier);
+          if (st.status === 'ready') {
+            this.hideTooltip();
+            this.game.upgradeTowerTrunk(tower);
+          } else if (st.status === 'locked_tree') {
+            this.showBanner(`Előbb oldd fel a(z) „${st.tierSpec.name}” szintet az Emeleti Parafatablán (${st.tierSpec.hirnevCost} Hírnév)!`, 'warn');
+          } else if (st.status === 'locked_prev') {
+            this.showBanner('Előbb vedd meg az 1. szintet Aranyért!', 'warn');
+          }
+        } else {
+          const st = this.game.getTowerBranchTierStatus(tower, pk, tier);
+          if (st.status === 'ready') {
+            this.hideTooltip();
+            this.game.upgradeTowerBranch(tower, pk);
+          } else if (st.status === 'locked_trunk') {
+            this.showBanner('Előbb fejleszd fel a tornyot a közös 2. szintre Aranyért!', 'warn');
+          } else if (st.status === 'locked_tree') {
+            this.showBanner(`Előbb oldd fel a(z) „${st.tierSpec.name}” ágat az Emeleti Parafatabla 2. fülén (${st.tierSpec.hirnevCost} Hírnév)!`, 'warn');
+          } else if (st.status === 'locked_prev') {
+            this.showBanner(`Előbb vedd meg a(z) ${pk}${tier - 1}. szintet Aranyért!`, 'warn');
+          }
         }
       });
 
       btn.addEventListener('mouseenter', (e) => {
-        const st = this.game.getTowerPathTierStatus(tower, pKey, tier);
+        const st =
+          kind === 'trunk'
+            ? this.game.getTowerTrunkTierStatus(tower, tier)
+            : this.game.getTowerBranchTierStatus(tower, pk, tier);
+        const ts = st.tierSpec;
+        if (!ts) return;
         let statusLine = '';
         if (st.status === 'owned') {
-          statusLine = '<span style="color:#7ef59b">✓ Ez a fejlesztés aktív ezen a tornyon!</span>';
+          statusLine = '<span style="color:#7ef59b">✓ Aktív fejlesztés ezen a tornyon!</span>';
         } else if (st.status === 'ready') {
           statusLine =
             gold >= st.cost
               ? `<span style="color:#ffd866">Kattints a vásárláshoz: ${st.cost} Arany!</span>`
               : `<span style="color:#ff8a8a">Nincs elég Arany! Kell: ${st.cost}g (jelenleg: ${gold}g)</span>`;
+        } else if (st.status === 'locked_trunk') {
+          statusLine = `<span style="color:#f5c882">Előbb fejleszd a közös 2. szintre! Utána választhatsz a 3 ágból (${st.cost} Arany).</span>`;
         } else if (st.status === 'locked_prev') {
-          statusLine = `<span style="color:#f5c882">Sorban kell megvenni! Előbb vedd meg az előző szintet (${pKey}-${tier - 1}), majd ez ${st.cost} Arany.</span>`;
+          statusLine = `<span style="color:#f5c882">Előbb az előző szintet kell megvenned Aranyért (${st.cost}g).</span>`;
         } else if (st.status === 'locked_tree') {
-          statusLine = `<span style="color:#d8a8ff">🔒 Zárolva! Oldd fel az Emeleti Parafatabla „Torony Skillfák” fülén (${tierSpec.hirnevCost} Hírnév)!</span>`;
+          statusLine = `<span style="color:#d8a8ff">🔒 Zárolva! Oldd fel az Emeleti Parafatabla „Torony Skillfák” fülén (${ts.hirnevCost} Hírnév)!</span>`;
         } else {
-          statusLine = `<span style="color:#ff9494">✕ ${st.reason || 'Crosspath korlát (max 3-2-0)'}</span>`;
+          statusLine = '<span style="color:#ff9494">✕ Másik specializáció aktív ezen a tornyon.</span>';
         }
+        const labelPrefix = kind === 'trunk' ? `${tier}. szint` : `${pk}${tier}. szint`;
         this.showTooltip(
           e.clientX,
           e.clientY,
-          `${spec.shortName} • ${pKey}-${tier}: ${tierSpec.name}`,
-          `${tierSpec.description}<br/>${statusLine}`,
-          tierSpec.icon || tower.typeId
+          `${spec.shortName} • ${labelPrefix}: ${ts.name}`,
+          `${ts.description}<br/>${statusLine}`,
+          ts.icon || tower.typeId
         );
       });
       btn.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
@@ -3480,6 +3556,7 @@ export class TavernUI {
 
     // ===== 1. FÜL: ARZENÁL & KOMBÓK (5 oszlop torony-alapok + 6 szinergia-kombó + 30 passzív mikro-buff!) =====
     this.el.stCanvasNodes.classList.toggle('is-turrets-mode', this.activeSkillTab === 'turrets');
+    this.el.stCanvasNodes.parentElement?.classList.toggle('is-turrets-wrap', this.activeSkillTab === 'turrets');
     this.el.stCanvasSvg.classList.toggle('hidden', this.activeSkillTab === 'turrets');
     if (this.el.stMinorStrip) {
       this.el.stMinorStrip.innerHTML = '';
@@ -3620,7 +3697,7 @@ export class TavernUI {
       }
     }
 
-    // ===== 2. FÜL: TORONY SKILLFÁK (BLOONS TD-STÍLUSÚ 3 ÁG × 7 CSOMÓPONT: 4 MIKRO-BUFF + 3 MÉRFÖLDKŐ!) =====
+    // ===== 2. FÜL: VERTIKÁLIS TORONY FEJLŐDÉSI FA (KÖZÖS TÖRZS 1->2 -> 3-ÁGÚ VÁLASZTÁS -> 4->5 + PASSZÍV MIKRO-BUFFOK!) =====
     if (this.activeSkillTab === 'turrets') {
       const activeTid = TURRET_SKILL_IDS.includes(this.activeTurretTreeId)
         ? this.activeTurretTreeId
@@ -3640,13 +3717,13 @@ export class TavernUI {
           <span class="st-tp-pick-ico">${getSvgIcon(tid)}</span>
           <span class="st-tp-pick-meta">
             <strong>${tSpec.shortName}</strong>
-            <small>${unlockedBase ? `${totalCnt}/21 • ${mileCnt}/9 mérföldkő` : '🔒 Zárolva (1. fül)'}</small>
+            <small>${unlockedBase ? `${totalCnt}/22 csomópont • ${mileCnt}/11 mérföldkő` : '🔒 Zárolva (1. fül)'}</small>
           </span>
         `;
         pBtn.addEventListener('click', () => {
           this.sfx.playPageFlip();
           this.activeTurretTreeId = tid;
-          this.selectedSkillId = `tp_${tid}_A_m1`;
+          this.selectedSkillId = `tp_${tid}_tm0`;
           this.renderSkillTree();
         });
         picker.appendChild(pBtn);
@@ -3678,113 +3755,150 @@ export class TavernUI {
       const legend = document.createElement('div');
       legend.className = 'st-tp-legend';
       legend.innerHTML = `
-        <span><i class="leg-dot minor"></i> <strong>Apró kör:</strong> Olcsó passzív buff (+2–4% stat, in-game nem jelenik meg)</span>
-        <span><i class="leg-dot mile"></i> <strong>Nagy kártya (I–III.):</strong> In-game Aranyért megvehető BTD6 mérföldkő</span>
+        <span><i class="leg-dot minor"></i> <strong>Apró passzív buff:</strong> Olcsó +2–4% stat (in-game nem jelenik meg)</span>
+        <span><i class="leg-dot mile"></i> <strong>Mérföldkő (1–5. szint):</strong> In-game Aranyért megvehető — 2. szint után <strong>3 ágból 1-et választasz</strong>, majd fejleszted 4–5. szintre!</span>
       `;
       this.el.stCanvasNodes.appendChild(legend);
 
-      const board = document.createElement('div');
-      board.className = 'st-tp-board';
-      const pathSet = TOWER_UPGRADE_PATHS[activeTid];
-      const roman = ['I', 'II', 'III'];
+      const makeVNodeEl = (entry) => {
+        const node = byId[entry.id];
+        if (!node) return null;
+        const rank = this.storage.getSkillRank(node.id);
+        const isMax = rank >= node.maxRank;
+        const canBuy = this.storage.canBuySkill(node.id);
+        const meetsReqs = this.storage.meetsNodeRequirements(node);
+        const isSelected = this.selectedSkillId === node.id;
+
+        const card = document.createElement('button');
+        if (entry.kind === 'minor') {
+          const m = entry.data;
+          card.className = 'st-vt-minor';
+          if (isMax) card.classList.add('maxed');
+          else if (canBuy) card.classList.add('can-buy');
+          if (!meetsReqs) card.classList.add('locked-req');
+          if (isSelected) card.classList.add('selected');
+          card.dataset.skillId = node.id;
+          card.innerHTML = `
+            <span class="st-vtm-dot">★</span>
+            <span class="st-vtm-txt">${m.short}</span>
+            <span class="st-vtm-cost">${isMax ? '✓' : !meetsReqs ? `🔒${m.cost}H` : `${m.cost}H`}</span>
+          `;
+        } else {
+          const ts = entry.data;
+          card.className = 'st-vt-milestone';
+          if (ts.tier === 3) card.classList.add('is-spec-pick');
+          if (ts.tier === 5) card.classList.add('is-ultimate');
+          if (isMax) card.classList.add('maxed');
+          else if (canBuy) card.classList.add('can-buy');
+          if (!meetsReqs) card.classList.add('locked-req');
+          if (isSelected) card.classList.add('selected');
+          card.dataset.skillId = node.id;
+
+          const priceHtml = isMax
+            ? '<span class="st-tp-cost maxed">✓ FELOLDVA</span>'
+            : !meetsReqs
+            ? `<span class="st-tp-cost locked">🔒 ${ts.hirnevCost} Hírnév</span>`
+            : `<span class="st-tp-cost">${ts.hirnevCost} Hírnév</span>`;
+
+          card.innerHTML = `
+            <div class="st-tp-node-top">
+              <span class="st-tp-roman">${ts.tier}. SZINT</span>
+              <span class="st-tp-ico">${getSvgIcon(ts.icon || activeTid)}</span>
+              <span class="st-tp-gold-pill" title="In-game Arany ár a jobb oldali panelen">${ts.goldCost}g</span>
+            </div>
+            <div class="st-vt-name">${ts.name}</div>
+            <div class="st-vt-short">${ts.shortEffect}</div>
+            ${priceHtml}
+          `;
+        }
+
+        card.addEventListener('click', () => {
+          this.selectedSkillId = node.id;
+          if (this.storage.canBuySkill(node.id)) this.buySkillAndRefresh(node);
+          else this.renderSkillDetail(node);
+        });
+        card.addEventListener('mouseenter', () => {
+          this.selectedSkillId = node.id;
+          this.renderSkillDetail(node);
+        });
+        return { el: card, isMax };
+      };
+
+      const vTree = document.createElement('div');
+      vTree.className = 'st-vtree-wrap';
+
+      // 1. KÖZÖS TÖRZS (Fentről lefelé középen: tm0 -> 1. SZINT -> tm1 -> 2. SZINT)
+      const trunkBox = document.createElement('div');
+      trunkBox.className = 'st-vtree-trunk';
+      const trunkTitle = document.createElement('div');
+      trunkTitle.className = 'st-vt-trunk-tag';
+      trunkTitle.textContent = `KÖZÖS TÖRZS — ${TOWERS[activeTid].name.toUpperCase()} (1. → 2. SZINT)`;
+      trunkBox.appendChild(trunkTitle);
+
+      const trunkSeq = getTurretTrunkSequence(activeTid);
+      trunkSeq.forEach((entry, idx) => {
+        const built = makeVNodeEl(entry);
+        if (!built) return;
+        trunkBox.appendChild(built.el);
+        if (idx < trunkSeq.length - 1) {
+          const pipe = document.createElement('div');
+          pipe.className = `st-vt-pipe ${built.isMax ? 'lit' : ''}`;
+          trunkBox.appendChild(pipe);
+        }
+      });
+      vTree.appendChild(trunkBox);
+
+      // 2. 3-IRÁNYÚ ELÁGAZÁS (SVG fork csatlakozó T2 -> A / B / C!)
+      const t2Unlocked = this.storage.isTurretTrunkTierUnlocked(activeTid, 2);
+      const forkEl = document.createElement('div');
+      forkEl.className = `st-vtree-fork ${t2Unlocked ? 'lit' : ''}`;
+      forkEl.innerHTML = `
+        <svg class="st-vtree-fork-svg" viewBox="0 0 600 44" preserveAspectRatio="none">
+          <path d="M 300 0 L 300 20 M 100 20 L 500 20 M 100 20 L 100 44 M 300 20 L 300 44 M 500 20 L 500 44" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="st-vtree-fork-pill">3. SZINTEN VÁLASSZ 1 SPECIALIZÁCIÓT A 3 KÖZÜL → MAJD FEJLESZD 4–5. SZINTRE!</div>
+      `;
+      vTree.appendChild(forkEl);
+
+      // 3. 3 VERTIKÁLIS SPECIALIZÁCIÓS OSZLOP (ÁG A | ÁG B | ÁG C: m1 -> 3. SZ. -> m2 -> 4. SZ. -> m3 -> 5. SZ.)
+      const cols = document.createElement('div');
+      cols.className = 'st-vtree-branches';
+      const cfg = TOWER_UPGRADE_PATHS[activeTid];
 
       for (const pKey of PATH_KEYS) {
-        const pDef = pathSet[pKey];
-        const seq = getTurretPathSequence(activeTid, pKey);
-        const unlockedInPath = seq.filter((entry) => {
-          const nid = entry.kind === 'minor' ? `tp_${activeTid}_${pKey}_${entry.data.key}` : entry.data.id;
-          return this.storage.getSkillRank(nid) > 0;
-        }).length;
+        const pDef = cfg[pKey];
+        const bSeq = getTurretBranchSequence(activeTid, pKey);
+        const unlockedInBranch = bSeq.filter((e) => this.storage.getSkillRank(e.id) > 0).length;
 
-        const row = document.createElement('div');
-        row.className = 'st-tp-row';
-        row.style.setProperty('--path-accent', pDef.color);
+        const col = document.createElement('div');
+        col.className = 'st-vtree-col';
+        col.style.setProperty('--path-accent', pDef.color);
 
-        const labelCol = document.createElement('div');
-        labelCol.className = 'st-tp-label';
-        labelCol.innerHTML = `
-          <span class="st-tp-path-badge">${pKey} ÁG • ${unlockedInPath}/7</span>
+        const colHead = document.createElement('div');
+        colHead.className = 'st-vtree-col-head';
+        colHead.innerHTML = `
+          <span class="st-tp-path-badge">${pKey} ÁG • ${unlockedInBranch}/6</span>
           <strong>${pDef.name}</strong>
           <small>${pDef.subtitle}</small>
         `;
-        row.appendChild(labelCol);
+        col.appendChild(colHead);
 
-        const tiersWrap = document.createElement('div');
-        tiersWrap.className = 'st-tp-tiers is-dense-7';
-
-        seq.forEach((entry, idx) => {
-          const nid = entry.kind === 'minor' ? `tp_${activeTid}_${pKey}_${entry.data.key}` : entry.data.id;
-          const node = byId[nid];
-          if (!node) return;
-          const rank = this.storage.getSkillRank(node.id);
-          const isMax = rank >= node.maxRank;
-          const canBuy = this.storage.canBuySkill(node.id);
-          const meetsReqs = this.storage.meetsNodeRequirements(node);
-          const isSelected = this.selectedSkillId === node.id;
-
-          const card = document.createElement('button');
-          if (entry.kind === 'minor') {
-            const m = entry.data;
-            card.className = 'st-tp-minor-pill';
-            if (isMax) card.classList.add('maxed');
-            else if (canBuy) card.classList.add('can-buy');
-            if (!meetsReqs) card.classList.add('locked-req');
-            if (isSelected) card.classList.add('selected');
-            card.dataset.skillId = node.id;
-            card.innerHTML = `
-              <span class="st-tpm-stat">${m.short}</span>
-              <span class="st-tpm-cost">${isMax ? '✓' : !meetsReqs ? `🔒${m.cost}H` : `${m.cost}H`}</span>
-            `;
-          } else {
-            const tierSpec = entry.data;
-            card.className = 'st-tp-node';
-            if (isMax) card.classList.add('maxed');
-            else if (canBuy) card.classList.add('can-buy');
-            if (!meetsReqs) card.classList.add('locked-req');
-            if (isSelected) card.classList.add('selected');
-            card.dataset.skillId = node.id;
-
-            const priceHtml = isMax
-              ? '<span class="st-tp-cost maxed">✓ FELOLDVA</span>'
-              : !meetsReqs
-              ? `<span class="st-tp-cost locked">🔒 ${tierSpec.hirnevCost}H</span>`
-              : `<span class="st-tp-cost">${tierSpec.hirnevCost} Hírnév</span>`;
-
-            card.innerHTML = `
-              <div class="st-tp-node-top">
-                <span class="st-tp-roman">${roman[tierSpec.tier - 1]}.</span>
-                <span class="st-tp-gold-pill" title="Meccs közbeni ár a jobb oldali fejlesztőben">${tierSpec.goldCost}g</span>
-              </div>
-              <div class="st-tp-node-name">${tierSpec.name}</div>
-              <div class="st-tp-node-short">${tierSpec.shortEffect}</div>
-              ${priceHtml}
-            `;
-          }
-
-          card.addEventListener('click', () => {
-            this.selectedSkillId = node.id;
-            if (this.storage.canBuySkill(node.id)) this.buySkillAndRefresh(node);
-            else this.renderSkillDetail(node);
-          });
-          card.addEventListener('mouseenter', () => {
-            this.selectedSkillId = node.id;
-            this.renderSkillDetail(node);
-          });
-
-          tiersWrap.appendChild(card);
-          if (idx < seq.length - 1) {
-            const arr = document.createElement('span');
-            arr.className = `st-tp-arrow ${isMax ? 'lit' : ''}`;
-            arr.textContent = '›';
-            tiersWrap.appendChild(arr);
+        bSeq.forEach((entry, idx) => {
+          const built = makeVNodeEl(entry);
+          if (!built) return;
+          col.appendChild(built.el);
+          if (idx < bSeq.length - 1) {
+            const pipe = document.createElement('div');
+            pipe.className = `st-vt-pipe ${built.isMax ? 'lit' : ''}`;
+            col.appendChild(pipe);
           }
         });
 
-        row.appendChild(tiersWrap);
-        board.appendChild(row);
+        cols.appendChild(col);
       }
 
-      this.el.stCanvasNodes.appendChild(board);
+      vTree.appendChild(cols);
+      this.el.stCanvasNodes.appendChild(vTree);
     }
 
     // ===== 2. FÜL: KOCSMA FELÚJÍTÁSA (balról jobbra ágazó 3D felújítási lánc, pontosan a tervrajz szerint!) =====
@@ -4074,7 +4188,7 @@ export class TavernUI {
         );
         if (firstMissing) this.activeTurretTreeId = firstMissing[0];
         this.activeSkillTab = 'turrets';
-        this.selectedSkillId = `tp_${this.activeTurretTreeId}_A_m1`;
+        this.selectedSkillId = `tp_${this.activeTurretTreeId}_tm0`;
         this.renderSkillTree();
       });
     }

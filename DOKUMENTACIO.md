@@ -197,11 +197,13 @@ Kezdetben csak a **Sörágyú (1. szint)** érhető el; a többi torony, támoga
 | **Darts tábla** | `80g` | `4,5 m` | Megállít és elterel `1` elhaladó vendéget `3,5 mp`-re (`7,0 mp` egyéni újrafogási idő). |
 | **Biliárdasztal** | `140g` | `5,2 m` | Egyszerre akár `2` vendéget (fejlesztve `3`-at) vonz magához és tart fel `5,0 mp`-ig. |
 
-### In-game Toronyfejlesztés — Jobb oldali Bloons TD-stílusú 3 ágas panel (`#tower-upgrade-drawer`) & Állomás Körmenü
-- **Italtornyok (`Sörágyú`, `Pálinkatapult`, `Koktélágyú`, `Rumos-ágyú`):** Bármely lerakott italtoronyra kattintva a képernyő jobb oldalán nyílik meg a **3 ágas (`A / B / C × I → II → III`) fejlesztő panel**, ahol a Parafatablán már feloldott szintek **Aranyért, sorban (`I → II → III`)** vásárolhatók meg!
-  - **Bloons TD crosspath szabály (`3-2-0` maximum):** egy torony legfeljebb **2 ágon** fejleszthető egyszerre, és csak **1 ágon** érhető el a `III.` (mester) szint — a 3. ág automatikusan lezárul, így minden lerakott torony más szerepre specializálható (pl. `3-2-0` gyorstüzelő habágyú vagy `0-2-3` arany-csapoló sörágyú).
-  - A panel élőben mutatja az aktuális `A-B-C` kódot, a pontos statokat (`Hatótáv`, `Tűzgyorsaság`, `Kiszolgálás`, `Pajzsbontás`), a **Célzási prioritás** váltót (`Legelőrébb` → `Gyengeség` → `Legerősebb` → `Legközelebb`) és az **Eladás (`70%`)** gombot.
-- **Támogató Állomások (`Rendelésfelvevő pult`, `Darts tábla`, `Biliárdasztal`):** Kattintásra továbbra is a **Kingdom Rush-stílusú körmenü (Radial Menu)** nyílik meg a fejlesztéshez (`1–3. szint`) és eladáshoz (`70%`).
+### In-game Toronyfejlesztés — Vertikális Jobb Oldali Fejlődési Panel (`#tower-upgrade-drawer`) & Állomás Körmenü
+- **Italtornyok (`Sörágyú`, `Pálinkatapult`, `Koktélágyú`, `Rumos-ágyú`):** Bármely lerakott italtoronyra kattintva a képernyő jobb oldalán nyílik meg a **vertikális fejlődési panel** (kizárólag a fő mérföldkövekkel — az apró passzív mikro-buffok nem terhelik a meccs UI-t):
+  1. **Közös Törzs (`1. szint → 2. szint`):** Először a közös törzset kell felfejleszteni `1.` majd `2.` szintre Aranyért.
+  2. **3. szint — Specializáció választás (`3 ágból 1`):** A `2.` szint után választhatsz egyet a **3 egyedi specializáció (`A / B / C`)** közül (pl. Sörágyúnál **`Guruló Hordóvető`** 3D továbbguruló hordókkal, **`Sör-Gattling Sorozó`** villámgyors sorozatlövéssel, vagy **`Habágyú Permetező`** területi hab-AoE-val).
+  3. **Továbbfejlesztés a választott ágon (`4. szint → 5. szint`):** A kiválasztott specializáció után is tovább fejleszthető a torony **`4.` és `5.` szintre** (pl. **Lassítás**, **Bénítás**, **Hátralökés**, **Extra Arany**, **3× sorozat**, **`5,8 m` guruló hordó**)!
+  - A panel élőben mutatja a statokat (`Hatótáv`, `Tűzgyorsaság`, `Kiszolgálás`, `Pajzsbontás`), az összegyűjtött passzív fa-buffokat, a **Célzási prioritást** és az **Eladás (`70%`)** gombot.
+- **Támogató Állomások (`Rendelésfelvevő pult`, `Darts tábla`, `Biliárdasztal`):** Kattintásra továbbra is a **Kingdom Rush-stílusú körmenü (Radial Menu)** nyílik meg (`1–3. szint` és eladás).
 
 ---
 
@@ -255,26 +257,27 @@ Mindhárom aktív képesség zárolva indul, és az Emeleti hálószoba íróasz
 
 Minden fejlesztés szigorú előfeltétel-lánchoz kötött, két külön 3D tárgyra bontva az **Emeleti hálószobában**:
 
-### A) Parafatabla (`[E]` a falon) — 3 fül + 107 passzív mikro-buff csomópont (összesen `192` node a teljes játékban!)
-Minden fejlesztési fa több mint **2× akkora** lett: a nagy mérföldkövek mellett **olcsó, apró passzív mikro-buffok (`+1%..+4%` erő, gyorsaság, hatótáv, pajzsbontás, krit, Arany, költségcsökkentés)** is sorakoznak — ezek **automatikusan, passzívan érvényesülnek** és **NEM szerepelnek** a meccs közbeni jobb oldali Arany-fejlesztő panelen!
+### A) Parafatabla (`[E]` a falon) — Szinte teljes képernyős nézet (`98vw × 94vh`), 3 fül, összesen `196` skill csomópont!
+Minden fejlesztési fa több mint **2× akkora** lett: a nagy mérföldkövek mellett **`111` olcsó, apró passzív mikro-buff (`+1%..+4%` erő, gyorsaság, hatótáv, pajzsbontás, krit, Arany, költségcsökkentés)** is sorakozik — ezek **automatikusan, passzívan érvényesülnek** és **NEM szerepelnek** a meccs közbeni jobb oldali Arany-fejlesztő panelen!
 
 - **1. fül — `1. ARZENÁL & KOMBÓK` (`56` node):** 5 oszlop (**Sörágyú**, **Állomások**, **Pálinkatapult**, **Koktél**, **Rum**), **6 arany Kombó Szinergia-híd** (az egyéni torony skillfák mérföldkő-haladásához kötve), valamint a tábla alatti **`30` apró passzív Arzenál finomhangolás** (5 oszlop × 5 soros `+2–3%` buff + 5 globális mikro-buff):
 
 | Szinergia-híd | Összekötött elemek | Előfeltétel (+ Torony Skillfa küszöb) | Költség | Effektus |
 | :--- | :--- | :--- | :---: | :--- |
-| **Okos Tüzelés** | Sörágyú + Rendelésfelvevő pult | `sor_t1` + `sta_t1` • **Sörágyú fa: 1/9** | `20 H` | Mind a 4 italtorony automatikusan a saját gyengeségű (beolvasott) vagy `0` tűréshatárú vendégeket célozza először. |
-| **Ügyetlen Dákó** | Sörágyú + Biliárdasztal | `sor_t3` + `sta_t3` • **Sörágyú fa: 3/9** | `25 H` | A sörrel eltalált vendégek `+50%`-kal tovább maradnak a biliárdasztalnál extra kiszolgáltsággal. |
-| **Kóválygó Célozgatás** | Sörágyú + Darts tábla | `sor_t2` + `sta_t2` • **Sörágyú fa: 2/9** | `22 H` | A sörrel eltalált vendégek mellédobnak és `+2,5 mp`-cel tovább maradnak a Darts táblánál. |
-| **Harsány Nóta** | Pálinka + Darts / Biliárd | `pal_t2` + `sta_t2` • **Pálinka fa: 2/9** | `26 H` | A pálinkával eltalált vendégek dalra fakadnak és `+1` közeli (`4 m`) vendéget is megállítanak nézelődni. |
-| **Fényűző Dicsekvés** | Koktél + Pult | `kok_t2` + `sta_t1` • **Koktél fa: 2/9** | `24 H` | A koktéllal eltalált vendégek dicsekedve felfedik a `3,6 m`-en belüli vendégek gyengeségét. |
-| **Tengeralattjáró** | Sörágyú + Rumos-ágyú | `sor_t3` + `rum_t2` • **Sörágyú fa: 3/9 + Rum fa: 2/9** | `30 H` | Rumtól elázott vendégen a sörtalálat azonnal szilánkokra töri a teljes maradék Tűréshatár pajzsát. |
+| **Okos Tüzelés** | Sörágyú + Rendelésfelvevő pult | `sor_t1` + `sta_t1` • **Sörágyú fa: 1/11** | `20 H` | Mind a 4 italtorony automatikusan a saját gyengeségű (beolvasott) vagy `0` tűréshatárú vendégeket célozza először. |
+| **Ügyetlen Dákó** | Sörágyú + Biliárdasztal | `sor_t3` + `sta_t3` • **Sörágyú fa: 3/11** | `25 H` | A sörrel eltalált vendégek `+50%`-kal tovább maradnak a biliárdasztalnál extra kiszolgáltsággal. |
+| **Kóválygó Célozgatás** | Sörágyú + Darts tábla | `sor_t2` + `sta_t2` • **Sörágyú fa: 2/11** | `22 H` | A sörrel eltalált vendégek mellédobnak és `+2,5 mp`-cel tovább maradnak a Darts táblánál. |
+| **Harsány Nóta** | Pálinka + Darts / Biliárd | `pal_t2` + `sta_t2` • **Pálinka fa: 2/11** | `26 H` | A pálinkával eltalált vendégek dalra fakadnak és `+1` közeli (`4 m`) vendéget is megállítanak nézelődni. |
+| **Fényűző Dicsekvés** | Koktél + Pult | `kok_t2` + `sta_t1` • **Koktél fa: 2/11** | `24 H` | A koktéllal eltalált vendégek dicsekedve felfedik a `3,6 m`-en belüli vendégek gyengeségét. |
+| **Tengeralattjáró** | Sörágyú + Rumos-ágyú | `sor_t3` + `rum_t2` • **Sörágyú fa: 3/11 + Rum fa: 2/11** | `30 H` | Rumtól elázott vendégen a sörtalálat azonnal szilánkokra töri a teljes maradék Tűréshatár pajzsát. |
 
-- **2. fül — `2. TORONY SKILLFÁK (3 ÁG)` (`84` node = `4 torony × 3 ág × 7 node`):** Minden ágon **4 olcsó passzív mikro-buff** és **3 nagy in-game BTD6 mérföldkő** váltja egymást sorban (`m1 → I. → m2 → m3 → II. → m4 → III.`):
-  - Az apró mikro-buffok (`3–10 Hírnév`) azonnal, passzívan erősítik a toronytípust és **nem** jelennek meg in-game; csak a `3` nagy mérföldkő (`I–III.`) jelenik meg Arany-fejlesztésként a jobb oldali panelen!
-  - **Sörágyú:** `A: Sörágyú-Üteg` • `B: Gyorstüzelő Csap` • `C: Habfürdő & Bónusz`.
-  - **Pálinkatapult:** `A: Kerítésszaggató` • `B: Pálinka-Gőzfelhő` • `C: Mesterlövész Katapult`.
-  - **Koktélágyú:** `A: Mester Koktélgyár` • `B: Robotkar-Tornádó` • `C: Díszes Esernyő`.
-  - **Rumos-ágyú:** `A: Kalóz-Ágyú` • `B: Fűszeres Kartács` • `C: Matróz-Gyorstöltő`.
+- **2. fül — `2. TORONY SKILLFÁK (3 ÁG)` (`88` node = `4 torony × 22 node` — VERTIKÁLIS FEJLŐDÉSI FA!):**
+  - **Közös Törzs (fentről lefelé középen):** `tm0` (mikro) → **`1. SZINT`** → `tm1` (mikro) → **`2. SZINT`** → 3 irányú elágazás (`A | B | C`)!
+  - **3 Vertikális Specializációs Oszlop (`A / B / C`):** `m1` → **`3. SZINT (Specializáció)`** → `m2` → **`4. SZINT (pl. Lassítás / Stun / Arany)`** → `m3` → **`5. SZINT (Mester Csúcs)`**!
+  - **Sörágyú:** `A: Guruló Hordóvető` (3D továbbguruló söröshordók → Ragacsos Sörhab lassítás → Óriás Tölgy-Törő) • `B: Sör-Gattling Sorozó` (2×→3× korsó sorozatlövés + Jeges lassítás & krit) • `C: Habágyú Permetező` (hab-AoE → Csúszós Habfürdő → Arany Hab-Cunami).
+  - **Pálinkatapult:** `A: 70°-os Betyár Üst` (Boss/Melós burst → Bódító stun → Királyi Kisüsti) • `B: Pálinka-Gőzbomba` (robbanó pára-AoE → Köd lassítás → Hordó-Bomba) • `C: Kettős Parittya` (2×→3× kupica egyszerre + Acélrugó lassítás).
+  - **Koktélágyú:** `A: Flambírozott Koktélgyár` (óriási splash + Jeges lassítás + Vulkán) • `B: Robotkar-Sorozó` (2×→3× pohár sorozat + Citromos lassítás & Nemes-vadász) • `C: Díszes Esernyő-Mix` (felfedés + VIP Borravaló + Arany Fesztivál).
+  - **Rumos-ágyú:** `A: Kalóz Pajzszúzó` (pajzstörés + Sokkoló stun + Feketeszakáll Ágyúja) • `B: Guruló Rumoshordó` (3D továbbguruló & hátralökő rumoshordó → Hab-Csík lassítás → Lavina) • `C: Kartács-Sortűz` (3→4 célpont kartács + Csempész Zsákmány + Admirális).
 
 - **3. fül — `3. KOCSMA FELÚJÍTÁSA` (`26` node):** 11 fizikai 3D felújítási tervrajz + **15 apró passzív karbantartási mikro-buff** (`4–9 Hírnév`, pl. `+2% minden sebzés`, `+2% gyorsaság`, `+2% Arany`, `-3% Hírnév-veszteség`, `-2% torony ár`):
   - **`Padlódeszkák megjavítása I–III`** (`14 / 28 / 42 H`) → elágazik:
