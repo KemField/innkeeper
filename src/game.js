@@ -278,6 +278,8 @@ export class TavernGame {
     this.slotModalOpen = false;
     this.bossAnnounced = false;
     this.dayLeaks = 0;
+    this.dayLeaksByType = {};
+    this.overviewCamera = false;
     this.lastClockLabel = '18:00';
     this.servedCount = 0;
     this.runHirnevEarned = 0;
@@ -647,6 +649,8 @@ export class TavernGame {
     this.slotModalOpen = false;
     this.bossAnnounced = false;
     this.dayLeaks = 0;
+    this.dayLeaksByType = {};
+    this.overviewCamera = false;
     this.lastClockLabel = '18:00';
     this.servedCount = 0;
     this.runHirnevEarned = 0;
@@ -737,6 +741,8 @@ export class TavernGame {
         armAnim: 0,
         scanTimer: 0,
         heldGuests: [],
+        damageDealt: 0,
+        servedCount: 0,
         targetPriority: item.targetPriority || 'first',
       };
       pad.tower = tower;
@@ -1261,11 +1267,111 @@ export class TavernGame {
 
   toggleCameraFollow() {
     this.cameraFollow = !this.cameraFollow;
+    if (this.cameraFollow) this.overviewCamera = false;
     this.cb.onBanner(
       this.cameraFollow ? 'Kamerakövetés: Be (Kocsmáros követése)' : 'Kamerakövetés: Ki (Szabad kamera)',
       'normal'
     );
     this.cb.onStateChange();
+  }
+
+  // 1 kattintásos „Teljes Kocsma” kamera-nézet ([F]): minden nyitott szoba egyetlen képernyőn, görgetés nélkül!
+  toggleOverviewCamera() {
+    if (this.mode !== 'playing') return;
+    this.overviewCamera = !this.overviewCamera;
+    const bonuses = this.storage.getBonuses();
+    if (this.overviewCamera) {
+      this.cameraFollow = false;
+      const hasC = bonuses.unlockCellar;
+      const hasV = bonuses.unlockVip;
+      if (hasC && hasV) {
+        this.targetCamTarget.set(0, 0.2, 0.2);
+        this.targetCamZoom = 46;
+      } else if (hasC) {
+        this.targetCamTarget.set(-5.4, 0.2, 0.2);
+        this.targetCamZoom = 37;
+      } else if (hasV) {
+        this.targetCamTarget.set(5.4, 0.2, 0.2);
+        this.targetCamZoom = 37;
+      } else {
+        this.targetCamTarget.set(0, 0.2, 0.2);
+        this.targetCamZoom = 29;
+      }
+      this.cb.onBanner('Teljes Kocsma áttekintő nézet [F] — minden nyitott szoba látható!', 'info');
+    } else {
+      this.targetCamTarget.set(this.player?.x || 0, 0.2, this.player?.z || 0.2);
+      this.targetCamZoom = 25;
+      this.cb.onBanner('Normál közelítő nézet [F]', 'normal');
+    }
+    this.cb.onStateChange();
+  }
+
+  // Kocsmai Takarékpénztár (Bank): szabad befizetés & kivétel (akár a teljes pénz berakható!)
+  getAvailableGoldForBank() {
+    if (this.mode === 'playing') return Math.max(0, Math.floor(this.gold));
+    const saved = this.storage.getTavernGold();
+    return Math.max(0, Math.floor(saved !== null ? saved : this.storage.getBonuses().startingGold));
+  }
+
+  depositGoldToBank(amount) {
+    const avail = this.getAvailableGoldForBank();
+    const amt = Math.max(0, Math.min(avail, Math.floor(amount)));
+    if (amt <= 0) return 0;
+    if (this.mode === 'playing') {
+      this.gold -= amt;
+      this.storage.saveTavernSnapshot(this.gold, this.towers);
+    } else {
+      this.storage.data.tavernGold = avail - amt;
+      this.storage.save();
+    }
+    this.storage.depositToBank(amt);
+    this.sfx.playCoinChime();
+    this.cb.onStateChange();
+    return amt;
+  }
+
+  withdrawGoldFromBank(amount) {
+    const withdrawn = this.storage.withdrawFromBank(amount);
+    if (withdrawn <= 0) return 0;
+    if (this.mode === 'playing') {
+      this.gold += withdrawn;
+      this.storage.saveTavernSnapshot(this.gold, this.towers);
+    } else {
+      const cur = this.getAvailableGoldForBank();
+      this.storage.data.tavernGold = cur + withdrawn;
+      this.storage.save();
+    }
+    this.sfx.playCoinChime();
+    this.cb.onStateChange();
+    return withdrawn;
+  }
+
+  buildShiftAnalytics() {
+    const turretStats = this.towers
+      .filter((t) => t.kind === 'turret')
+      .map((t) => ({
+        name: TOWERS[t.typeId]?.shortName || t.typeId,
+        typeId: t.typeId,
+        branch: t.chosenBranch || null,
+        stage: (t.trunkRank || 0) + (t.branchRank || 0),
+        damage: Math.round(t.damageDealt || 0),
+        served: t.servedCount || 0,
+      }))
+      .sort((a, b) => b.damage - a.damage);
+    const totalDamage = turretStats.reduce((s, t) => s + t.damage, 0);
+    const topTowers = turretStats.slice(0, 3).map((t) => ({
+      ...t,
+      sharePct: totalDamage > 0 ? Math.round((t.damage / totalDamage) * 100) : 0,
+    }));
+    const leaksList = Object.entries(this.dayLeaksByType || {})
+      .map(([type, info]) => ({
+        type,
+        name: GUEST_TYPES[type]?.name || type,
+        count: info.count || 0,
+        hirnevLost: info.hirnevLost || 0,
+      }))
+      .sort((a, b) => b.hirnevLost - a.hirnevLost);
+    return { topTowers, leaksList, totalDamage };
   }
 
   getTowerCost(typeId) {
@@ -1324,9 +1430,9 @@ export class TavernGame {
       return false;
     }
 
-    // Ha a Kocsmáros távol van a padlólaptól, automatikusan odasétál és érkezéskor megépíti!
+    // Ha a Kocsmáros távol van a padlólaptól, normál játékban odasétál — SZÜNET alatti tervezéskor viszont azonnal lerakható!
     const dist = Math.hypot(pad.x - this.player.x, pad.z - this.player.z);
-    if (!bypassReach && dist > this.player.buildReach) {
+    if (!bypassReach && !this.paused && dist > this.player.buildReach) {
       this.player.pendingBuild = { pad, typeId };
       this.cb.onFloatingText(this.player.x, 2.2, this.player.z, 'Odasétálok építeni!', 'info');
       return true;
@@ -1362,6 +1468,8 @@ export class TavernGame {
       armAnim: 0,
       scanTimer: 0,
       heldGuests: [],
+      damageDealt: 0,
+      servedCount: 0,
       targetPriority: 'first',
     };
 
@@ -1670,7 +1778,9 @@ export class TavernGame {
       admiresMirror: !!spec.admiresMirror,
       admiredMirrorDone: false,
       mirrorAdmireTimer: 0,
-      immuneDrink: spec.immuneDrink || null,
+      resistDrink: spec.resistDrink || null,
+      resistMult: spec.resistMult || 0.25,
+      resistBrokenMult: spec.resistBrokenMult || 0.45,
       immuneQuips: spec.immuneQuips || null,
       immuneQuipCd: 0,
       pathDist: 0,
@@ -1749,8 +1859,8 @@ export class TavernGame {
 
       // OKOS TÜZELÉS SZINERGIA: minden italtorony automatikusan a saját gyengeségű vagy 0 tűréshatárú vendégeket lövi először!
       if (bonuses.synOkosTuzeles) {
-        if (g.immuneDrink && g.immuneDrink === spec.drinkType) {
-          score -= 350;
+        if (g.resistDrink && g.resistDrink === spec.drinkType) {
+          score -= 220;
         } else if (g.weaknessRevealed && g.weakness === spec.drinkType) {
           score += 240;
         } else if (g.tolerance <= 0) {
@@ -1833,6 +1943,7 @@ export class TavernGame {
         intoxicationDamage: stats.intoxicationDamage * powerMult,
         splashRadius: stats.splashRadius,
         pathMods: stats.pathMods || null,
+        sourceTower: tower,
       });
     };
 
@@ -1861,25 +1972,21 @@ export class TavernGame {
     }
   }
 
-  // Ital hatásának alkalmazása a Tűréshatár -> Kiszolgáltság / Gyengeség + 6 Szinergia-híd + 3-ágú toronymódosítók szerint!
-  applyDrinkHit(guest, drinkType, tolDmg, intoxDmg, pathMods = null) {
+  // Ital hatásának alkalmazása: Puha ellenállás (-75% / -55% megtört pajzsnál), +65% Gyengeség bónusz, 6 Szinergia-híd + 3-ágú módosítók!
+  applyDrinkHit(guest, drinkType, tolDmg, intoxDmg, pathMods = null, sourceTower = null) {
     if (guest.state !== 'walking') return;
     const bonuses = this.storage.getBonuses();
 
-    // TELJES ITAL-IMMUNITÁS (pl. Főúri Báró -> Sör, Hölgy -> Pálinka): meg se issza, kiköpi! (0 sebzés!)
-    if (guest.immuneDrink && guest.immuneDrink === drinkType) {
-      this.particles.burstDrinkSplash(guest.mesh.position, 0xd8e4ec, 6);
+    // PUHA ITAL-ELLENÁLLÁS (Defender's Quest „No Lock & Key” elv: 0% immunitás helyett -75% ellenállás, megtört pajzsnál -55%!)
+    let resistDrinkMult = 1;
+    if (guest.resistDrink && guest.resistDrink === drinkType) {
+      resistDrinkMult = guest.tolerance > 0 ? (guest.resistMult || 0.25) : (guest.resistBrokenMult || 0.45);
+      this.particles.burstDrinkSplash(guest.mesh.position, 0xd8e4ec, 4);
       if (guest.immuneQuipCd <= 0) {
-        guest.immuneQuipCd = 2.6;
-        const quips = guest.immuneQuips;
-        const msg =
-          quips && quips.length > 0
-            ? `IMMUNIS! „${quips[(Math.random() * quips.length) | 0]}”`
-            : 'IMMUNIS! Kiköpte!';
-        this.sfx.playSpitReject?.();
-        this.cb.onFloatingText(guest.mesh.position.x, 2.45, guest.mesh.position.z, msg, 'danger');
+        guest.immuneQuipCd = 3.2;
+        const pct = Math.round((1 - resistDrinkMult) * 100);
+        this.cb.onFloatingText(guest.mesh.position.x, 2.45, guest.mesh.position.z, `Ellenáll (-${pct}%)`, 'warn');
       }
-      return;
     }
 
     // Szinergia-státuszok frissítése
@@ -1984,30 +2091,32 @@ export class TavernGame {
         );
       }
     }
-    // 11. NAP+ ACÉLGYOMOR TÖRÉS: a „Főnök Tekintélye” nélkül -85% sebzés és nincs gyengeség-átütés!
+    // 11. NAP+ ACÉLGYOMOR TÖRÉS: a „Főnök Tekintélye” nélkül -65% sebzés (puha fal — okos builddel + Aurával leküzdhető!)
     const ironWillActive = !!(guest.ironWill && !guest.ironWillBroken);
     let ironMult = 1;
     if (ironWillActive) {
-      ironMult = 0.15;
+      ironMult = 0.35;
       if (guest.ironWillQuipCd <= 0) {
         guest.ironWillQuipCd = 4.2;
-        this.cb.onFloatingText(guest.mesh.position.x, 2.55, guest.mesh.position.z, 'ACÉLGYOMOR (-85%)!', 'danger');
+        this.cb.onFloatingText(guest.mesh.position.x, 2.55, guest.mesh.position.z, 'ACÉLGYOMOR (-65%)!', 'danger');
       }
     } else if (guest.ironWill && guest.ironWillBroken) {
       ironMult = bonuses.authorityBonusMult || 1;
     }
 
-    const mult = (guest.scanBonus || 1) * heldMult * critMult * targetSpecMult * vulnMult * beerAdaptMult * ironMult;
-    const effTolDmg = tolDmg * targetSpecMult * vulnMult * beerAdaptMult * ironMult;
+    const mult = (guest.scanBonus || 1) * heldMult * critMult * targetSpecMult * vulnMult * beerAdaptMult * ironMult * resistDrinkMult;
+    const effTolDmg = tolDmg * targetSpecMult * vulnMult * beerAdaptMult * ironMult * resistDrinkMult;
 
     if (isSlotCrit || isPathCrit) {
       this.particles.burstDrinkSplash(guest.mesh.position, 0xffe478, 5);
       this.cb.onFloatingText(guest.mesh.position.x, 2.45, guest.mesh.position.z, isPathCrit ? 'HABROBBANÁS 2×!' : 'KRITIKUS BÓDULAT!', 'gold');
     }
 
+    let trackedImpact = 0;
     if (isWeakness && !ironWillActive) {
-      // GYENGESÉG: arany szikrával azonnal átlépi a Tűréshatár pajzsot!
-      const gain = intoxDmg * 1.15 * mult;
+      // GYENGESÉG: +65% bónusz és arany szikrával azonnal átlépi a Tűréshatár pajzsot!
+      const gain = intoxDmg * 1.65 * mult;
+      trackedImpact = gain;
       guest.intoxication = Math.min(guest.maxIntoxication, guest.intoxication + gain);
       this.particles.burstDrinkSplash(guest.mesh.position, 0xffd740, 6);
       const pctGain = Math.max(1, Math.round((gain / guest.maxIntoxication) * 100));
@@ -2021,18 +2130,28 @@ export class TavernGame {
     } else if (guest.tolerance > 0) {
       const prevTol = guest.tolerance;
       guest.tolerance = Math.max(0, guest.tolerance - effTolDmg);
+      trackedImpact = (prevTol - guest.tolerance) * 6;
       if (guest.tolerance <= 0 && prevTol > 0) {
         this.triggerShieldShatter(guest);
         const overflow = Math.max(0, (effTolDmg - prevTol) / Math.max(0.01, effTolDmg));
         if (overflow > 0) {
-          guest.intoxication = Math.min(guest.maxIntoxication, guest.intoxication + intoxDmg * overflow * mult);
+          const ovGain = intoxDmg * overflow * mult;
+          trackedImpact += ovGain;
+          guest.intoxication = Math.min(guest.maxIntoxication, guest.intoxication + ovGain);
         }
       }
     } else {
-      guest.intoxication = Math.min(guest.maxIntoxication, guest.intoxication + intoxDmg * mult);
+      const gain = intoxDmg * mult;
+      trackedImpact = gain;
+      guest.intoxication = Math.min(guest.maxIntoxication, guest.intoxication + gain);
+    }
+
+    if (sourceTower && trackedImpact > 0) {
+      sourceTower.damageDealt = (sourceTower.damageDealt || 0) + trackedImpact;
     }
 
     if (guest.intoxication >= guest.maxIntoxication) {
+      if (sourceTower) sourceTower.servedCount = (sourceTower.servedCount || 0) + 1;
       this.serveGuestComplete(guest);
     }
   }
@@ -2164,6 +2283,12 @@ export class TavernGame {
 
     const bonuses = this.storage.getBonuses();
     const loss = Math.max(1, Math.round((guest.hirnevDamage || 4) * (bonuses.hirnevLossMult || 1)));
+    if (!this.dayLeaksByType) this.dayLeaksByType = {};
+    if (!this.dayLeaksByType[guest.type]) {
+      this.dayLeaksByType[guest.type] = { count: 0, hirnevLost: 0 };
+    }
+    this.dayLeaksByType[guest.type].count += 1;
+    this.dayLeaksByType[guest.type].hirnevLost += loss;
     const prevHirnev = this.storage.getHirnev();
     const nextHirnev = prevHirnev - loss;
     this.storage.addHirnev(-loss);
@@ -2197,6 +2322,7 @@ export class TavernGame {
     const failedDay = this.currentDay;
     const clockStr = this.getFormattedClock();
     const served = this.servedCount;
+    const shiftAnalytics = this.buildShiftAnalytics();
 
     this.mode = 'bankrupt';
     this.shiftActive = false;
@@ -2224,6 +2350,7 @@ export class TavernGame {
       xpEarned: consolationXp,
       totalXp: this.storage.getXp(),
       newStartingHirnev: this.storage.getHirnev(),
+      shiftAnalytics,
     });
   }
 
@@ -2278,8 +2405,23 @@ export class TavernGame {
     }
 
     const finishedDay = this.currentDay;
+    const shiftAnalytics = this.buildShiftAnalytics();
+    const milestoneRes = survived
+      ? this.storage.claimMilestonesForDay(bonuses.regionId, finishedDay)
+      : { totalXp: 0, claimedList: [] };
+    if (milestoneRes.totalXp > 0) {
+      xpEarned += milestoneRes.totalXp;
+      const mLabels = milestoneRes.claimedList.map((m) => `${m.label} (+${m.xp} XP)`).join(', ');
+      this.cb.onBanner(`★ ORSZÁG MÉRFÖLDKŐ TELJESÍTVE! ${mLabels}`, 'gold');
+    }
+
     this.storage.recordRunStats(finishedDay, this.servedCount, survived);
     const nextDay = this.storage.getCurrentDay();
+    const bankPayout = survived ? this.storage.applyMorningBankInterest(nextDay) : null;
+    if (bankPayout && bankPayout.interest > 0) {
+      const evTxt = bankPayout.eventTitle ? ` (${bankPayout.eventTitle} — ${bankPayout.ratePct}%!)` : ` (${bankPayout.ratePct}%)`;
+      this.cb.onBanner(`Takarékpénztár kamat: +${bankPayout.interest} Arany a széfbe${evTxt}!`, 'gold');
+    }
 
     // Közvetlen áttérés az Emeleti hálószobába (Nap + 1 előkészítése)
     this.enterUpstairsBedroom({
@@ -2292,6 +2434,9 @@ export class TavernGame {
       xpEarned,
       perfect,
       clockStr,
+      bankPayout,
+      milestonesClaimed: milestoneRes.claimedList,
+      shiftAnalytics,
     });
   }
 
@@ -2980,11 +3125,11 @@ export class TavernGame {
             const d = Math.hypot(g.mesh.position.x - p.lastTargetPos.x, g.mesh.position.z - p.lastTargetPos.z);
             if (d <= p.splashRadius) {
               const factor = g === p.target ? 1 : 0.7;
-              this.applyDrinkHit(g, p.drinkType, p.toleranceDamage * factor, p.intoxicationDamage * factor, p.pathMods);
+              this.applyDrinkHit(g, p.drinkType, p.toleranceDamage * factor, p.intoxicationDamage * factor, p.pathMods, p.sourceTower);
             }
           }
         } else if (p.target && p.target.state === 'walking') {
-          this.applyDrinkHit(p.target, p.drinkType, p.toleranceDamage, p.intoxicationDamage, p.pathMods);
+          this.applyDrinkHit(p.target, p.drinkType, p.toleranceDamage, p.intoxicationDamage, p.pathMods, p.sourceTower);
         }
 
         // GURULÓ HORDÓVETŐ / GURULÓ RUMOSHORDÓ: becsapódás után továbbgurul az ösvényen!
@@ -3022,6 +3167,7 @@ export class TavernGame {
       tolDmg: p.toleranceDamage * 0.85,
       intoxDmg: p.intoxicationDamage * 0.85,
       pathMods: p.pathMods,
+      sourceTower: p.sourceTower || null,
       dColor: DRINK_TYPES[p.drinkType]?.hex || 0xe5a324,
     });
   }
@@ -3057,7 +3203,7 @@ export class TavernGame {
           const d = Math.hypot(g.mesh.position.x - sample.x, g.mesh.position.z - sample.z);
           if (d < 1.25) {
             b.hitIds.add(g.id);
-            this.applyDrinkHit(g, b.drinkType, b.tolDmg, b.intoxDmg, b.pathMods);
+            this.applyDrinkHit(g, b.drinkType, b.tolDmg, b.intoxDmg, b.pathMods, b.sourceTower);
             this.particles.burstDrinkSplash(g.mesh.position, b.dColor, 5);
           }
         }
@@ -4185,6 +4331,8 @@ export class TavernGame {
         }
       } else if (e.code === 'KeyC') {
         this.toggleCameraFollow();
+      } else if (e.code === 'KeyF') {
+        this.toggleOverviewCamera();
       } else if (e.code === 'KeyQ') {
         this.triggerAbility('hazAjandeka');
       } else if (e.code === 'Digit1') {
@@ -4209,7 +4357,7 @@ export class TavernGame {
         e.preventDefault();
         const clampedDelta = Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 100);
         const minZ = this.mode === 'upstairs' ? 11.5 : 15;
-        const maxZ = this.mode === 'upstairs' ? 18.5 : 35;
+        const maxZ = this.mode === 'upstairs' ? 18.5 : 50;
         this.targetCamZoom = Math.max(minZ, Math.min(maxZ, this.targetCamZoom + clampedDelta * 0.016));
       },
       { passive: false }
@@ -4292,13 +4440,15 @@ export class TavernGame {
   }
 
   setSpeed(mult) {
-    const allowed = [1, 2, 3, 4];
+    const allowed = [0.5, 1, 2, 3, 4];
     this.speedMultiplier = allowed.includes(mult) ? mult : 1;
     this.cb.onStateChange();
   }
 
   toggleSpeed() {
-    this.speedMultiplier = (this.speedMultiplier % 4) + 1;
+    const order = [0.5, 1, 2, 3, 4];
+    const idx = order.indexOf(this.speedMultiplier);
+    this.speedMultiplier = order[(idx + 1) % order.length];
     this.cb.onStateChange();
   }
 

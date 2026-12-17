@@ -138,6 +138,127 @@ export function getRegionPadFloorTier(regionId, padId) {
   return fallback?.floorTier || 0;
 }
 
+// ORSZÁGONKÉNTI MÉRFÖLDKŐ-JUTALMAK (egyszeri nagy XP csomagok: 3., 5., 8., 10. nap túléléséért!)
+export const REGION_MILESTONES = {
+  magyarorszag: [
+    { day: 3, xp: 8, label: '3. Nap' },
+    { day: 5, xp: 15, label: '5. Nap (Boss)' },
+    { day: 8, xp: 24, label: '8. Nap' },
+    { day: 10, xp: 40, label: '10. Nap (Boss)' },
+  ],
+  norvegia: [
+    { day: 3, xp: 14, label: '3. Nap' },
+    { day: 5, xp: 24, label: '5. Nap (Boss)' },
+    { day: 8, xp: 38, label: '8. Nap' },
+    { day: 10, xp: 60, label: '10. Nap (Boss)' },
+  ],
+  torokorszag: [
+    { day: 3, xp: 20, label: '3. Nap' },
+    { day: 5, xp: 34, label: '5. Nap (Boss)' },
+    { day: 8, xp: 54, label: '8. Nap' },
+    { day: 10, xp: 85, label: '10. Nap (Boss)' },
+  ],
+  szaud_arabia: [
+    { day: 3, xp: 30, label: '3. Nap' },
+    { day: 5, xp: 50, label: '5. Nap (Boss)' },
+    { day: 8, xp: 80, label: '8. Nap' },
+    { day: 10, xp: 125, label: '10. Nap (Boss)' },
+  ],
+};
+
+// KOCSMAI TAKARÉKPÉNZTÁR / KAMAT-SZÉF (Bármennyi Arany berakható — akár 100% is! + Kamat-események!)
+export const BANK_CONFIG = {
+  baseDailyRate: 0.10, // Alap napi kamat: +10%
+  events: [
+    {
+      targetDay: 3,
+      mult: 1.5,
+      minHoldDays: 1,
+      title: 'Piaci Fellendülés',
+      badge: '1,5× KAMAT (15%)',
+      desc: 'Ha a 3. nap reggeléig nem veszed ki a pénzed, 1,5× kamatot (15%) kapsz!',
+    },
+    {
+      targetDay: 5,
+      mult: 2.0,
+      minHoldDays: 2,
+      title: 'Vásárnap — DUPLA KAMAT!',
+      badge: '2× KAMAT (20%)',
+      desc: 'Ha legalább 2 napig bent tartod kivétel nélkül az 5. nap reggeléig, DUPLA kamatot (20%) fizet a széf!',
+    },
+    {
+      targetDay: 7,
+      mult: 2.0,
+      minHoldDays: 2,
+      title: 'Borkereskedők Konvoja',
+      badge: '2× KAMAT (20%)',
+      desc: 'Ha legalább 2 napig kivétel nélkül bent hagyod a 7. nap reggeléig, 2× kamat (20%) jár!',
+    },
+    {
+      targetDay: 10,
+      mult: 3.0,
+      minHoldDays: 3,
+      title: 'Arany Jubileum — TRIPLA KAMAT!',
+      badge: '3× KAMAT (30%)',
+      desc: 'Ha legalább 3 napig kivétel nélkül bent tartod a 10. nap reggeléig, TRIPLA kamatot (30%) kapsz!',
+    },
+  ],
+};
+
+export function getBankEventForMorning(targetDay) {
+  const fixed = BANK_CONFIG.events.find((e) => e.targetDay === targetDay);
+  if (fixed) return fixed;
+  if (targetDay > 10 && targetDay % 5 === 0) {
+    return {
+      targetDay,
+      mult: 2.5,
+      minHoldDays: 2,
+      title: 'Jubileumi Kamat-Ünnep',
+      badge: '2,5× KAMAT (25%)',
+      desc: `Ha legalább 2 napig kivétel nélkül bent tartod a ${targetDay}. nap reggeléig, 2,5× kamatot (25%) kapsz!`,
+    };
+  }
+  return null;
+}
+
+export function getBankPayoutRate(targetDay, holdStreakAfterNight) {
+  const ev = getBankEventForMorning(targetDay);
+  if (ev && holdStreakAfterNight >= ev.minHoldDays) {
+    return { rate: BANK_CONFIG.baseDailyRate * ev.mult, event: ev, bonusTriggered: true };
+  }
+  return { rate: BANK_CONFIG.baseDailyRate, event: ev, bonusTriggered: false };
+}
+
+export function getUpcomingBankSchedule(currentDay) {
+  const nextMorning = currentDay + 1;
+  const upcoming = [];
+  const nextEv = getBankEventForMorning(nextMorning);
+  upcoming.push({
+    targetDay: nextMorning,
+    isTomorrow: true,
+    rate: nextEv ? BANK_CONFIG.baseDailyRate * nextEv.mult : BANK_CONFIG.baseDailyRate,
+    event: nextEv,
+  });
+  for (const ev of BANK_CONFIG.events) {
+    if (ev.targetDay > nextMorning) {
+      upcoming.push({
+        targetDay: ev.targetDay,
+        isTomorrow: false,
+        rate: BANK_CONFIG.baseDailyRate * ev.mult,
+        event: ev,
+      });
+    }
+  }
+  if (upcoming.length < 3) {
+    const nextFive = Math.ceil((nextMorning + 1) / 5) * 5;
+    if (nextFive > 10) {
+      const ev5 = getBankEventForMorning(nextFive);
+      if (ev5) upcoming.push({ targetDay: nextFive, isTomorrow: false, rate: BANK_CONFIG.baseDailyRate * ev5.mult, event: ev5 });
+    }
+  }
+  return upcoming.slice(0, 4);
+}
+
 // VIP Szerencseautomata (3 tárcsás nyerőgép — emelkedő pörgetési költség & halmozódó buffok!)
 export const SLOT_MACHINE_CONFIG = {
   baseCosts: [60, 110, 180, 280, 420],
@@ -564,7 +685,9 @@ export const GUEST_TYPES = {
     name: 'Hölgy',
     subtitle: 'Kényes nemesi vendég',
     weakness: 'koktel',
-    immuneDrink: 'palinka',
+    resistDrink: 'palinka',
+    resistMult: 0.25,
+    resistBrokenMult: 0.45,
     immuneQuips: LADY_PALINKA_SPIT_QUIPS,
     triggerSkill: 'tukor',
     triggerHintKnown: 'Az Aranykeretes Tükör csábította be a kocsmába!',
@@ -577,8 +700,8 @@ export const GUEST_TYPES = {
     hirnevDamage: 4,
     scale: 0.96,
     callouts: ['Mily fenséges!', 'Valami különlegeset!', 'Hukk... jaj!', 'Pompás íz!'],
-    mysteryDescription: 'Finom ízlésű, gyors léptű nemesi vendég, aki csak az Aranykeretes Tükör után tér be. A tömény PÁLINKÁRA teljesen immunis — meg se issza, kiköpi! Egy Rendelésfelvevő pult felfedi az igazi gyengéjét.',
-    description: 'Finom ízlésű, gyors léptű nemes, akit az Aranykeretes Tükör csalt be. A PÁLINKÁRA teljesen immunis (kiköpi, 0 hatás!), viszont a színes, gyümölcsös Koktéloktól pillanatok alatt elégedetté válik.',
+    mysteryDescription: 'Finom ízlésű, gyors léptű nemesi vendég, aki csak az Aranykeretes Tükör után tér be. A tömény PÁLINKÁRA erősen ellenálló (-75% hatás, megtört pajzsnál -55%)! Egy Rendelésfelvevő pult felfedi a valódi gyengéjét.',
+    description: 'Finom ízlésű, gyors léptű nemes, akit az Aranykeretes Tükör csalt be. A PÁLINKÁRA erősen ellenálló (-75%, pajzstörés után -55%), viszont a gyümölcsös Koktéloktól pillanatok alatt elégedetté válik (+65% bónusz)!',
   },
   uriember: {
     id: 'uriember',
@@ -691,7 +814,9 @@ export const GUEST_TYPES = {
     name: 'Főúri Báró',
     subtitle: 'Bársonyszék-kedvelő főnemes',
     weakness: 'rum',
-    immuneDrink: 'sor',
+    resistDrink: 'sor',
+    resistMult: 0.25,
+    resistBrokenMult: 0.45,
     immuneQuips: BARON_BEER_QUIPS,
     tolerance: 36,
     toleranceLabel: 'Óriási',
@@ -705,8 +830,8 @@ export const GUEST_TYPES = {
     triggerHintKnown: 'A Bársonyos Székek híre csalta be a kocsmába!',
     scale: 1.14,
     callouts: ['Micsoda kényelem!', 'Királyi kiszolgálást!', 'Ez a bársony… fenséges!', 'Csapos, a legjobbat!'],
-    mysteryDescription: 'Tekintélyes főnemes szőrmegalléros köpenyben. A közönséges SÖRRE TELJESEN IMMUNIS — meg se issza, kiköpi (0 hatás)! Ha józanul a pulthoz ér, -12 Hírnevet visz el, de kiszolgálva szép jutalmat ad (+2 Hírnév)!',
-    description: 'A Bársonyos Székek hírére érkezett főnemes! A SÖRRE TELJESEN IMMUNIS (kiköpi, 0 hatás!) és józanul -12 Hírnevet visz el, viszont érlelt Rummal hamar megpuhul, és 46 Aranyat + 2 Hírnevet hagy hátra!',
+    mysteryDescription: 'Tekintélyes főnemes szőrmegalléros köpenyben. A közönséges SÖRRE erősen ellenálló (-75% hatás, megtört pajzsnál -55%)! Ha józanul a pulthoz ér, -12 Hírnevet visz el, de kiszolgálva szép jutalmat ad (+2 Hírnév)!',
+    description: 'A Bársonyos Székek hírére érkezett főnemes! A SÖRRE erősen ellenálló (-75%, pajzstörés után -55%) és józanul -12 Hírnevet visz el, viszont érlelt Rummal hamar megpuhul (+65% bónusz), és 46 Aranyat + 2 Hírnevet hagy hátra!',
   },
   boss: {
     id: 'boss',
@@ -2759,7 +2884,7 @@ export const SKILL_TREE_NODES = [
     requires: [],
     effectText: (r) => {
       if (r === 0) {
-        return `MESTER KÉPESSÉG (11. NAP+ ELLENSZERE!): ${fmtUpgradeJump('Acélgyomor (-85%)', 'Páncél megtörése')} — a Házigazda Aurád, Kolomp és Hordó megtöri a 11. napi páncélt!`;
+        return `MESTER KÉPESSÉG (11. NAP+ ELLENSZERE!): ${fmtUpgradeJump('Acélgyomor (-65%)', 'Páncél megtörése')} — a Házigazda Aurád, Kolomp és Hordó megtöri a 11. napi páncélt!`;
       }
       if (r >= 3) {
         return 'MAX: Megtöri az Acélgyomrú vendégek páncélját, és +30% extra italhatást kapnak minden toronytól!';
@@ -2880,25 +3005,24 @@ export function generateDayShift(dayNum, tableRank = 0, tavernOpts = {}, dailyEv
   const breakMult = isBreakpointDay ? 1.45 : 1.0;
   const evTolMult = dailyEvent?.tolMult || 1.0;
   const evCrowdMult = dailyEvent?.crowdMult || 1.0;
-  // Meredek, kamatos napi HP- és vendégszám-skálázás: minden egyes napra el kell költeni
-  // az összes Aranyat és Hírnevet — 2 egymást követő nap fejlesztés nélkül matematikailag lehetetlen!
+  // Kiegyensúlyozott, simábban növekvő nehézségi görbe: nincs hirtelen fal 2-3. napon,
+  // hanem fokozatosan kényszeríti ki a Törzs -> Kontroll (Lassítás/Hordó) -> Szinergia + Kamat taktikát!
   const scaleTol =
-    (dayNum === 1 ? 0.72 : 0.72 * Math.pow(1.22, dayNum - 1)) * breakMult * region.tolMult * evTolMult;
+    (dayNum === 1 ? 0.72 : 0.72 * Math.pow(1.175, dayNum - 1)) * breakMult * region.tolMult * evTolMult;
   const scaleIntox =
-    (dayNum === 1 ? 0.78 : 0.78 * Math.pow(1.19, dayNum - 1)) * breakMult * region.intoxMult;
-  const crowdMult = (1 + tableRank * 0.16) * evCrowdMult;
+    (dayNum === 1 ? 0.78 : 0.78 * Math.pow(1.155, dayNum - 1)) * breakMult * region.intoxMult;
+  const crowdMult = (1 + tableRank * 0.15) * evCrowdMult;
 
-  // Teljes esti vendégszám skálázása (1. nap mind a 4 országban teljesíthető teljes költéssel, utána kamatosan nő!)
   const baseTotal =
     dayNum === 1
       ? 14
       : dayNum === 2
-      ? 22
+      ? 20
       : dayNum === 3
-      ? 30
+      ? 27
       : dayNum === 4
-      ? 39
-      : Math.min(130, Math.round(48 * Math.pow(1.13, dayNum - 5)));
+      ? 35
+      : Math.min(125, Math.round(43 * Math.pow(1.11, dayNum - 5)));
   const totalGuests = Math.max(12, Math.min(165, Math.round(baseTotal * crowdMult)));
 
   // Determinisztikus álvéletlen a kiszámítható, mégis természetes ritmushoz

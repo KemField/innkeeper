@@ -1,6 +1,7 @@
 // Magyar nyelvű letisztult HUD, interaktív Tutorial bekarikázással, SVG ikonok és 3 oszlopos Képességfa
 import {
   ABILITIES,
+  BANK_CONFIG,
   DRINK_TYPES,
   GUEST_TYPES,
   PATH_KEYS,
@@ -13,9 +14,11 @@ import {
   WORLD_REGIONS,
   WORLD_REGION_ORDER,
   fmtUpgradeJump,
+  getBankPayoutRate,
   getTurretBranchSequence,
   getTurretPathSequence,
   getTurretTrunkSequence,
+  getUpcomingBankSchedule,
   rollSlotOutcome,
 } from './config.js';
 
@@ -440,6 +443,16 @@ export function getSvgIcon(name) {
       <polygon points="24,4 29,17 43,14 33,25 41,38 27,33 21,44 19,31 6,33 15,23 9,11 21,16" fill="#ff4d4d" stroke="#520c0c" stroke-width="2.2" stroke-linejoin="round"/>
       <polygon points="24,12 27,20 35,19 29,25 33,33 25,29 21,36 20,28 12,29 18,23 15,16 22,19" fill="#ffe066"/>
     </svg>`,
+
+    bankVault: `<svg viewBox="0 0 48 48" fill="none">
+      <rect x="7" y="10" width="34" height="29" rx="4" fill="#6b421c" stroke="#2e1606" stroke-width="2.5"/>
+      <rect x="11" y="14" width="26" height="21" rx="2" fill="#8f5b28" stroke="#d9a43d" stroke-width="2"/>
+      <circle cx="24" cy="24.5" r="7.5" fill="#d99b1e" stroke="#472706" stroke-width="2.2"/>
+      <circle cx="24" cy="24.5" r="3" fill="#fff2b3"/>
+      <path d="M24 17v4M24 28v4M16.5 24.5h4M27.5 24.5h4" stroke="#472706" stroke-width="2" stroke-linecap="round"/>
+      <rect x="12" y="39" width="6" height="3.5" rx="1" fill="#464c56"/>
+      <rect x="30" y="39" width="6" height="3.5" rx="1" fill="#464c56"/>
+    </svg>`,
   };
 
   return icons[name] || icons.gold;
@@ -717,9 +730,26 @@ export class TavernUI {
       hudClock: document.getElementById('hud-clock'),
       hudPhase: document.getElementById('hud-phase'),
       hudEventPill: document.getElementById('hud-event-pill'),
+      shiftForecastBar: document.getElementById('shift-forecast-bar'),
       shiftProgressFill: document.getElementById('shift-progress-fill'),
       btnAfterHoursUpstairs: document.getElementById('btn-after-hours-upstairs'),
       hudBuffsStrip: document.getElementById('hud-buffs-strip'),
+      btnHudBank: document.getElementById('btn-hud-bank'),
+      hudBankVal: document.getElementById('hud-bank-val'),
+      btnUpBank: document.getElementById('btn-up-bank'),
+      upBankVal: document.getElementById('up-bank-val'),
+      btnCamOverview: document.getElementById('btn-cam-overview'),
+      sleepAnalytics: document.getElementById('sleep-analytics'),
+      bankruptAnalytics: document.getElementById('bankrupt-analytics'),
+      bankModal: document.getElementById('bank-modal'),
+      btnCloseBank: document.getElementById('btn-close-bank'),
+      bankCashVal: document.getElementById('bank-cash-val'),
+      bankVaultVal: document.getElementById('bank-vault-val'),
+      bankStreakVal: document.getElementById('bank-streak-val'),
+      bankTomorrowPreview: document.getElementById('bank-tomorrow-preview'),
+      bankCustomInput: document.getElementById('bank-custom-input'),
+      btnBankCustomDep: document.getElementById('btn-bank-custom-dep'),
+      bankScheduleList: document.getElementById('bank-schedule-list'),
       tavernDoorTag: document.getElementById('tavern-door-tag'),
       brokenTowerTag: document.getElementById('broken-tower-tag'),
       brokenTowerName: document.getElementById('broken-tower-name'),
@@ -887,8 +917,10 @@ export class TavernUI {
     document.getElementById('kd-portrait-slot').innerHTML = getSvgIcon('innkeeperPortrait');
     document.getElementById('icon-gold').innerHTML = getSvgIcon('gold');
     document.getElementById('icon-hirnev').innerHTML = getSvgIcon('hirnev');
+    document.getElementById('icon-hud-bank').innerHTML = getSvgIcon('bankVault');
     document.getElementById('icon-up-hirnev').innerHTML = getSvgIcon('hirnev');
     document.getElementById('icon-up-xp').innerHTML = getSvgIcon('xpIcon');
+    document.getElementById('icon-up-bank').innerHTML = getSvgIcon('bankVault');
     document.getElementById('icon-guest-book').innerHTML = getSvgIcon('guestBook');
     document.getElementById('icon-skill-hirnev').innerHTML = getSvgIcon('hirnev');
     document.getElementById('icon-handbook-hirnev').innerHTML = getSvgIcon('xpIcon');
@@ -1096,6 +1128,7 @@ export class TavernUI {
     this.el.handbookModal.classList.add('hidden');
     this.el.newTavernModal.classList.add('hidden');
     this.el.slotModal.classList.add('hidden');
+    this.el.bankModal?.classList.add('hidden');
     this.el.pauseMenuModal.classList.add('hidden');
     this.el.guestListModal.classList.add('hidden');
     this.el.upstairsHud.classList.add('hidden');
@@ -1114,6 +1147,7 @@ export class TavernUI {
     this.el.handbookModal.classList.add('hidden');
     this.el.skillModal.classList.add('hidden');
     this.el.newTavernModal.classList.add('hidden');
+    this.el.bankModal?.classList.add('hidden');
     this.el.bankruptcyModal.classList.add('hidden');
     this.el.upstairsHud.classList.add('hidden');
     this.el.upstairsWorldLayer.classList.add('hidden');
@@ -1169,6 +1203,18 @@ export class TavernUI {
     const goldPct = Math.round(((reg.goldRewardMult ?? 1) - 1) * 100);
     const hirnevLossPct = Math.round(((reg.hirnevLossMult ?? 1) - 1) * 100);
 
+    const milestones = this.storage.getRegionMilestoneStatus(reg.id);
+    const milestonesHtml = milestones
+      .map(
+        (m) => `
+        <div class="wm-mile-chip ${m.claimed ? 'is-claimed' : ''}">
+          <span class="wm-mc-day">${m.label}</span>
+          <strong class="wm-mc-xp">${m.claimed ? '✓ Felvéve' : `+${m.xp} XP`}</strong>
+        </div>
+      `
+      )
+      .join('');
+
     this.el.worldMapDetail.innerHTML = `
       <div class="wm-detail-left">
         <div class="wm-detail-top">
@@ -1187,6 +1233,10 @@ export class TavernUI {
           ${hirnevLossPct > 0 ? `<span class="wm-mod-chip wm-danger-chip">Hírnév-vesztés: <strong>+${hirnevLossPct}%</strong></span>` : ''}
           <span class="wm-mod-chip wm-xp-chip">Tapasztalat (XP): <strong>${xpPct > 0 ? `+${xpPct}%` : '1,0×'}</strong></span>
           ${reg.extraTaxCollectors ? '<span class="wm-mod-chip wm-danger-chip">Korai Adóbehajtók!</span>' : ''}
+        </div>
+        <div class="wm-milestones-bar">
+          <span class="wm-mile-title">★ Egyszeri Mérföldkő XP jutalmak:</span>
+          <div class="wm-mile-chips">${milestonesHtml}</div>
         </div>
       </div>
       <div class="wm-detail-right">
@@ -1228,6 +1278,7 @@ export class TavernUI {
     this.el.handbookModal.classList.add('hidden');
     this.el.newTavernModal.classList.add('hidden');
     this.el.slotModal.classList.add('hidden');
+    this.el.bankModal?.classList.add('hidden');
     this.el.pauseMenuModal.classList.add('hidden');
     this.el.guestListModal.classList.add('hidden');
     this.el.hud.classList.add('hidden');
@@ -1248,8 +1299,285 @@ export class TavernUI {
       const anyModal =
         !this.el.skillModal.classList.contains('hidden') ||
         !this.el.handbookModal.classList.contains('hidden') ||
-        !this.el.newTavernModal.classList.contains('hidden');
+        !this.el.newTavernModal.classList.contains('hidden') ||
+        (this.el.bankModal && !this.el.bankModal.classList.contains('hidden'));
       this.game.setUpstairsModalOpen(anyModal);
+    }
+  }
+
+  buildShiftAnalyticsHtml(analytics, extras = {}) {
+    if (!analytics && !(extras.bankPayout?.interest > 0) && !(extras.milestonesClaimed?.length > 0)) {
+      return '';
+    }
+    const topTowers = analytics?.topTowers || [];
+    const leakList = analytics?.leaks || [];
+    const totalDmg = analytics?.totalDamage || 0;
+
+    const towersHtml = topTowers.length
+      ? topTowers
+          .map(
+            (t, idx) => `
+          <div class="sa-row">
+            <span class="sa-rank">#${idx + 1}</span>
+            <span class="sa-name">${t.name}</span>
+            <span class="sa-meta">${t.served} vendég</span>
+            <strong class="sa-val">${t.sharePct}%</strong>
+          </div>`
+          )
+          .join('')
+      : '<div class="sa-empty">Még nem volt jelentős torony-forgalom.</div>';
+
+    const leaksHtml = leakList.length
+      ? leakList
+          .slice(0, 4)
+          .map(
+            (l) => `
+          <div class="sa-row is-leak">
+            <span class="sa-name">${l.name}</span>
+            <span class="sa-meta">${l.count}× bejutott</span>
+            <strong class="sa-val neg">-${l.hirnevLost} Hírnév</strong>
+          </div>`
+          )
+          .join('')
+      : '<div class="sa-empty ok">✓ Hibátlan este — egyetlen józan vendég sem jutott a pultig!</div>';
+
+    const pills = [];
+    if (extras.bankPayout?.interest > 0) {
+      const bp = extras.bankPayout;
+      const evLabel = bp.eventTitle ? ` (${bp.eventTitle}!)` : '';
+      pills.push(
+        `<span class="sa-pill is-bank">🏦 Takarékpénztár kamat: <strong>+${bp.interest}g</strong> (${bp.ratePct}%${evLabel}) • Új egyenleg: ${bp.newBalance}g</span>`
+      );
+    }
+    if (extras.milestonesClaimed?.length > 0) {
+      const mTxt = extras.milestonesClaimed.map((m) => `${m.label}: +${m.xp} XP`).join(' • ');
+      pills.push(`<span class="sa-pill is-mile">★ Új Ország-mérföldkő! <strong>${mTxt}</strong></span>`);
+    }
+
+    return `
+      <div class="sa-grid">
+        <div class="sa-col">
+          <div class="sa-col-title">TOP TORNYOK ${totalDmg > 0 ? `(össz. ${totalDmg} hatás)` : ''}</div>
+          ${towersHtml}
+        </div>
+        <div class="sa-col">
+          <div class="sa-col-title">LEGNAGYOBB GOND (BEJUTÓK)</div>
+          ${leaksHtml}
+        </div>
+      </div>
+      ${pills.length ? `<div class="sa-bonuses-row">${pills.join('')}</div>` : ''}
+    `;
+  }
+
+  openBankModal() {
+    if (!this.el.bankModal) return;
+    this.sfx.playClick();
+    this.hideTooltip();
+    if (this.game && this.game.mode === 'playing') {
+      this._wasPausedBeforeBank = this.game.paused;
+      this.game.setPaused(true);
+    } else if (this.game && this.game.mode === 'upstairs') {
+      this.game.setUpstairsModalOpen(true);
+    }
+    this.el.bankModal.classList.remove('hidden');
+    this.renderBankModal();
+    this.refreshHUD();
+  }
+
+  closeBankModal() {
+    if (!this.el.bankModal || this.el.bankModal.classList.contains('hidden')) return;
+    this.el.bankModal.classList.add('hidden');
+    if (this.game && this.game.mode === 'playing') {
+      if (!this._wasPausedBeforeBank) this.game.setPaused(false);
+    } else if (this.game && this.game.mode === 'upstairs') {
+      const anyOther =
+        !this.el.skillModal.classList.contains('hidden') ||
+        !this.el.handbookModal.classList.contains('hidden') ||
+        !this.el.newTavernModal.classList.contains('hidden');
+      this.game.setUpstairsModalOpen(anyOther);
+    }
+    this.refreshHUD();
+    this.refreshUpstairsUI();
+  }
+
+  renderBankModal() {
+    if (!this.el.bankModal) return;
+    const cash = this.game ? this.game.getAvailableGoldForBank() : 0;
+    const vault = this.storage.getBankBalance();
+    const streak = this.storage.getBankHoldStreak();
+    const curDay =
+      this.game && this.game.mode === 'playing'
+        ? this.game.currentDay || this.storage.getCurrentDay()
+        : this.storage.getCurrentDay();
+    const nextMorningDay = curDay + 1;
+
+    if (this.el.bankCashVal) this.el.bankCashVal.textContent = `${cash}g`;
+    if (this.el.bankVaultVal) this.el.bankVaultVal.textContent = `${vault}g`;
+    if (this.el.bankStreakVal) this.el.bankStreakVal.textContent = `${streak} nap`;
+
+    const isUpstairs = this.game?.mode === 'upstairs';
+    if (this.el.bankTomorrowPreview) {
+      const basePct = Math.round(BANK_CONFIG.baseDailyRate * 100);
+      if (vault <= 0) {
+        this.el.bankTomorrowPreview.innerHTML = isUpstairs
+          ? `A széf jelenleg üres. A következő esti műszakban bármennyi Aranyat (akár az összes pénzedet!) betehetsz <strong>${basePct}%/nap</strong> alapkamatra!`
+          : `A széf jelenleg üres. Tegyél be Aranyat most — reggel a(z) <strong>${nextMorningDay}. nap</strong> kezdetén azonnal kamatozik (alap: <strong>${basePct}%</strong>)!`;
+      } else {
+        const nextStreak = streak + 1;
+        const preview = getBankPayoutRate(nextMorningDay, nextStreak);
+        const ratePct = Math.round(preview.rate * 100);
+        const estInterest = Math.max(1, Math.round(vault * preview.rate));
+        const evTxt = preview.event
+          ? preview.bonusTriggered
+            ? `<span class="bank-ev-tag ok">★ ${preview.event.title} (${preview.event.mult}× = ${ratePct}%!)</span>`
+            : `<span class="bank-ev-tag warn">${preview.event.title} (kell még ${preview.event.minHoldDays - nextStreak} nap tartás a ${preview.event.mult}×-hez)</span>`
+          : `Alapkamat: <strong>${ratePct}%</strong>`;
+        this.el.bankTomorrowPreview.innerHTML = `
+          <div>Következő kamatfizetés (<strong>${nextMorningDay}. nap reggelén</strong>): ${evTxt}</div>
+          <div class="bank-preview-gain">Várható jóváírás: <strong>+${estInterest}g</strong> → új széf-egyenleg: <strong>${vault + estInterest}g</strong></div>
+        `;
+      }
+    }
+
+    const depBtns = this.el.bankModal.querySelectorAll('[data-bank-dep]');
+    for (const btn of depBtns) {
+      const val = btn.dataset.bankDep;
+      const amt = val === 'all' ? cash : Number(val);
+      btn.disabled = isUpstairs || cash <= 0 || amt <= 0 || cash < (val === 'all' ? 1 : amt);
+    }
+    if (this.el.bankCustomInput) this.el.bankCustomInput.disabled = isUpstairs || cash <= 0;
+    if (this.el.btnBankCustomDep) this.el.btnBankCustomDep.disabled = isUpstairs || cash <= 0;
+
+    const wdBtns = this.el.bankModal.querySelectorAll('[data-bank-wd]');
+    for (const btn of wdBtns) {
+      const val = btn.dataset.bankWd;
+      const amt = val === 'all' ? vault : Number(val);
+      btn.disabled = isUpstairs || vault <= 0 || amt <= 0 || vault < (val === 'all' ? 1 : amt);
+    }
+
+    if (this.el.bankScheduleList) {
+      const upcoming = getUpcomingBankSchedule(curDay);
+      this.el.bankScheduleList.innerHTML = upcoming
+        .map((item) => {
+          const ev = item.event;
+          const ratePct = Math.round(item.rate * 100);
+          const daysAway = Math.max(1, item.targetDay - curDay);
+          const projectedStreak = vault > 0 ? streak + daysAway : daysAway;
+          const minHold = ev ? ev.minHoldDays : 1;
+          const willQualify = vault > 0 && projectedStreak >= minHold;
+          const statusCls = willQualify ? 'ok' : vault > 0 ? 'warn' : 'idle';
+          const badgeTxt = ev ? `${ev.mult}× (${ratePct}%)` : `${ratePct}%`;
+          const titleTxt = ev ? ev.title : 'Holnapi alapkamat';
+          const descTxt = ev
+            ? ev.desc
+            : 'Minden sikeres éjszaka után reggel automatikusan jóváíródik a széf egyenlegére.';
+          const statusTxt = ev
+            ? willQualify
+              ? '✓ Jogosult leszel rá, ha nem veszed ki!'
+              : vault > 0
+              ? `Tartsd bent ${minHold} napig a ${ev.mult}× kamatért!`
+              : `Tegyél be Aranyat legalább ${minHold} nappal előtte!`
+            : vault > 0
+            ? '✓ Holnap reggel automatikusan jóváíródik!'
+            : 'Tegyél be Aranyat ma este a kamatért!';
+          return `
+            <div class="bank-ev-card">
+              <div class="bank-ev-head">
+                <span class="bank-ev-day">${item.targetDay}. NAP REGGEL</span>
+                <strong class="bank-ev-rate">${badgeTxt}</strong>
+              </div>
+              <div class="bank-ev-title">${titleTxt}</div>
+              <div class="bank-ev-desc">${descTxt}</div>
+              <div class="bank-ev-status ${statusCls}">${statusTxt}</div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+  }
+
+  renderShiftForecast() {
+    const bar = this.el.shiftForecastBar;
+    if (!bar || !this.game) return;
+    const spec = this.game.shiftSpec;
+    if (!spec || !spec.counts) {
+      bar.innerHTML = '';
+      bar.dataset.forecastSig = '';
+      return;
+    }
+
+    const entries = Object.entries(spec.counts)
+      .filter(([, cnt]) => cnt > 0)
+      .sort((a, b) => {
+        if (a[0] === 'boss') return -1;
+        if (b[0] === 'boss') return 1;
+        return b[1] - a[1];
+      });
+
+    const sigParts = entries.map(([id, cnt]) => {
+      const disc = this.storage.isGuestDiscovered(id) ? 1 : 0;
+      const weak = this.storage.isWeaknessDiscovered(id) ? 1 : 0;
+      const adapt = this.storage.getGuestBeerAdaptation(id).resistPct;
+      return `${id}:${cnt}:${disc}:${weak}:${adapt}`;
+    });
+    const sig = `${spec.dayNum}|${sigParts.join(',')}`;
+    if (bar.dataset.forecastSig === sig) return;
+    bar.dataset.forecastSig = sig;
+
+    bar.innerHTML = '';
+    let unknownTotal = 0;
+
+    for (const [id, cnt] of entries) {
+      const gSpec = GUEST_TYPES[id];
+      if (!gSpec) continue;
+      const discovered = this.storage.isGuestDiscovered(id);
+      if (!discovered) {
+        unknownTotal += cnt;
+        continue;
+      }
+      const weakKnown = this.storage.isWeaknessDiscovered(id);
+      const adapt = this.storage.getGuestBeerAdaptation(id);
+      const chip = document.createElement('span');
+      chip.className = `sf-chip${id === 'boss' ? ' is-boss' : ''}`;
+      const adaptTag = adapt.resistPct > 0 ? `<em class="sf-adapt">🍺-${adapt.resistPct}%</em>` : '';
+      chip.innerHTML = `<span>${gSpec.name}</span><strong>×${cnt}</strong>${adaptTag}`;
+      chip.addEventListener('mouseenter', (e) => {
+        const wDrink = DRINK_TYPES[gSpec.weakness]?.name || gSpec.weakness;
+        const rDrink = gSpec.resistDrink ? DRINK_TYPES[gSpec.resistDrink]?.name || gSpec.resistDrink : null;
+        const lines = [
+          `Ma várható: <strong>${cnt} vendég</strong> • Hírnév-büntetés: <strong>-${gSpec.hirnevDamage || 4}</strong>`,
+          weakKnown
+            ? `Gyengeség: <strong style="color:#ffd866">${wDrink} (+65% hatás, átüti a pajzsot!)</strong>`
+            : `Gyengeség: <strong>?</strong> (Rendelésfelvevő pulttal fedd fel!)`,
+        ];
+        if (rDrink) {
+          lines.push(`Ellenállás: <strong style="color:#ff9b85">${rDrink} (-75%, pajzstörés után -55%)</strong>`);
+        }
+        if (adapt.resistPct > 0) {
+          lines.push(`Sör-megszokás: <strong style="color:#f5b041">-${adapt.resistPct}% Sör</strong> (${adapt.daysSeen} napja jár ide)`);
+        }
+        this.showTooltip(e.clientX, e.clientY, `Esti előrejelzés: ${gSpec.name}`, lines.join('<br/>'));
+      });
+      chip.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
+      chip.addEventListener('mouseleave', () => this.hideTooltip());
+      bar.appendChild(chip);
+    }
+
+    if (unknownTotal > 0) {
+      const unk = document.createElement('span');
+      unk.className = 'sf-chip is-unknown';
+      unk.innerHTML = `<span>? Ismeretlen</span><strong>×${unknownTotal}</strong>`;
+      unk.addEventListener('mouseenter', (e) => {
+        this.showTooltip(
+          e.clientX,
+          e.clientY,
+          'Ismeretlen vendégek az esti műszakban',
+          `Ma este <strong>${unknownTotal}</strong> olyan vendég is érkezik, akivel még nem találkoztál! Amint belépnek a kocsmába, bekerülnek a Vendéglistába.`
+        );
+      });
+      unk.addEventListener('mousemove', (e) => this.moveTooltip(e.clientX, e.clientY));
+      unk.addEventListener('mouseleave', () => this.hideTooltip());
+      bar.appendChild(unk);
     }
   }
 
@@ -1257,15 +1585,15 @@ export class TavernUI {
     const {
       fromDayEnd = false,
       survived = false,
-      earlyClosing = false,
-      goldLost = 0,
-      hirnevLost = 0,
       day = 1,
       nextDay = this.storage.getCurrentDay(),
       served = 0,
       hirnevEarned = 0,
       perfect = false,
       clockStr = '04:00',
+      bankPayout = null,
+      milestonesClaimed = [],
+      shiftAnalytics = null,
     } = info;
 
     // Lenti HUD és vendég-sávok biztos elrejtése (akkor is, ha a game.endDay hívta meg!)
@@ -1278,6 +1606,7 @@ export class TavernUI {
     this.el.pauseMenuModal.classList.add('hidden');
     this.el.guestListModal.classList.add('hidden');
     this.el.slotModal.classList.add('hidden');
+    this.el.bankModal?.classList.add('hidden');
     this.el.newTavernModal.classList.add('hidden');
     this.el.mainMenu.classList.add('hidden');
     this.el.skillModal.classList.add('hidden');
@@ -1309,7 +1638,7 @@ export class TavernUI {
           : `${day}. NAP TELJESÍTVE!`;
         const xpTxt = info.xpEarned ? ` (+${info.xpEarned} Tapasztalat!)` : '';
         this.el.sleepTitle.textContent = `04:00 — Záróra!${xpTxt}`;
-        this.el.sleepSubtitle.textContent = `A kocsmád tovább halad a(z) ${nextDay}. napra! Sétálj a Parafatablához [E], vagy nyiss új kocsmát a Tapasztalat elköltéséhez!`;
+        this.el.sleepSubtitle.textContent = `A kocsmád tovább halad a(z) ${nextDay}. napra! Sétálj a Parafatablához [E], vagy kattints a bezáráshoz!`;
       } else {
         this.el.sleepHirnevLabel.textContent = 'Szerzett Hírnév';
         this.el.sleepHirnev.textContent = `+${hirnevEarned}`;
@@ -1323,21 +1652,35 @@ export class TavernUI {
         this.el.sleepSubtitle.textContent = `Készülj fel a(z) ${nextDay}. napra!`;
       }
 
+      const analyticsHtml = this.buildShiftAnalyticsHtml(shiftAnalytics, { bankPayout, milestonesClaimed });
+      if (this.el.sleepAnalytics) {
+        if (analyticsHtml) {
+          this.el.sleepAnalytics.innerHTML = analyticsHtml;
+          this.el.sleepAnalytics.classList.remove('hidden');
+        } else {
+          this.el.sleepAnalytics.innerHTML = '';
+          this.el.sleepAnalytics.classList.add('hidden');
+        }
+      }
+
       this.el.sleepTransition.classList.remove('hidden', 'fade-out', 'sunrise-mode');
+      const holdMs = analyticsHtml ? 5200 : 2400;
       this.sleepTimeout = setTimeout(() => {
         this.el.sleepTransition.classList.add('fade-out');
         this.sleepTimeout = setTimeout(() => {
           this.hideSleepOverlay();
         }, 420);
-      }, 2400);
+      }, holdMs);
     }
   }
 
   sleepAndStartNextDay() {
     const nextDay = this.storage.getCurrentDay();
     this.hideSleepOverlay();
+    this.el.bankModal?.classList.add('hidden');
     this.game?.setUpstairsModalOpen(true);
     this.el.sleepStats.classList.add('hidden');
+    if (this.el.sleepAnalytics) this.el.sleepAnalytics.classList.add('hidden');
     this.el.sleepBadge.textContent = 'Zzz... ☀';
     this.el.sleepTitle.textContent = `Virrad a(z) ${nextDay}. NAP!`;
     this.el.sleepSubtitle.textContent = '18:00 — Újra kinyit édesapád kocsmája minden új felújítással!';
@@ -1353,6 +1696,7 @@ export class TavernUI {
     const reg = this.storage.getRegion();
     this.el.upHirnev.textContent = `${this.storage.getHirnev()}`;
     if (this.el.upXp) this.el.upXp.textContent = `${this.storage.getXp()}`;
+    if (this.el.upBankVal) this.el.upBankVal.textContent = `${this.storage.getBankBalance()}g`;
     this.el.upDayLabel.textContent = `${reg.shortName.toUpperCase()} • ${day}. NAP ELŐTT`;
     this.el.upBedTitle.textContent = `Alvás → ${day}. nap (18:00)`;
     this.el.upBoardDot.classList.toggle('hidden', !this.storage.hasAnyAffordableCorkboardSkill());
@@ -1454,6 +1798,7 @@ export class TavernUI {
       lastLoss = 0,
       xpEarned = 0,
       totalXp = 0,
+      shiftAnalytics = null,
     } = info;
     this.hideTooltip();
     this.hideSleepOverlay();
@@ -1464,6 +1809,7 @@ export class TavernUI {
     this.el.upstairsHud.classList.add('hidden');
     this.el.upstairsWorldLayer.classList.add('hidden');
     this.el.slotModal.classList.add('hidden');
+    this.el.bankModal?.classList.add('hidden');
     this.el.pauseMenuModal.classList.add('hidden');
     this.el.guestListModal.classList.add('hidden');
 
@@ -1473,6 +1819,17 @@ export class TavernUI {
     this.el.bankruptDay.textContent = `${day}. nap`;
     this.el.bankruptServed.textContent = `${served}`;
     this.el.bankruptNewHirnev.textContent = `${totalXp} XP`;
+
+    if (this.el.bankruptAnalytics) {
+      const aHtml = this.buildShiftAnalyticsHtml(shiftAnalytics);
+      if (aHtml) {
+        this.el.bankruptAnalytics.innerHTML = aHtml;
+        this.el.bankruptAnalytics.classList.remove('hidden');
+      } else {
+        this.el.bankruptAnalytics.innerHTML = '';
+        this.el.bankruptAnalytics.classList.add('hidden');
+      }
+    }
 
     this.el.bankruptcyModal.classList.remove('hidden');
     this.refreshMainMenuStats();
@@ -1660,6 +2017,7 @@ export class TavernUI {
       this.el.skillModal.classList.add('hidden');
       this.el.handbookModal.classList.add('hidden');
       this.el.newTavernModal.classList.add('hidden');
+      this.el.bankModal?.classList.add('hidden');
       this.game?.returnToMainMenu();
       this.el.mainMenu.classList.remove('hidden');
       this.refreshMainMenuStats();
@@ -1687,11 +2045,63 @@ export class TavernUI {
       this.game?.finishAfterHoursAndGoUpstairs();
     });
 
+    // Kocsmai Takarékpénztár (Kamat-Széf) gombok és műveletek
+    this.el.btnHudBank?.addEventListener('click', () => this.openBankModal());
+    this.el.btnUpBank?.addEventListener('click', () => this.openBankModal());
+    this.el.btnCloseBank?.addEventListener('click', () => this.closeBankModal());
+    this.el.bankModal?.addEventListener('click', (e) => {
+      if (e.target === this.el.bankModal) this.closeBankModal();
+    });
+    if (this.el.bankModal) {
+      for (const btn of this.el.bankModal.querySelectorAll('[data-bank-dep]')) {
+        btn.addEventListener('click', () => {
+          if (!this.game) return;
+          const raw = btn.dataset.bankDep;
+          const amt = raw === 'all' ? this.game.getAvailableGoldForBank() : Number(raw);
+          const moved = this.game.depositGoldToBank(amt);
+          if (moved > 0) {
+            this.renderBankModal();
+            this.refreshHUD();
+          }
+        });
+      }
+      for (const btn of this.el.bankModal.querySelectorAll('[data-bank-wd]')) {
+        btn.addEventListener('click', () => {
+          if (!this.game) return;
+          const raw = btn.dataset.bankWd;
+          const amt = raw === 'all' ? this.storage.getBankBalance() : Number(raw);
+          const moved = this.game.withdrawGoldFromBank(amt);
+          if (moved > 0) {
+            this.renderBankModal();
+            this.refreshHUD();
+          }
+        });
+      }
+    }
+    this.el.btnBankCustomDep?.addEventListener('click', () => {
+      if (!this.game || !this.el.bankCustomInput) return;
+      const amt = Math.floor(Number(this.el.bankCustomInput.value) || 0);
+      if (amt <= 0) return;
+      const moved = this.game.depositGoldToBank(amt);
+      if (moved > 0) {
+        this.el.bankCustomInput.value = '';
+        this.renderBankModal();
+        this.refreshHUD();
+      }
+    });
+
+    // 1 kattintásos „Teljes Kocsma” kamera-nézet gomb ([F] gyorsbillentyűvel is!)
+    this.el.btnCamOverview?.addEventListener('click', () => {
+      this.game?.toggleOverviewCamera();
+    });
+
     // ESC zárja a nyitott modálokat
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'Escape') return;
       if (this.el.resetSaveModal && !this.el.resetSaveModal.classList.contains('hidden')) {
         this.el.resetSaveModal.classList.add('hidden');
+      } else if (this.el.bankModal && !this.el.bankModal.classList.contains('hidden')) {
+        this.closeBankModal();
       } else if (!this.el.newTavernModal.classList.contains('hidden')) {
         this.closeNewTavernModal();
       } else if (!this.el.slotModal.classList.contains('hidden')) {
@@ -1707,12 +2117,14 @@ export class TavernUI {
       }
     });
 
-    // 1 gombos sebességváltó (kattintásra léptet: 1x -> 2x -> 3x -> 4x -> 1x) + Szünet gomb mellette
+    // 1 gombos sebességváltó (kattintásra léptet: 0.5x -> 1x -> 2x -> 3x -> 4x -> 0.5x) + Szünet gomb mellette
     if (this.el.btnSpeedCycle) {
       this.el.btnSpeedCycle.addEventListener('click', () => {
         if (!this.game) return;
+        const order = [0.5, 1, 2, 3, 4];
         const cur = this.game.speedMultiplier || 1;
-        const next = cur >= 4 ? 1 : cur + 1;
+        const idx = order.indexOf(cur);
+        const next = order[(idx + 1) % order.length];
         this.game.setSpeed(next);
       });
     }
@@ -2121,7 +2533,7 @@ export class TavernUI {
         'A gyengeség-ital azonnal átüti a kék Alkohol tűrés csíkot!',
       ]);
       this.el.tutBody.innerHTML =
-        'Látod a <strong>(?) jelet</strong> a vendég feje fölött? Minden vendégtípus gyenge egy bizonyos italra (pl. Melós → <strong>Pálinka</strong>, Hölgy → <strong>Koktél</strong>, Úriember → <strong>Rum</strong>)! A gyengesége <strong>azonnal átugorja a felső kék Tűréshatárt</strong>! Később a <strong>Rendelésfelvevő pult</strong> felfedi a ? ikont, és vigyázz: egyes vendégek bizonyos italokat <strong>ki is köpnek (immunisak)</strong>, a sört pedig 3 nap után megszokják!';
+        'Látod a <strong>(?) jelet</strong> a vendég feje fölött? Minden vendégtípus gyenge egy bizonyos italra (pl. Melós → <strong>Pálinka</strong>, Hölgy → <strong>Koktél</strong>, Úriember → <strong>Rum</strong>)! A gyengesége <strong>+65% erővel azonnal átugorja a felső kék Tűréshatárt</strong>! Később a <strong>Rendelésfelvevő pult</strong> felfedi a ? ikont, és vigyázz: egyes vendégek bizonyos italoknak <strong>erősen ellenállnak (-75%)</strong>, a sört pedig 3 nap után megszokják!';
       this.el.tutCircleTag.textContent = 'Gyengeség (?)';
       this.el.tutActions.classList.remove('hidden');
       this.el.btnTutContinue.textContent = 'Tovább ➔';
@@ -2273,6 +2685,7 @@ export class TavernUI {
     this.el.skillModal.classList.add('hidden');
     this.el.handbookModal.classList.add('hidden');
     this.el.newTavernModal.classList.add('hidden');
+    this.el.bankModal?.classList.add('hidden');
     this.el.bankruptcyModal.classList.add('hidden');
     this.el.upstairsHud.classList.add('hidden');
     this.el.upstairsWorldLayer.classList.add('hidden');
@@ -2321,12 +2734,14 @@ export class TavernUI {
     const curHirnev = this.storage.getHirnev();
     this.el.gold.textContent = `${Math.floor(this.game.gold)}`;
     this.el.hirnev.textContent = `${curHirnev}`;
+    if (this.el.hudBankVal) this.el.hudBankVal.textContent = `${this.storage.getBankBalance()}g`;
     if (this.el.btnSkillTree) {
       this.el.btnSkillTree.classList.toggle('low-hirnev', curHirnev <= 10);
     }
     if (this.el.hudDay) this.el.hudDay.textContent = `${reg.shortName.toUpperCase()} • ${day}. NAP`;
     if (this.el.hudClock) this.el.hudClock.textContent = this.game.getFormattedClock();
     if (this.el.hudPhase) this.el.hudPhase.textContent = this.game.getShiftPhaseLabel();
+    this.renderShiftForecast();
     if (this.el.hudEventPill) {
       const ev = this.game.activeEvent;
       if (ev) {
@@ -2348,6 +2763,9 @@ export class TavernUI {
     if (!this.el.slotModal.classList.contains('hidden')) {
       this.refreshSlotMachineUI();
     }
+    if (this.el.bankModal && !this.el.bankModal.classList.contains('hidden')) {
+      this.renderBankModal();
+    }
     if (this.game.mode === 'upstairs') {
       this.refreshUpstairsUI();
     }
@@ -2360,15 +2778,20 @@ export class TavernUI {
         : 'Kamerakövetés: Ki [C]';
       this.el.btnCamFollow.classList.toggle('active-toggle', !!this.game.cameraFollow);
     }
+    if (this.el.btnCamOverview) {
+      this.el.btnCamOverview.classList.toggle('active', !!this.game.overviewCamera);
+    }
     const anyPauseModalOpen =
       !this.el.pauseMenuModal.classList.contains('hidden') ||
-      !this.el.guestListModal.classList.contains('hidden');
+      !this.el.guestListModal.classList.contains('hidden') ||
+      (this.el.bankModal && !this.el.bankModal.classList.contains('hidden'));
     this.el.pausedPill.classList.toggle('hidden', !this.game.paused || anyPauseModalOpen);
 
     if (this.el.btnSpeedCycle) {
       const spd = this.game.speedMultiplier || 1;
       this.el.btnSpeedCycle.textContent = `${spd}x`;
       this.el.btnSpeedCycle.classList.toggle('fast-mode', spd > 1);
+      this.el.btnSpeedCycle.classList.toggle('slow-mode', spd < 1);
     }
     if (this.el.btnHudPause) {
       this.el.btnHudPause.textContent = this.game.paused ? '▶' : '⏸';
@@ -2506,12 +2929,12 @@ export class TavernUI {
             </div>
           </div>
           ${
-            spec.immuneDrink
+            spec.resistDrink
               ? `<div class="book-stat-row">
-                  <span class="book-stat-ico">${getSvgIcon(spec.immuneDrink === 'sor' ? 'sor' : spec.immuneDrink)}</span>
+                  <span class="book-stat-ico">${getSvgIcon(spec.resistDrink === 'sor' ? 'sor' : spec.resistDrink)}</span>
                   <div class="book-stat-txt">
-                    <span class="book-stat-k">Teljes immunitás:</span>
-                    <span class="book-stat-v" style="color:#a82020">${DRINK_TYPES[spec.immuneDrink]?.name || spec.immuneDrink} — Kiköpi! (0 hatás)</span>
+                    <span class="book-stat-k">Erős ellenállás:</span>
+                    <span class="book-stat-v" style="color:#a82020">${DRINK_TYPES[spec.resistDrink]?.name || spec.resistDrink} — -75% (pajzs nélkül -55%)</span>
                   </div>
                 </div>`
               : ''
@@ -2757,7 +3180,11 @@ export class TavernUI {
         .join(',')
     ).join('|');
     const renderSig = `${tower.pad?.id || ''}|${tower.typeId}|${trunkRank}|${chosenBranch || ''}|${branchRank}|${tower.level}|${tower.targetPriority}|${sellVal}|${stats.range.toFixed(1)}|${stats.fireRate.toFixed(2)}|${Math.round(stats.intoxicationDamage)}|${trunkKey}|${branchKey}`;
-    if (drawer.dataset.renderSig === renderSig) return;
+    if (drawer.dataset.renderSig === renderSig) {
+      const servedEl = drawer.querySelector('#tud-served-pill');
+      if (servedEl) servedEl.textContent = `Kiszolgálva: ${tower.servedCount || 0}`;
+      return;
+    }
     drawer.dataset.renderSig = renderSig;
 
     // Passzív Parafatabla mikro-buffok kompakt összefoglalása (in-game nem foglalnak gombhelyet!)
@@ -2891,7 +3318,7 @@ export class TavernUI {
           </div>
           <div class="tud-sub-row">
             <span class="tud-lvl-pill">${totalStage}/5 fejlettség</span>
-            <span class="tud-rule-pill">${tower.level}. vizuális szint</span>
+            <span id="tud-served-pill" class="tud-rule-pill">Kiszolgálva: ${tower.servedCount || 0}</span>
           </div>
         </div>
         <button id="btn-tud-close" class="tud-close-btn" title="Bezárás (ESC)">✕</button>
@@ -3240,7 +3667,7 @@ export class TavernUI {
             : '';
         el.innerHTML = `
           <div class="plateup-bubble hidden" title="Felfedett italgyengeség"></div>
-          <span class="guest-special-pill iron-will-pill ${item.ironWill ? '' : 'hidden'}">ACÉLGYOMOR (-85%)</span>
+          <span class="guest-special-pill iron-will-pill ${item.ironWill ? '' : 'hidden'}">ACÉLGYOMOR (-65%)</span>
           ${adaptPill}
           ${specialPill}
           <div class="guest-top-row">

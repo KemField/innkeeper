@@ -91,12 +91,14 @@ A játék két szervesen összekapcsolt fázisra oszlik: **Esti műszak (`1. NAP
    - Nincsenek különálló, manuálisan indított hullámok (`Következő hullám` gomb nélkül). Minden Nap egy **folyamatos esti műszak** este `18:00`-tól hajnali `04:00`-ig (`~110` másodperc `1x` sebességen, arányosan skálázva a jobb felső `1x` sebességváltóval).
    - A felső középső tábla élőben mutatja az aktuális napot és órát (pl. **`1. NAP • 18:30`**) előrehaladási sávval és napszak-címkével (`Esti nyitás` → `Csúcsforgalom` → `Éjszakai roham` → `Utolsó körök` → `Záróra!`).
    - A 3D környezeti világítás folyamatosan változik a műszak során: **meleg alkony (`18:00`) → mély éjszaka (`00:00`) → kora hajnal (`04:00`)**.
-   - **Vendégáramlási görbe & kamatos nehézségi skálázás:** `18:00`–`21:00` között bemelegítés, `21:00`–`02:00` között csúcsforgalom, `02:00`–`04:00` között záróra előtti hullám. A napi vendégszám (`14 → 22 → 30 → 39 → 48+`, `max 150`) és a vendégek Tűréshatár/Kiszolgáltság értékei **kamatosan nőnek** (`+22%` tűréshatár és `+19%` kiszolgáltság naponta) — így minden ország teljesíthető 1. naptól, de **2 egymást követő nap fejlesztés nélkül továbbra is teljesíthetetlen**! Minden **5. napon** (`5. NAP`, `10. NAP`, `15. NAP`) éjfél körül (`00:00`) megérkezik a főellenség (**Kocsmatöltelék Bajnok**).
+- **Vendégáramlási görbe & kiegyensúlyozott nehézségi skálázás:** `18:00`–`21:00` között bemelegítés, `21:00`–`02:00` között csúcsforgalom, `02:00`–`04:00` között záróra előtti hullám. A napi vendégszám (`14 → 20 → 27 → 35 → 43+`, majd `×1,11^(nap-5)`, `max 145`) és a vendégek Tűréshatár/Kiszolgáltság értékei simított kamatos görbén nőnek (`+17,5%` tűréshatár és `+15,5%` kiszolgáltság naponta) — így a játék kiszámíthatóan, igazságosan nehezedik. Minden **5. napon** (`5. NAP`, `10. NAP`, `15. NAP`) éjfél körül (`00:00`) megérkezik a főellenség (**Kocsmatöltelék Bajnok**).
+   - **Esti Előrejelzés & Nap végi Műszak Elemzés (*Total Information*):** a felső óra alatt futó élő **Esti Előrejelzés sáv (`#shift-forecast-bar`)** már nyitás előtt mutatja, mely felfedezett vendégtípusokból hány érkezik és mekkora a Sör-megszokásuk (az ismeretlen vendégek `? Ismeretlen ×N`-ként jelennek meg). Nap végén és csőd esetén pedig a **Műszak Elemzés** megmutatja a **Top 3 legtöbbet dolgozó tornyot** (`%` megoszlás + kiszolgált vendégszám), a **bejutott problémás vendégeket** (`-Hírnév`), a **Takarékpénztár reggeli kamatát** és az elért **Ország-mérföldköveket**!
+   - **Országonkénti Mérföldkő-jutalmak (`3., 5., 8., 10. NAP`):** minden országon egyszeri, örökre megmaradó nagy **Tapasztalat (`XP`)** csomag jár a 3., 5., 8. és 10. nap túléléséért (`Magyarország: 8/15/24/40 XP`, `Norvégia: 14/24/38/60 XP`, `Törökország: 20/34/54/85 XP`, `Szaúd-Arábia: 30/50/80/125 XP`), amely a Világtérképen is nyomon követhető.
    - Nap közben a játékos **Aranyból** épít és fejleszt tornyokat/állomásokat; a Parafatabla és a Kézikönyv kizárólag az Emeleti hálószobában érhető el.
 2. **Nap vége — Sikeres záróra (`04:00`) vs. Elveszett Hírnév (`Hírnév <= 0` — Kötelező újrakezdés):**
    - **Sikeres záróra (`04:00`):** `04:00`-kor leáll az új vendégek érkezése. Ha a **VIP Különterem** nyitva van, az utolsó vendég távozása után egy *záróra utáni* pillanatban még pörgethetsz a **VIP Szerencseautomatán (`[E]`)**, majd a felső gombbal felmehetsz az emeletre; egyébként automatikusan felkerülsz a hálószobába. Kapsz napi **Hírnév** bónuszt (a jelenlegi kocsma fejlesztéséhez) és egy minimális **Tapasztalatot (`XP`)** is (`2 XP`-től növekvő, hibátlan napnál `+1 XP`) — ez a meta-valuta marad meg runok között!
    - **Elfogyott a Hírnév (`0` vagy alatta) — Csőd és TELJES kocsma-reset:** minden új kocsma **`18` nyitó Hírnévvel** (+ *Híres Vendéglátó* / Jackpot bónusszal) és **`155` kezdő Arannyal** indul. Ha a Hírneved **`0`-ra vagy az alá csökken**, bezár a kocsma és **MINDEN Parafatabla skill (1. és 2. fül!), minden előző Hírnév, torony és Arany 0-ra nullázódik!** Csak a **Tapasztalat (`XP`)**, a Kocsmáros Kézikönyv statjai, a Vendéglista és az örökös Arany Jackpotok maradnak meg — és ekkor megnyílik a Kézikönyv, hogy elköltsd a Tapasztalatodat az új kocsma indítása előtt!
-   - **11. NAP+ Törés (`Acélgyomor` fal):** a **10. nap után (11. naptól)** a vendégek túlnyomó többsége (13. naptól 100%-a) **`ACÉLGYOMOR`** páncéllal és `+25%` sebességgel érkezik (`-85%` sebzés minden toronytól, immunis a gyengeség-átütésre!). Nélküle szinte lehetetlen továbbjutni — egyedül a Kocsmáros Tapasztalatból feloldható **`Főnök Tekintélye`** mester képessége töri meg őket!
+   - **11. NAP+ Törés (`Acélgyomor` fal):** a **10. nap után (11. naptól)** a vendégek túlnyomó többsége (13. naptól 100%-a) **`ACÉLGYOMOR`** páncéllal és `+25%` sebességgel érkezik (`-65%` sebzés minden toronytól, amíg a Kocsmáros meg nem töri!). A Kocsmáros Tapasztalatból feloldható **`Főnök Tekintélye`** mester képessége azonnal megtöri ezt a védelmet és `+15% / +30%` bónusz sebzést ad rájuk!
 3. **3D Emeleti hálószoba (`EMELETI HÁLÓSZOBA`) — `[E]` interakciók & „Új kocsma nyitása” (Tapasztalat elköltése):**
    - A játékos `WASD` (vagy nyilak) segítségével sétál a Kocsmárossal a kocsma fölötti padlástéri szobában (fapadló, ferde tetőgerendák / szarufák, szőnyeg, zöld mezőre néző ablak, éjjeli gyertya, Parafatabla, íróasztal és ágy).
    - A 3 interaktív tárgy bármelyikéhez közel sétálva megjelenik fölötte egy lebegő **`[E]`** jelzés — **kizárólag az `[E]` billentyű megnyomása** indítja az interakciót:
@@ -141,7 +143,8 @@ A játék két szervesen összekapcsolt fázisra oszlik: **Esti műszak (`1. NAP
 
 ### Kamera
 - Emelt izometrikus 3/4 dióráma nézet (`FOV 40°`, VSync-szinkronizált sima mozgás).
-- **Zoom:** egérgörgő (`15–35` lent a kocsmában, `11,5–18,5` fent az emeleti szobában).
+- **Zoom:** egérgörgő (`15–50` lent a kocsmában, `11,5–18,5` fent az emeleti szobában).
+- **1 kattintásos „Teljes Kocsma” nézet (`[F]` vagy `🗺 [F]` gomb):** egyetlen kattintással/gombnyomással beállítja a kamerát úgy, hogy az összes megnyitott szoba (Főterem + VIP + Pince) egyetlen képernyőn, kényelmesen áttekinthető legyen!
 - **Pan:** egér húzás (1:1 talaj-síkra vetített) lent a kocsmában.
 - **Kamerakövetés:** `[C]` billentyűvel vagy a `MENÜ`-ben kapcsolható.
 
@@ -164,8 +167,8 @@ Minden vendég feje felett két 2D állapotjelző sáv lebeg:
 2. **Kiszolgáltság (arany/borostyán sáv):** `0% → 100%` telítődéskor a vendég elégedetten kitántorog.
 
 ### Találati és Hírnév-túlélési szabályok
-- **Gyengeség-találat (arany szikra):** a vendég saját italgyengesége **azonnal átlépi a Tűréshatár pajzsot**, és `1,15×` szorzóval közvetlenül a Kiszolgáltság sávot tölti.
-- **Teljes ital-immunitás („Kiköpik!”):** a **Főúri Báró** `100%`-ban immunis a **Sörre**, a **Hölgy** pedig `100%`-ban immunis a **Pálinkára** — meg se isszák, kiköpik (`0` sebzés, külön köpés-hang és `IMMUNIS!` beszólás).
+- **Gyengeség-találat (arany szikra):** a vendég saját italgyengesége **azonnal átlépi a Tűréshatár pajzsot**, és **`+65%` (`1,65×`)** szorzóval közvetlenül a Kiszolgáltság sávot tölti.
+- **Puha ital-ellenállás (*No Lock & Key*):** a **Főúri Báró** a **Sörnek**, a **Hölgy** pedig a **Pálinkának** erősen ellenáll — nem `0%`-os fal, hanem **`-75%` hatás (`0,25×`)** amíg áll a Tűréshatár pajzsa, és **`-55%` (`0,45×`)** pajzstörés után! Így sosem ragadhatsz meg matematikai zsákutcában, de az okos vegyes védelem továbbra is hatalmas előny.
 - **Sör-megszokás (3 naponta nő!):** minden vendégtípusnál számolódik, hány napja jár az aktuális kocsmádba. Minden **3. látogatott nap** után a szervezetük hozzászokik a sörhöz (**`-25%` → `-45%` → `-65%` → `-80%` Sör hatás**; pl. *„Már 3 napja ugyanezt a sört iszom, meg se kottyan!”*), a fejük felett **`SÖR -XX%`** jelvény jelenik meg, és új italtornyok (Pálinkatapult, Koktélágyú, Rumos-ágyú) bevetésére kényszerít! Új kocsma nyitásakor lenullázódik.
 - **Nem-gyengeség találat:** először a Tűréshatár pajzsot bontja. `0`-nál **Pajzstörés** animáció + hangeffekt történik, utána minden ital teljes értékkel tölti a Kiszolgáltságot.
 - **Kiszolgálás (`100%`):** a vendég ünnepelve kilép, arany csillag- és habrészecskékkel jutalmaz, **Aranyat** (különleges vendégek és a Boss plusz **Hírnevet** is) ad, és megóvja a kocsma jó hírét.
@@ -211,13 +214,13 @@ Kezdetben csak a **Sörágyú (1. szint)** érhető el; a többi torony, támoga
 
 ### Vendég archetípusok
 
-| Vendég | Kategória fül | Megjelenési feltétel | Gyengeség | Teljes immunitás | Tűréshatár | Sebesség | Jutalom | Kiszökés / Különlegesség |
+| Vendég | Kategória fül | Megjelenési feltétel | Gyengeség | Ellenállás (`-75% / -55%`) | Tűréshatár | Sebesség | Jutalom | Kiszökés / Különlegesség |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Melós** | Melósok | 1. Naptól (alap csehó) | Pálinka | — | `18` (Magas) | `1,55` (Lassú) | `15g` | **`-4 Hírnév`** + dühös beszólás. Az egyetlen alap vendég felújítás nélkül. |
-| **Hölgy** | Nemesek | **`Aranykeretes Tükör`** után | Koktél | **Pálinka** *(kiköpi, 0 hatás!)* | `11` (Alacsony) | `2,35` (Gyors) | `16g` | **`-4 Hírnév`** + dühös beszólás. Pálinkát meg se issza! |
+| **Hölgy** | Nemesek | **`Aranykeretes Tükör`** után | Koktél | **Pálinka** *(-75% / -55%)* | `11` (Alacsony) | `2,35` (Gyors) | `16g` | **`-4 Hírnév`** + dühös beszólás. A pálinkát alig bírja meginni! |
 | **Hiú Dandy** | Nemesek | **`Csillárok I–II`** után | Koktél | — | `18` (Magas) | `2,15` (Fürge) | `34g` + **`+1 Hírnév`** | **`-9 Hírnév`!** A tükörnél megáll `2,4 mp`-re igazgatni magát, józanul súlyos pletykát terjeszt! |
 | **Úriember** | Úriemberek | **`Asztalok és padok`** után | Rum | — | `16` (Közepes) | `1,85` (Közepes) | `19g` | **`-5 Hírnév`** + dühös beszólás. Asztalok nélkül nem tér be! |
-| **Főúri Báró** | Úriemberek | **`Bársonyos Székek`** után | Rum | **Sör** *(kiköpi, 0 hatás!)* | `36` (Óriási) | `1,32` (Lomha) | `46g` + **`+2 Hírnév`** | **`-12 Hírnév`!** A közönséges sört meg se issza, kiköpi! |
+| **Főúri Báró** | Úriemberek | **`Bársonyos Székek`** után | Rum | **Sör** *(-75% / -55%)* | `36` (Óriási) | `1,32` (Lomha) | `46g` + **`+2 Hírnév`** | **`-12 Hírnév`!** A közönséges sör alig hat rá! |
 | **Adóbehajtó** | Speciális | 3. Naptól *(Szaúd-Arábia: 1. Nap)* | Rum | — | `15` (Közepes) | `2,05` (Fürge) | `28g` | **`-3 Hírnév`** és józanul a pulthoz érve **`45` Aranyat is lop** a kasszából! |
 | **Agresszív iszákos** | Speciális | 2. Naptól *(ha nincs `Házirend`)* | Rum | — | `30` (Nagyon magas) | `1,40` (Lassú) | `26g` | **`-7 Hírnév`**. **PROVOKÁL:** minden italtorony kizárólag őt támadja! |
 | **Büdös alkesz** | Speciális | 2. Naptól *(ha nincs `Mosdó`)* | Koktél | — | `14` (Közepes) | `1,95` (Fürge) | `22g` | **`-5 Hírnév`**. **BŰZ-KERGETÉS:** az előtte haladó vendégek **`+55%`-kal felgyorsulnak**! |
@@ -300,7 +303,22 @@ Minden fejlesztési fa több mint **2× akkora** lett: a nagy mérföldkövek me
   - `Mester Csapoló` (0/5, `4+3r XP`): `+8%`/szint alap italhatás minden italtoronynak örökre.
 - **II. Fejezet (Jobb oldal — 4 független Aktív & Mester Képesség):**
   - `A ház ajándéka` (0/4, `4+3r XP`), `Záróra-kolomp` (0/4, `5+3r XP`), `Óriáshordó` (0/4, `6+4r XP`).
-  - **`Főnök Tekintélye`** (0/3, `10 / 18 / 26 XP` — **Mester Képesség!**): a Házigazda Aurád (valamint a Záróra-kolomp és Óriáshordó) azonnal **megtöri a 11. naptól érkező `Acélgyomor` (-85% sebzés) védelmet**, és `2–3.` szinten `+15% / +30%` extra sebzést ad rájuk!
+  - **`Főnök Tekintélye`** (0/3, `10 / 18 / 26 XP` — **Mester Képesség!**): a Házigazda Aurád (valamint a Záróra-kolomp és Óriáshordó) azonnal **megtöri a 11. naptól érkező `Acélgyomor` (-65% sebzés) védelmet**, és `2–3.` szinten `+15% / +30%` extra sebzést ad rájuk!
+
+---
+
+## 10b. Kocsmai Takarékpénztár / Kamat-Széf (`#bank-modal`)
+
+A felső HUD-on és az Emeleti hálószobában is elérhető **`SZÉF`** gomb nyitja meg a **Kocsmai Takarékpénztárat**, ahol valódi stratégiai kockázatvállalással növelheted az Aranyadat:
+- **Szabad összegű befizetés & kivétel:** bármennyi Aranyat — **akár az összes (`100%`) pénzedet is** — betehetsz a széfbe (`+25g / +50g / +100g / Összes` vagy egyedi összeg), és bármikor kivehetsz belőle.
+- **Alapkamat és Hűség-sorozat:** minden sikeresen túlélt éjszaka után reggel automatikusan kamatozik a bent hagyott Arany (**`10%`/nap** alap kamat). Ha idő előtt kiveszel a széfből, a **hűség-sorozatod `0`-ra nullázódik**!
+- **Előre látható Kamat-Események (`1,5×` / `2×` / `3×`):** a széf naptárában előre látszanak a kiemelt kamatnapok és a tartási követelményük:
+  - **3. Nap reggel — `Piaci Fellendülés`:** **`1,5×` (`15%`)** *(min. `1` nap bent tartás)*
+  - **5. Nap reggel — `Vásárnap — DUPLA KAMAT!`:** **`2×` (`20%`)** *(min. `2` nap bent tartás)*
+  - **7. Nap reggel — `Borkereskedők Konvoja`:** **`2×` (`20%`)** *(min. `2` nap bent tartás)*
+  - **10. Nap reggel — `Arany Jubileum — TRIPLA KAMAT!`:** **`3×` (`30%`)** *(min. `3` nap bent tartás)*
+  - **Minden további 5. napon (`15., 20., ...`):** **`2,5×` (`25%`)** *(min. `2` nap bent tartás)*
+- Új kocsma nyitásakor vagy csődnél a széf tartalma is nullázódik (az adott kocsmához kötött gazdasági kockázat!).
 
 ---
 
@@ -324,9 +342,9 @@ Amint a játékos feloldja a **VIP Különterem** felújítást a Parafatablán,
 
 ### Esti HUD (Kocsma — `18:00`–`04:00`)
 - **Főmenü:** `Folytatás — X. nap (18:00) ▶` (vagy új mentésnél `Új játék indítása — Világtérkép ▶`), `Emeleti hálószoba`, **`Új játék (0-ról)`** (teljes mentés-törlés megerősítő ablakkal, 0 XP, üres Vendéglista, friss Világtérkép és 7 lépéses tutorial!), valamint `Útmutató újrajátszása`.
-- **Bal felső sarok:** Szegecselt fa/vas jelvények — `HÍRNÉV` (életben maradás + fejlesztési valuta, `10` alatt pirosan lüktet!) és `ARANY`.
-- **Felső közép:** Láncokon függő **`X. NAP • HH:MM`** óra-tábla, műszak-előrehaladási sávval és napszak-címkével.
-- **Jobb felső sarok:** 1 gombos sebességváltó (`1x → 2x → 3x → 4x`), mellette **Szünet / Folytatás (`⏸ / ▶`)** gomb + `MENÜ` gomb.
+- **Bal felső sarok:** Szegecselt fa/vas jelvények — `HÍRNÉV` (életben maradás + fejlesztési valuta, `10` alatt pirosan lüktet!), `ARANY` és a kattintható **`SZÉF`** (Kocsmai Takarékpénztár).
+- **Felső közép:** Láncokon függő **`X. NAP • HH:MM`** óra-tábla, műszak-előrehaladási sávval, napszak-címkével, napi esemény-jelvénnyel és a lebegő **Esti Előrejelzés** sávval.
+- **Jobb felső sarok:** **`🗺 [F]` Teljes Kocsma nézet** gomb, 1 gombos sebességváltó (**`0.5x → 1x → 2x → 3x → 4x`** — `0.5x` lassított móddal!), mellette **Szünet / Folytatás (`⏸ / ▶`)** gomb (**teljes szünet-tervezéssel:** szünet alatt is azonnal építhetsz, fejleszthetsz, eladhatsz és célzást válthatsz!) + `MENÜ` gomb.
 - **Bal alsó sarok:** `VENDÉGLISTA` könyv gomb.
 - **Alsó közép:** Feloldott italtornyok és állomások pergamen kártyái.
 - **Jobb alsó sarok:** `KOCSMÁROS KÉPESSÉGEK` — 3 kerek arany medál (feloldásig lakattal, utána köríves CD-jelzővel).
@@ -342,7 +360,8 @@ Amint a játékos feloldja a **VIP Különterem** felújítást a Parafatablán,
 | `E` | **Emeleti hálószobában:** Parafatabla / Kézikönyv / Ágy • **Kocsmában:** Kocsmaajtó kinyitása (előkészületi fázisban a `BEJÁRAT`-nál), VIP Szerencseautomata pörgetése, vagy gyorsépítés a legközelebbi szabad padra |
 | `1 / 2 / 3` | Feloldott aktív Kocsmáros képességek elsütése |
 | `C` | Kamerakövetés be/ki a Kocsmárosra |
-| `Szóköz` | Szünet be/ki az esti műszakban |
+| `F` | 1 kattintásos „Teljes Kocsma” kamera-nézet ki/be (minden feloldott szoba egyszerre látható!) |
+| `Szóköz` | Szünet be/ki az esti műszakban (Szünet-tervezés: építés, fejlesztés, eladás és célzás működik szünetben is!) |
 | `Egér húzás` / `Görgő` | Kamera mozgatás és zoom |
 | `Jobb klikk` / `ESC` | Építés megszakítása / nyitott modál (Parafatabla, Kézikönyv, Vendéglista, Menü) bezárása |
 

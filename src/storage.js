@@ -1,10 +1,12 @@
 // Perzisztens meta-haladás (Hírnév, 3 füles Képességfa, fizikai kocsma-felújítások és tutorial állapot)
 import {
   GUEST_TYPES,
+  REGION_MILESTONES,
   SKILL_TREE_NODES,
   SLOT_BUFFS,
   STARTING_HIRNEV,
   WORLD_REGIONS,
+  getBankPayoutRate,
   getBeerAdaptation,
   getSlotSpinCost,
 } from './config.js';
@@ -88,12 +90,16 @@ const DEFAULT_SAVE = {
   // Jelenlegi kocsma állapota (napról napra megmarad, csak „Új kocsma nyitása”-kor nullázódik!)
   tavernGold: null,
   tavernTowers: [],
+  bankBalance: 0, // Kocsmai Takarékpénztár (bármennyi Arany berakható — akár 100% is!)
+  bankHoldStreak: 0, // Hány egymást követő napja van bent kivétel nélkül (2×/3× kamat-eseményekhez!)
+  lastBankPayout: null,
   slotSpins: 0,
   slotBuffs: {},
   guestDaysSeen: {}, // Jelenlegi kocsmában hány napon át járt ide az adott vendégtípus (3 naponta +Sör-megszokás!)
   lastEventId: null, // Utolsó napi esemény ID (hogy ne ismétlődjön pontosan ugyanaz kétszer egymás után)
-  // Örökös Arany Jackpot áldások (megmaradnak „Új kocsma nyitása” után is!)
+  // Örökös Arany Jackpot áldások & Országonkénti Mérföldkő-jutalmak (megmaradnak „Új kocsma nyitása” után is!)
   permanentJackpots: {},
+  claimedMilestones: {}, // { 'magyarorszag:3': true, ... }
 };
 
 export class MetaStorage {
@@ -485,11 +491,109 @@ export class MetaStorage {
   }
 
   getGuestBeerAdaptation(guestType) {
-    // Ha már 100%-ban immunis a sörre (pl. Főúri Báró) vagy a Sör a gyengéje (Fociszurkoló), nem kap Sör-megszokást
-    if (GUEST_TYPES[guestType]?.immuneDrink === 'sor' || GUEST_TYPES[guestType]?.weakness === 'sor') {
+    // Ha eleve erősen ellenáll a sörnek (pl. Főúri Báró) vagy a Sör a gyengéje (Fociszurkoló), nem kap Sör-megszokást
+    if (
+      GUEST_TYPES[guestType]?.resistDrink === 'sor' ||
+      GUEST_TYPES[guestType]?.immuneDrink === 'sor' ||
+      GUEST_TYPES[guestType]?.weakness === 'sor'
+    ) {
       return { daysSeen: this.getGuestDaysSeen(guestType), tier: 0, resistPct: 0, mult: 1.0 };
     }
     return getBeerAdaptation(this.getGuestDaysSeen(guestType));
+  }
+
+  // --- KOCSMAI TAKARÉKPÉNZTÁR / KAMAT-SZÉF ---
+  getBankBalance() {
+    return Math.max(0, Math.floor(this.data.bankBalance || 0));
+  }
+
+  getBankHoldStreak() {
+    return Math.max(0, Math.floor(this.data.bankHoldStreak || 0));
+  }
+
+  getLastBankPayout() {
+    return this.data.lastBankPayout || null;
+  }
+
+  depositToBank(amount) {
+    const amt = Math.max(0, Math.floor(amount));
+    if (amt <= 0) return 0;
+    this.data.bankBalance = this.getBankBalance() + amt;
+    this.save();
+    return amt;
+  }
+
+  withdrawFromBank(amount) {
+    const cur = this.getBankBalance();
+    const amt = Math.max(0, Math.min(cur, Math.floor(amount)));
+    if (amt <= 0) return 0;
+    this.data.bankBalance = cur - amt;
+    // Korai kivétel lenullázza a hűség-sorozatot (stratégiai kockázat a 2×/3× kamat-eseményekhez!)
+    this.data.bankHoldStreak = 0;
+    this.save();
+    return amt;
+  }
+
+  applyMorningBankInterest(targetDay) {
+    const bal = this.getBankBalance();
+    if (bal <= 0) {
+      this.data.bankHoldStreak = 0;
+      this.data.lastBankPayout = null;
+      this.save();
+      return null;
+    }
+    const nextStreak = this.getBankHoldStreak() + 1;
+    const { rate, event, bonusTriggered } = getBankPayoutRate(targetDay, nextStreak);
+    const interest = Math.max(1, Math.round(bal * rate));
+    this.data.bankBalance = bal + interest;
+    this.data.bankHoldStreak = nextStreak;
+    const payout = {
+      day: targetDay,
+      principal: bal,
+      interest,
+      newBalance: this.data.bankBalance,
+      rate,
+      ratePct: Math.round(rate * 100),
+      eventTitle: bonusTriggered && event ? event.title : null,
+      eventBadge: bonusTriggered && event ? event.badge : null,
+      streak: nextStreak,
+    };
+    this.data.lastBankPayout = payout;
+    this.save();
+    return payout;
+  }
+
+  // --- ORSZÁGONKÉNTI MÉRFÖLDKŐ-JUTALMAK (3., 5., 8., 10. NAP = EGYSZERI NAGY XP!) ---
+  isMilestoneClaimed(regionId, day) {
+    return Boolean(this.data.claimedMilestones?.[`${regionId}:${day}`]);
+  }
+
+  getRegionMilestoneStatus(regionId) {
+    const list = REGION_MILESTONES[regionId] || REGION_MILESTONES.magyarorszag || [];
+    return list.map((m) => ({
+      ...m,
+      claimed: this.isMilestoneClaimed(regionId, m.day),
+    }));
+  }
+
+  claimMilestonesForDay(regionId, survivedDay) {
+    const list = REGION_MILESTONES[regionId] || [];
+    if (!this.data.claimedMilestones) this.data.claimedMilestones = {};
+    const claimedList = [];
+    let totalXp = 0;
+    for (const m of list) {
+      const key = `${regionId}:${m.day}`;
+      if (survivedDay >= m.day && !this.data.claimedMilestones[key]) {
+        this.data.claimedMilestones[key] = true;
+        claimedList.push(m);
+        totalXp += m.xp;
+      }
+    }
+    if (totalXp > 0) {
+      this.data.xp = (this.data.xp || 0) + totalXp;
+      this.save();
+    }
+    return { totalXp, claimedList };
   }
 
   getLastEventId() {
@@ -546,6 +650,9 @@ export class MetaStorage {
     this.data.currentDay = 1;
     this.data.tavernGold = null;
     this.data.tavernTowers = [];
+    this.data.bankBalance = 0;
+    this.data.bankHoldStreak = 0;
+    this.data.lastBankPayout = null;
     this.data.slotSpins = 0;
     this.data.slotBuffs = {};
     this.data.guestDaysSeen = {};

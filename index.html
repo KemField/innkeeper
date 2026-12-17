@@ -126,6 +126,13 @@
               <strong id="up-xp">0</strong>
             </div>
           </div>
+          <button id="btn-up-bank" class="rivet-badge stat-bank clickable-badge" title="Kocsmai Takarékpénztár — Rakj be bármennyi Aranyat kamatra (akár az összes pénzedet!), és használd ki a 2×/3× kamat-eseményeket!">
+            <span class="badge-overflow-icon" id="icon-up-bank"></span>
+            <div class="rivet-badge-inner">
+              <span class="stat-label">SZÉF:</span>
+              <strong id="up-bank-val">0g</strong>
+            </div>
+          </button>
         </div>
         <div id="up-buffs-strip" class="active-buffs-strip"></div>
       </div>
@@ -171,6 +178,7 @@
         <div class="sleep-stat"><span id="sleep-hirnev-label">Szerzett Hírnév</span><strong id="sleep-hirnev">+0</strong></div>
         <div class="sleep-stat"><span id="sleep-third-label">Záróra</span><strong id="sleep-clock">04:00</strong></div>
       </div>
+      <div id="sleep-analytics" class="shift-analytics-box hidden"></div>
     </div>
   </div>
 
@@ -236,6 +244,14 @@
               <strong id="hud-gold">155</strong>
             </div>
           </div>
+
+          <button id="btn-hud-bank" class="rivet-badge stat-bank clickable-badge" title="Kocsmai Takarékpénztár — Tegyél be bármennyi Aranyat kamatra (10%/nap + 1,5×/2×/3× kamat-események)!">
+            <span class="badge-overflow-icon" id="icon-hud-bank"></span>
+            <div class="rivet-badge-inner">
+              <span class="stat-label">SZÉF:</span>
+              <strong id="hud-bank-val">0g</strong>
+            </div>
+          </button>
         </div>
         <div id="hud-buffs-strip" class="active-buffs-strip"></div>
       </div>
@@ -253,17 +269,21 @@
           </div>
           <span id="hud-phase" class="shift-phase-pill">Esti nyitás</span>
           <div id="hud-event-pill" class="hud-event-pill hidden"></div>
+          <div id="shift-forecast-bar" class="shift-forecast-bar hidden"></div>
           <button id="btn-after-hours-upstairs" class="after-hours-btn hidden">
             04:00 Záróra — Fel az Emeleti hálószobába ➔
           </button>
         </div>
       </div>
 
-      <!-- Jobb felső sarok: 1 gombos sebességváltó (1x→2x→3x→4x) + Szünet gomb + MENÜ -->
+      <!-- Jobb felső sarok: Teljes Kocsma kamera [F] + 0.5x–4x sebességváltó + Szünet + MENÜ -->
       <div class="top-right-actions">
+        <button id="btn-cam-overview" class="overview-cam-btn" title="1 kattintásos Teljes Kocsma nézet [F] — minden nyitott szoba egy képernyőn!">
+          🗺 [F]
+        </button>
         <div id="speed-control" class="speed-bar">
-          <button id="btn-speed-cycle" class="speed-seg speed-cycle-btn active" title="Játéksebesség váltása kattintásra (1x → 2x → 3x → 4x)">1x</button>
-          <button id="btn-hud-pause" class="speed-seg pause-toggle-btn" title="Szünet / Folytatás (Szóköz)">⏸</button>
+          <button id="btn-speed-cycle" class="speed-seg speed-cycle-btn active" title="Játéksebesség váltása kattintásra (0.5x → 1x → 2x → 3x → 4x)">1x</button>
+          <button id="btn-hud-pause" class="speed-seg pause-toggle-btn" title="Szünet / Tervezés mód (Szóköz — szünetben is építhetsz és fejleszthetsz!)">⏸</button>
         </div>
         <button id="btn-hud-menu" class="menu-plaque-btn" title="Játékmenü, Kamerakövetés, Hang">
           MENÜ
@@ -271,8 +291,8 @@
       </div>
     </header>
 
-    <!-- Szünet jelző sáv (ha Szóközzel megállítottad) -->
-    <div id="paused-pill" class="hidden">SZÜNET — Nyomd meg a Szóközt a folytatáshoz</div>
+    <!-- Szünet jelző sáv (Teljes Tervezés Mód!) -->
+    <div id="paused-pill" class="hidden">SZÜNET (TERVEZÉS MÓD) — Nyugodtan építs, fejlessz és állíts célzást! • Folytatás: Szóköz</div>
 
     <!-- Építési segédlet sáv -->
     <div id="build-hint" class="hidden">
@@ -697,6 +717,69 @@
     </div>
   </div>
 
+  <!-- KOCSMAI TAKARÉKPÉNZTÁR / KAMAT-SZÉF MODÁL -->
+  <div id="bank-modal" class="modal-backdrop hidden">
+    <div class="wood-panel bank-modal-card">
+      <div class="bank-modal-header">
+        <div class="emblem-badge">KOCSMAI TAKARÉKPÉNZTÁR • KAMAT-SZÉF</div>
+        <button id="btn-close-bank" class="st-close-btn" title="Bezárás (ESC)">✕</button>
+      </div>
+      <h2 class="modal-title">Befektetés &amp; Kamat-Események</h2>
+      <p class="menu-subtitle">
+        Bármennyi Aranyat betehetsz a széfbe — akár az <strong>összes pénzedet</strong> is! Minden túlélt éjszaka után kamatozik, és ha <strong>nem veszed ki</strong> a nagy kamat-események előtt, <strong>1,5× / 2× / 3×</strong> szorzót kapsz!
+      </p>
+
+      <div class="bank-summary-row">
+        <div class="bank-stat-card">
+          <span>Készpénz (Kassza)</span>
+          <strong id="bank-cash-val">0 Arany</strong>
+        </div>
+        <div class="bank-stat-card is-vault">
+          <span>Széfben lévő tőke</span>
+          <strong id="bank-vault-val">0 Arany</strong>
+        </div>
+        <div class="bank-stat-card is-streak">
+          <span>Kivétel nélküli sorozat</span>
+          <strong id="bank-streak-val">0 nap</strong>
+        </div>
+      </div>
+
+      <div id="bank-tomorrow-preview" class="bank-tomorrow-box"></div>
+
+      <div class="bank-controls-grid">
+        <div class="bank-ctrl-col">
+          <h4>Befizetés a széfbe</h4>
+          <div class="bank-btn-row">
+            <button class="iron-btn bank-act-btn" data-bank-dep="25">+25g</button>
+            <button class="iron-btn bank-act-btn" data-bank-dep="50">+50g</button>
+            <button class="iron-btn bank-act-btn" data-bank-dep="100">+100g</button>
+            <button class="iron-btn primary-btn bank-act-btn" data-bank-dep="all">Összes</button>
+          </div>
+          <div class="bank-custom-row">
+            <input id="bank-custom-input" type="number" min="1" step="5" placeholder="Egyedi összeg..." />
+            <button id="btn-bank-custom-dep" class="iron-btn primary-btn">Berakás</button>
+          </div>
+        </div>
+
+        <div class="bank-ctrl-col">
+          <h4>Kivétel a kasszába</h4>
+          <div class="bank-btn-row">
+            <button class="iron-btn bank-act-btn" data-bank-wd="25">-25g</button>
+            <button class="iron-btn bank-act-btn" data-bank-wd="50">-50g</button>
+            <button class="iron-btn bank-act-btn" data-bank-wd="100">-100g</button>
+            <button class="iron-btn danger-btn bank-act-btn" data-bank-wd="all">Összes ki</button>
+          </div>
+          <div class="bank-wd-warn">⚠ Kivételkor lenullázódik a hűség-sorozatod (a 2×/3× bónuszhoz bent kell hagyni)!</div>
+        </div>
+      </div>
+
+      <div class="bank-schedule-section">
+        <h4>Közelgő Kamat-naptár &amp; Bónusz Események</h4>
+        <div id="bank-schedule-list" class="bank-schedule-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Játékmenü (MENÜ gomb) modális ablak -->
   <div id="pause-menu-modal" class="modal-backdrop hidden">
     <div class="wood-panel pause-menu-card">
@@ -741,6 +824,8 @@
           <strong id="bankrupt-new-hirnev">0</strong>
         </div>
       </div>
+
+      <div id="bankrupt-analytics" class="shift-analytics-box hidden"></div>
 
       <div class="prestige-compare">
         <div class="prestige-col prestige-reset-col">
