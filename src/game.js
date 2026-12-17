@@ -1972,7 +1972,7 @@ export class TavernGame {
     }
   }
 
-  // Ital hatásának alkalmazása: Puha ellenállás (-75% / -55% megtört pajzsnál), +65% Gyengeség bónusz, 6 Szinergia-híd + 3-ágú módosítók!
+  // Ital hatásának alkalmazása: Puha ellenállás (-75% / -55% megtört pajzsnál), Gyengeség pajzs-átütés (1,0× normál hatásfok), 6 Szinergia-híd + 3-ágú módosítók!
   applyDrinkHit(guest, drinkType, tolDmg, intoxDmg, pathMods = null, sourceTower = null) {
     if (guest.state !== 'walking') return;
     const bonuses = this.storage.getBonuses();
@@ -2114,8 +2114,8 @@ export class TavernGame {
 
     let trackedImpact = 0;
     if (isWeakness && !ironWillActive) {
-      // GYENGESÉG: +65% bónusz és arany szikrával azonnal átlépi a Tűréshatár pajzsot!
-      const gain = intoxDmg * 1.65 * mult;
+      // GYENGESÉG: arany szikrával azonnal átlépi a kék Tűréshatár pajzsot (1,0× — azonos hatásfokkal, mint pajzstörés után)!
+      const gain = intoxDmg * mult;
       trackedImpact = gain;
       guest.intoxication = Math.min(guest.maxIntoxication, guest.intoxication + gain);
       this.particles.burstDrinkSplash(guest.mesh.position, 0xffd740, 6);

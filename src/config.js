@@ -701,7 +701,7 @@ export const GUEST_TYPES = {
     scale: 0.96,
     callouts: ['Mily fenséges!', 'Valami különlegeset!', 'Hukk... jaj!', 'Pompás íz!'],
     mysteryDescription: 'Finom ízlésű, gyors léptű nemesi vendég, aki csak az Aranykeretes Tükör után tér be. A tömény PÁLINKÁRA erősen ellenálló (-75% hatás, megtört pajzsnál -55%)! Egy Rendelésfelvevő pult felfedi a valódi gyengéjét.',
-    description: 'Finom ízlésű, gyors léptű nemes, akit az Aranykeretes Tükör csalt be. A PÁLINKÁRA erősen ellenálló (-75%, pajzstörés után -55%), viszont a gyümölcsös Koktéloktól pillanatok alatt elégedetté válik (+65% bónusz)!',
+    description: 'Finom ízlésű, gyors léptű nemes, akit az Aranykeretes Tükör csalt be. A PÁLINKÁRA erősen ellenálló (-75%, pajzstörés után -55%), viszont a gyümölcsös Koktélok azonnal átlépik a kék Tűréshatár pajzsát!',
   },
   uriember: {
     id: 'uriember',
@@ -831,7 +831,7 @@ export const GUEST_TYPES = {
     scale: 1.14,
     callouts: ['Micsoda kényelem!', 'Királyi kiszolgálást!', 'Ez a bársony… fenséges!', 'Csapos, a legjobbat!'],
     mysteryDescription: 'Tekintélyes főnemes szőrmegalléros köpenyben. A közönséges SÖRRE erősen ellenálló (-75% hatás, megtört pajzsnál -55%)! Ha józanul a pulthoz ér, -12 Hírnevet visz el, de kiszolgálva szép jutalmat ad (+2 Hírnév)!',
-    description: 'A Bársonyos Székek hírére érkezett főnemes! A SÖRRE erősen ellenálló (-75%, pajzstörés után -55%) és józanul -12 Hírnevet visz el, viszont érlelt Rummal hamar megpuhul (+65% bónusz), és 46 Aranyat + 2 Hírnevet hagy hátra!',
+    description: 'A Bársonyos Székek hírére érkezett főnemes! A SÖRRE erősen ellenálló (-75%, pajzstörés után -55%) és józanul -12 Hírnevet visz el, viszont az érlelt Rum azonnal átlépi a kék Tűréshatár pajzsát, és 46 Aranyat + 2 Hírnevet hagy hátra!',
   },
   boss: {
     id: 'boss',

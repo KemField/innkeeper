@@ -167,7 +167,7 @@ Minden vendég feje felett két 2D állapotjelző sáv lebeg:
 2. **Kiszolgáltság (arany/borostyán sáv):** `0% → 100%` telítődéskor a vendég elégedetten kitántorog.
 
 ### Találati és Hírnév-túlélési szabályok
-- **Gyengeség-találat (arany szikra):** a vendég saját italgyengesége **azonnal átlépi a Tűréshatár pajzsot**, és **`+65%` (`1,65×`)** szorzóval közvetlenül a Kiszolgáltság sávot tölti.
+- **Gyengeség-találat (arany szikra):** a vendég kedvenc itala **azonnal átlépi a felső kék Tűréshatár pajzsot**, és **ugyanazzal a normál (`1,0×`) hatásfokkal** közvetlenül a Kiszolgáltság sávot tölti (nincs extra sebzésszorzója).
 - **Puha ital-ellenállás (*No Lock & Key*):** a **Főúri Báró** a **Sörnek**, a **Hölgy** pedig a **Pálinkának** erősen ellenáll — nem `0%`-os fal, hanem **`-75%` hatás (`0,25×`)** amíg áll a Tűréshatár pajzsa, és **`-55%` (`0,45×`)** pajzstörés után! Így sosem ragadhatsz meg matematikai zsákutcában, de az okos vegyes védelem továbbra is hatalmas előny.
 - **Sör-megszokás (3 naponta nő!):** minden vendégtípusnál számolódik, hány napja jár az aktuális kocsmádba. Minden **3. látogatott nap** után a szervezetük hozzászokik a sörhöz (**`-25%` → `-45%` → `-65%` → `-80%` Sör hatás**; pl. *„Már 3 napja ugyanezt a sört iszom, meg se kottyan!”*), a fejük felett **`SÖR -XX%`** jelvény jelenik meg, és új italtornyok (Pálinkatapult, Koktélágyú, Rumos-ágyú) bevetésére kényszerít! Új kocsma nyitásakor lenullázódik.
 - **Nem-gyengeség találat:** először a Tűréshatár pajzsot bontja. `0`-nál **Pajzstörés** animáció + hangeffekt történik, utána minden ital teljes értékkel tölti a Kiszolgáltságot.

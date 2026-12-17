@@ -1559,7 +1559,7 @@ export class TavernUI {
         const lines = [
           `Ma várható: <strong>${cnt} vendég</strong> • Hírnév-büntetés: <strong>-${gSpec.hirnevDamage || 4}</strong>`,
           weakKnown
-            ? `Gyengeség: <strong style="color:#ffd866">${wDrink} (+65% hatás, átüti a pajzsot!)</strong>`
+            ? `Gyengeség: <strong style="color:#ffd866">${wDrink} (átlépi a kék pajzsot, normál hatásfokkal!)</strong>`
             : `Gyengeség: <strong>?</strong> (Rendelésfelvevő pulttal fedd fel!)`,
         ];
         if (rDrink) {
@@ -2549,7 +2549,7 @@ export class TavernUI {
         'A gyengeség-ital azonnal átüti a kék Alkohol tűrés csíkot!',
       ]);
       this.el.tutBody.innerHTML =
-        'Látod a <strong>(?) jelet</strong> a vendég feje fölött? Minden vendégtípus gyenge egy bizonyos italra (pl. Melós → <strong>Pálinka</strong>, Hölgy → <strong>Koktél</strong>, Úriember → <strong>Rum</strong>)! A gyengesége <strong>+65% erővel azonnal átugorja a felső kék Tűréshatárt</strong>! Később a <strong>Rendelésfelvevő pult</strong> felfedi a ? ikont, és vigyázz: egyes vendégek bizonyos italoknak <strong>erősen ellenállnak (-75%)</strong>, a sört pedig 3 nap után megszokják!';
+        'Látod a <strong>(?) jelet</strong> a vendég feje fölött? Minden vendégtípus gyenge egy bizonyos italra (pl. Melós → <strong>Pálinka</strong>, Hölgy → <strong>Koktél</strong>, Úriember → <strong>Rum</strong>)! A gyengesége <strong>azonnal átugorja a felső kék Tűréshatárt</strong>, és ugyanazzal a hatásfokkal egyből a Kiszolgáltság csíkját tölti! Később a <strong>Rendelésfelvevő pult</strong> felfedi a ? ikont, és vigyázz: egyes vendégek bizonyos italoknak <strong>erősen ellenállnak (-75%)</strong>, a sört pedig 3 nap után megszokják!';
       this.el.tutCircleTag.textContent = 'Gyengeség (?)';
       this.el.tutActions.classList.remove('hidden');
       this.el.btnTutContinue.textContent = 'Tovább ➔';
