@@ -843,6 +843,7 @@ export class TavernUI {
       menuBestDay: document.getElementById('menu-best-day'),
       menuServed: document.getElementById('menu-served'),
       btnStartRun: document.getElementById('btn-start-run'),
+      btnMenuHandbook: document.getElementById('btn-menu-handbook'),
       btnMenuSkills: document.getElementById('btn-menu-skills'),
       btnNewGameZero: document.getElementById('btn-new-game-zero'),
       btnReplayTutorial: document.getElementById('btn-replay-tutorial'),
@@ -940,6 +941,7 @@ export class TavernUI {
     this.slotTimers = [];
     this.selectedSkillId = 'padloDeszkak';
     this.selectedHandbookSkillId = 'furgeLeptek';
+    this.handbookReturnTo = null;
     this.selectedMapRegionId = this.storage.getRegionId();
     this.activeSkillTab = 'tavern';
     this.activeTurretTreeId = 'sorcsap';
@@ -1243,6 +1245,9 @@ export class TavernUI {
         <button id="btn-world-map-confirm" class="iron-btn primary-btn large-btn">
           Kocsma megnyitása itt! (1. NAP)
         </button>
+        <button id="btn-world-map-handbook" class="iron-btn xp-btn wm-handbook-btn" title="Kocsmáros Képességfa (Kézikönyv) megnyitása">
+          📖 Kocsmáros Képességfa (${this.storage.getXp()} XP)
+        </button>
       </div>
     `;
 
@@ -1250,6 +1255,13 @@ export class TavernUI {
     if (confirmBtn) {
       confirmBtn.addEventListener('click', () => {
         this.confirmWorldMapRegion(reg.id);
+      });
+    }
+    const hbBtn = document.getElementById('btn-world-map-handbook');
+    if (hbBtn) {
+      hbBtn.addEventListener('click', () => {
+        this.sfx.playPageFlip();
+        this.openHandbook({ returnTo: 'worldMap' });
       });
     }
   }
@@ -2236,6 +2248,10 @@ export class TavernUI {
       this.openSkillTree();
     });
     this.el.btnMenuSkills.addEventListener('click', () => this.goUpstairs({ fromDayEnd: false }));
+    this.el.btnMenuHandbook?.addEventListener('click', () => {
+      this.sfx.playPageFlip();
+      this.openHandbook({ returnTo: 'mainMenu' });
+    });
     this.el.btnCloseSkills.addEventListener('click', () => this.closeSkillTree());
     this.el.btnCloseHandbook.addEventListener('click', () => this.closeHandbook());
     this.el.handbookModal.addEventListener('click', (e) => {
@@ -2719,6 +2735,10 @@ export class TavernUI {
     this.el.btnStartRun.textContent = needsPick
       ? 'Új játék indítása — Világtérkép ▶'
       : `Folytatás — ${day}. nap (18:00) ▶`;
+    if (this.el.btnMenuHandbook) {
+      const xp = this.storage.getXp();
+      this.el.btnMenuHandbook.textContent = `📖 Kocsmáros Képességfa (${xp} XP)`;
+    }
     if (this.el.btnMenuSkills) {
       this.el.btnMenuSkills.classList.toggle('hidden', !hasProgress);
     }
@@ -3831,13 +3851,19 @@ export class TavernUI {
   }
 
   // --- 2. EMELETI MODÁL: „HOGYAN VEZESSÜNK JÓ KOCSMÁT?” ILLUSZTRÁLT KÉZIKÖNYV (3. ág: Kocsmáros & Aktív Képességek) ---
-  openHandbook() {
+  openHandbook(options = {}) {
     if (this.game && this.game.mode === 'playing') {
       this.showBanner('A Kézikönyv az Emeleti hálószobában, az íróasztalon nyitható meg [E] gombbal!', 'warn');
       return;
     }
+    this.handbookReturnTo = options.returnTo || null;
     if (this.game && this.game.mode === 'upstairs') {
       this.game.setUpstairsModalOpen(true);
+    }
+    if (this.handbookReturnTo === 'mainMenu') {
+      this.el.mainMenu.classList.add('hidden');
+    } else if (this.handbookReturnTo === 'worldMap') {
+      this.el.worldMapModal.classList.add('hidden');
     }
     this.el.skillModal.classList.add('hidden');
     this.el.handbookModal.classList.remove('hidden');
@@ -3848,6 +3874,17 @@ export class TavernUI {
     this.el.handbookModal.classList.add('hidden');
     this.rebuildBuildCardsUI();
     this.refreshMainMenuStats();
+    const returnTo = this.handbookReturnTo;
+    this.handbookReturnTo = null;
+    if (returnTo === 'worldMap') {
+      this.openWorldMap();
+      return;
+    }
+    if (returnTo === 'mainMenu') {
+      this.el.mainMenu.classList.remove('hidden');
+      this.refreshMainMenuStats();
+      return;
+    }
     // Ha csőd vagy új kocsma nyitása közben zárja be a Kézikönyvet, indítsuk el az 1. Napot!
     if (this.game && (this.game.mode === 'bankrupt' || this.storage.canSpendXpNow())) {
       this.launchPreparedNewTavern();

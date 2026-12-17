@@ -341,7 +341,7 @@ Amint a játékos feloldja a **VIP Különterem** felújítást a Parafatablán,
 ## 12. HUD és Irányítás
 
 ### Esti HUD (Kocsma — `18:00`–`04:00`)
-- **Főmenü:** `Folytatás — X. nap (18:00) ▶` (vagy új mentésnél `Új játék indítása — Világtérkép ▶`), `Emeleti hálószoba`, **`Új játék (0-ról)`** (teljes mentés-törlés megerősítő ablakkal, 0 XP, üres Vendéglista, friss Világtérkép és 7 lépéses tutorial!), valamint `Útmutató újrajátszása`.
+- **Főmenü és Világtérkép:** `Folytatás — X. nap (18:00) ▶` (vagy új mentésnél `Új játék indítása — Világtérkép ▶`), **`📖 Kocsmáros Képességfa (XP)`** (elérhető közvetlenül a Főmenüből ÉS a Világtérkép térképválasztójából is, bezáráskor pontosan ugyanoda tér vissza!), `Emeleti hálószoba`, **`Új játék (0-ról)`** (teljes mentés-törlés megerősítő ablakkal, 0 XP, üres Vendéglista, friss Világtérkép és 7 lépéses tutorial!), valamint `Útmutató újrajátszása`.
 - **Bal felső sarok:** Szegecselt fa/vas jelvények — `HÍRNÉV` (életben maradás + fejlesztési valuta, `10` alatt pirosan lüktet!), `ARANY` és a kattintható **`SZÉF`** (Kocsmai Takarékpénztár).
 - **Felső közép:** Láncokon függő **`X. NAP • HH:MM`** óra-tábla, műszak-előrehaladási sávval, napszak-címkével, napi esemény-jelvénnyel és a lebegő **Esti Előrejelzés** sávval.
 - **Jobb felső sarok:** **`🗺 [F]` Teljes Kocsma nézet** gomb, 1 gombos sebességváltó (**`0.5x → 1x → 2x → 3x → 4x`** — `0.5x` lassított móddal!), mellette **Szünet / Folytatás (`⏸ / ▶`)** gomb (**teljes szünet-tervezéssel:** szünet alatt is azonnal építhetsz, fejleszthetsz, eladhatsz és célzást válthatsz!) + `MENÜ` gomb.
