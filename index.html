@@ -108,6 +108,12 @@
       <strong id="up-bed-title">Alvás → Következő nap</strong>
       <span class="up-e-prompt hidden">[E] Lefekvés (18:00)</span>
     </div>
+
+    <div id="up-tag-chest" class="upstairs-world-tag up-tag-chest">
+      <span class="up-tag-badge chest-badge" data-i18n="up.chest.badge">LÁDIKÓ • SZÉF</span>
+      <strong id="up-chest-title">Pénzes Ládikó (0g)</strong>
+      <span class="up-e-prompt hidden" data-i18n="up.chest.prompt">[E] Széf megnyitása</span>
+    </div>
   </div>
 
   <!-- Emeleti hálószoba letisztult HUD (3 tárgy [E]-vel + „Új kocsma nyitása” prestige gomb!) -->
@@ -165,6 +171,8 @@
         <span><strong>[E] Parafatabla</strong>: Felújítások &amp; Arzenál</span>
         <span>•</span>
         <span><strong>[E] Kézikönyv</strong>: Kocsmáros</span>
+        <span>•</span>
+        <span><strong>[E] Ládikó</strong>: <span data-i18n="up.ctrl.chest">Kamat-Széf</span></span>
         <span>•</span>
         <span><strong>[E] Ágy</strong>: Alvás &amp; Következő nap</span>
       </div>
@@ -790,28 +798,25 @@
 
       <div class="bank-controls-grid">
         <div class="bank-ctrl-col">
-          <h4>Befizetés a széfbe</h4>
+          <h4 data-i18n="bank.depTitle">Befizetés a ládikóba</h4>
           <div class="bank-btn-row">
             <button class="iron-btn bank-act-btn" data-bank-dep="25">+25g</button>
             <button class="iron-btn bank-act-btn" data-bank-dep="50">+50g</button>
             <button class="iron-btn bank-act-btn" data-bank-dep="100">+100g</button>
-            <button class="iron-btn primary-btn bank-act-btn" data-bank-dep="all">Összes</button>
+            <button class="iron-btn primary-btn bank-act-btn" data-bank-dep="all" data-i18n="bank.depAll">Összes</button>
           </div>
           <div class="bank-custom-row">
-            <input id="bank-custom-input" type="number" min="1" step="5" placeholder="Egyedi összeg..." />
-            <button id="btn-bank-custom-dep" class="iron-btn primary-btn">Berakás</button>
+            <input id="bank-custom-input" type="number" min="1" step="1" data-i18n-placeholder="bank.depPlaceholder" placeholder="Írd be, mennyit raksz be..." />
+            <button id="btn-bank-custom-dep" class="iron-btn primary-btn" data-i18n="bank.depBtn">Berakás</button>
           </div>
         </div>
 
         <div class="bank-ctrl-col">
-          <h4>Kivétel a kasszába</h4>
-          <div class="bank-btn-row">
-            <button class="iron-btn bank-act-btn" data-bank-wd="25">-25g</button>
-            <button class="iron-btn bank-act-btn" data-bank-wd="50">-50g</button>
-            <button class="iron-btn bank-act-btn" data-bank-wd="100">-100g</button>
-            <button class="iron-btn danger-btn bank-act-btn" data-bank-wd="all">Összes ki</button>
-          </div>
-          <div class="bank-wd-warn">⚠ Kivételkor lenullázódik a hűség-sorozatod (a 2×/3× bónuszhoz bent kell hagyni)!</div>
+          <h4 data-i18n="bank.wdTitle">Kivétel a kasszába (Csak egyben!)</h4>
+          <button id="btn-bank-wd-all" class="iron-btn danger-btn bank-wd-all-btn" data-bank-wd="all">
+            Teljes összeg kivétele (0g)
+          </button>
+          <div class="bank-wd-warn" data-i18n="bank.wdWarnAllOnly">⚠ Ha beteszed a ládikóba, később kizárólag egyben veheted ki a teljes összeget — részleges kivétel nem lehetséges, és kivételkor nullázódik a hűség-sorozatod!</div>
         </div>
       </div>
 

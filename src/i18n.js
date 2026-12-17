@@ -54,19 +54,25 @@ export const LANG_STRINGS = {
     'up.ctrl.move': 'Séta a szobában',
     'up.ctrl.board': 'Felújítások & Arzenál',
     'up.ctrl.handbook': 'Kocsmáros',
+    'up.ctrl.chest': 'Kamat-Széf',
     'up.ctrl.bed': 'Alvás & Következő nap',
+    'up.chest.badge': 'LÁDIKÓ • SZÉF',
+    'up.chest.prompt': '[E] Széf megnyitása',
 
     // Takarékpénztár
-    'bank.badge': 'KOCSMAI TAKARÉKPÉNZTÁR • KAMAT-SZÉF',
+    'bank.badge': 'KOCSMAI TAKARÉKPÉNZTÁR • LÁDIKÓ SZÉF',
     'bank.title': 'Tegyél félre Aranyat kamatra!',
     'bank.cash': 'Kasszában (költhető)',
-    'bank.vault': 'Széfben (kamatozik)',
+    'bank.vault': 'Ládikóban (kamatozik)',
     'bank.streak': 'Hűség-sorozat',
-    'bank.depTitle': 'Befizetés a széfbe',
-    'bank.wdTitle': 'Kivétel a kasszába',
+    'bank.depTitle': 'Befizetés a ládikóba',
+    'bank.wdTitle': 'Kivétel a kasszába (Csak egyben!)',
     'bank.depAll': 'Összes',
-    'bank.wdAll': 'Összes ki',
+    'bank.wdAll': 'Teljes összeg kivétele ({amount}g)',
+    'bank.depPlaceholder': 'Írd be, mennyit raksz be...',
     'bank.depBtn': 'Berakás',
+    'bank.wdWarnAllOnly':
+      '⚠ Ha beteszed a ládikóba, később kizárólag egyben veheted ki a teljes összeget — részleges kivétel nem lehetséges, és kivételkor nullázódik a hűség-sorozatod!',
     'bank.schedTitle': 'Közelgő Kamat-naptár & Bónusz Események',
 
     // Beállítások modál
@@ -320,19 +326,25 @@ export const LANG_STRINGS = {
     'up.ctrl.move': 'Walk around room',
     'up.ctrl.board': 'Renovations & Arsenal',
     'up.ctrl.handbook': 'Bartender',
+    'up.ctrl.chest': 'Interest Vault',
     'up.ctrl.bed': 'Sleep & Next Day',
+    'up.chest.badge': 'STRONGBOX • VAULT',
+    'up.chest.prompt': '[E] Open Strongbox',
 
     // Bank
-    'bank.badge': 'TAVERN SAVINGS VAULT • INTEREST BANK',
+    'bank.badge': 'TAVERN SAVINGS VAULT • STRONGBOX',
     'bank.title': 'Deposit Gold to Earn Interest!',
     'bank.cash': 'Cash on Hand',
-    'bank.vault': 'Vault Balance',
+    'bank.vault': 'In Strongbox',
     'bank.streak': 'Hold Streak',
-    'bank.depTitle': 'Deposit to Vault',
-    'bank.wdTitle': 'Withdraw to Cash',
+    'bank.depTitle': 'Deposit into Strongbox',
+    'bank.wdTitle': 'Withdraw to Cash (All-or-Nothing!)',
     'bank.depAll': 'All',
-    'bank.wdAll': 'Withdraw All',
+    'bank.wdAll': 'Withdraw Full Balance ({amount}g)',
+    'bank.depPlaceholder': 'Enter amount to deposit...',
     'bank.depBtn': 'Deposit',
+    'bank.wdWarnAllOnly':
+      '⚠ Once deposited, you can only withdraw the entire balance at once — partial withdrawals are not allowed, and withdrawing resets your hold streak!',
     'bank.schedTitle': 'Upcoming Interest Calendar & Bonus Events',
 
     // Settings Modal

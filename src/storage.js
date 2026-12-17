@@ -523,15 +523,15 @@ export class MetaStorage {
     return amt;
   }
 
-  withdrawFromBank(amount) {
+  // Kizárólag egyben (all-or-nothing) vehető ki a széf/ládikó teljes összege!
+  withdrawFromBank() {
     const cur = this.getBankBalance();
-    const amt = Math.max(0, Math.min(cur, Math.floor(amount)));
-    if (amt <= 0) return 0;
-    this.data.bankBalance = cur - amt;
-    // Korai kivétel lenullázza a hűség-sorozatot (stratégiai kockázat a 2×/3× kamat-eseményekhez!)
+    if (cur <= 0) return 0;
+    this.data.bankBalance = 0;
+    // A kivétel lenullázza a hűség-sorozatot (stratégiai kockázat a 2×/3× kamat-eseményekhez!)
     this.data.bankHoldStreak = 0;
     this.save();
-    return amt;
+    return cur;
   }
 
   applyMorningBankInterest(targetDay) {

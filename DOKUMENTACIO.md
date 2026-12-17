@@ -103,10 +103,11 @@ A játék két szervesen összekapcsolt fázisra oszlik: **Esti műszak (`1. NAP
    - **11. NAP+ Törés (`Acélgyomor` fal):** a **10. nap után (11. naptól)** a vendégek túlnyomó többsége (13. naptól 100%-a) **`ACÉLGYOMOR`** páncéllal és `+25%` sebességgel érkezik (`-65%` sebzés minden toronytól, amíg a Kocsmáros meg nem töri!). A Kocsmáros Tapasztalatból feloldható **`Főnök Tekintélye`** mester képessége azonnal megtöri ezt a védelmet és `+15% / +30%` bónusz sebzést ad rájuk!
 3. **3D Emeleti hálószoba (`EMELETI HÁLÓSZOBA`) — `[E]` interakciók & „Új kocsma nyitása” (Tapasztalat elköltése):**
    - A játékos `WASD` (vagy nyilak) segítségével sétál a Kocsmárossal a kocsma fölötti padlástéri szobában (fapadló, ferde tetőgerendák / szarufák, szőnyeg, zöld mezőre néző ablak, éjjeli gyertya, Parafatabla, íróasztal és ágy).
-   - A 3 interaktív tárgy bármelyikéhez közel sétálva megjelenik fölötte egy lebegő **`[E]`** jelzés — **kizárólag az `[E]` billentyű megnyomása** indítja az interakciót:
-     1. **Parafatabla (`[E]`):** Hírnévből megvásárolható, az aktuális kocsmára érvényes **Söntés és Arzenál** (1. fül) és **Kocsma Felújítása** (2. fül) tervrajzok.
-     2. **„Hogyan vezessünk jó kocsmát?” kézikönyv (`[E]`):** **12 egymástól független** Kocsmáros stat & aktív/mester képesség **Tapasztalatból (`XP`)**! **Fontos:** a Tapasztalatot **KIZÁRÓLAG új kocsma nyitásakor** (önkéntes „Új kocsma nyitása” vagy csőd után) lehet elkölteni; futó run közben csak megtekinthető!
-     3. **Ágy (`[E]`):** lejátszik egy rövid alvás-átmenetet és reggeli harangjátékot, majd elindítja a következő napot `18:00`-kor.
+   - A 4 interaktív tárgy bármelyikéhez közel sétálva megjelenik fölötte egy lebegő **`[E]`** jelzés — **kizárólag az `[E]` billentyű megnyomása** indítja az interakciót:
+     1. **Parafatabla (`[E]`):** Hírnévből megvásárolható, az aktuális kocsmára érvényes **Arzenál & Kombók** (1. fül), **Torony Skillfák** (2. fül) és **Kocsma Felújítása** (3. fül) tervrajzok.
+     2. **„Hogyan vezessünk jó kocsmát?” kézikönyv (`[E]`):** **26 egymástól független** Kocsmáros stat & aktív/mester képesség **Tapasztalatból (`XP`)**! **Fontos:** a Tapasztalatot **KIZÁRÓLAG új kocsma nyitásakor** (önkéntes „Új kocsma nyitása” vagy csőd után) lehet elkölteni; futó run közben csak megtekinthető!
+     3. **Pénzes Ládikó / Széf (`[E]` a bal elülső 3D vasalt ládánál):** az esti pihenő közben is odasétálhatsz a ládikóhoz, és beírhatod, pontosan mennyi Aranyat szeretnél betenni kamatra — ha betetted, később **kizárólag egyben (teljes összegben)** veheted ki!
+     4. **Ágy (`[E]`):** lejátszik egy rövid alvás-átmenetet és reggeli harangjátékot, majd elindítja a következő napot `18:00`-kor.
    - **Önkéntes „Új kocsma nyitása” (Teljes reset + Tapasztalat elköltése):**
      - **0-ra nullázódik:** naptár (`1. NAP`), **MINDEN Parafatabla skill** (1. fül Arzenál/Szinergiák ÉS 2. fül Felújítások!), minden előző **Hírnév**, Arany, tornyok és Bronz/Ezüst buffok.
      - **Megmarad & elkölthető:** összegyűjtött **Tapasztalat (`XP`)** (azonnal megnyílik a Kézikönyv a költéshez!), minden **Kocsmáros stat & képesség**, **Vendéglista** és örökös **Arany Jackpotok**!
@@ -309,11 +310,11 @@ Minden fejlesztési fa több mint **2× akkora** lett: a nagy mérföldkövek me
 
 ---
 
-## 10b. Kocsmai Takarékpénztár / Kamat-Széf (`#bank-modal`)
+## 10b. Kocsmai Takarékpénztár / Pénzes Ládikó (`#bank-modal`)
 
-A felső HUD-on és az Emeleti hálószobában is elérhető **`SZÉF`** gomb nyitja meg a **Kocsmai Takarékpénztárat**, ahol valódi stratégiai kockázatvállalással növelheted az Aranyadat:
-- **Szabad összegű befizetés & kivétel:** bármennyi Aranyat — **akár az összes (`100%`) pénzedet is** — betehetsz a széfbe (`+25g / +50g / +100g / Összes` vagy egyedi összeg), és bármikor kivehetsz belőle.
-- **Alapkamat és Hűség-sorozat:** minden sikeresen túlélt éjszaka után reggel automatikusan kamatozik a bent hagyott Arany (**`10%`/nap** alap kamat). Ha idő előtt kiveszel a széfből, a **hűség-sorozatod `0`-ra nullázódik**!
+Az **Emeleti hálószobában** elhelyezett 3D vasalt **Pénzes Ládikóhoz (`[E]`)** odasétálva este, valamint a felső HUD `SZÉF` gombján is megnyitható a **Kocsmai Takarékpénztár**, ahol valódi stratégiai kockázatvállalással növelheted az Aranyadat:
+- **Szabad összegű befizetés (este is!):** bármennyi Aranyat — **akár az összes (`100%`) pénzedet is** — betehetsz a ládikóba (beírható egyedi összeggel vagy `+25g / +50g / +100g / Összes` gyorsgombokkal).
+- **Csak egyben vehető ki (*All-or-Nothing*):** ha egyszer betetted a pénzt a ládikóba, később **nem tudsz belőle kevesebbet kivenni — kizárólag a teljes összeget egyben**! Kivételkor a **hűség-sorozatod `0`-ra nullázódik**!
 - **Előre látható Kamat-Események (`1,5×` / `2×` / `3×`):** a széf naptárában előre látszanak a kiemelt kamatnapok és a tartási követelményük:
   - **3. Nap reggel — `Piaci Fellendülés`:** **`1,5×` (`15%`)** *(min. `1` nap bent tartás)*
   - **5. Nap reggel — `Vásárnap — DUPLA KAMAT!`:** **`2×` (`20%`)** *(min. `2` nap bent tartás)*

@@ -754,6 +754,7 @@ export class TavernUI {
       bankTomorrowPreview: document.getElementById('bank-tomorrow-preview'),
       bankCustomInput: document.getElementById('bank-custom-input'),
       btnBankCustomDep: document.getElementById('btn-bank-custom-dep'),
+      btnBankWdAll: document.getElementById('btn-bank-wd-all'),
       bankScheduleList: document.getElementById('bank-schedule-list'),
       tavernDoorTag: document.getElementById('tavern-door-tag'),
       brokenTowerTag: document.getElementById('broken-tower-tag'),
@@ -804,6 +805,8 @@ export class TavernUI {
       upHandbookDot: document.getElementById('up-handbook-dot'),
       upTagBed: document.getElementById('up-tag-bed'),
       upBedTitle: document.getElementById('up-bed-title'),
+      upTagChest: document.getElementById('up-tag-chest'),
+      upChestTitle: document.getElementById('up-chest-title'),
       sleepTransition: document.getElementById('sleep-transition'),
       sleepBadge: document.getElementById('sleep-badge'),
       sleepTitle: document.getElementById('sleep-title'),
@@ -1445,17 +1448,20 @@ export class TavernUI {
         : this.storage.getCurrentDay();
     const nextMorningDay = curDay + 1;
 
+    const lang = getLanguage();
     if (this.el.bankCashVal) this.el.bankCashVal.textContent = `${cash}g`;
     if (this.el.bankVaultVal) this.el.bankVaultVal.textContent = `${vault}g`;
-    if (this.el.bankStreakVal) this.el.bankStreakVal.textContent = `${streak} nap`;
+    if (this.el.bankStreakVal) {
+      this.el.bankStreakVal.textContent = lang === 'en' ? `${streak} days` : `${streak} nap`;
+    }
 
-    const isUpstairs = this.game?.mode === 'upstairs';
     if (this.el.bankTomorrowPreview) {
       const basePct = Math.round(BANK_CONFIG.baseDailyRate * 100);
       if (vault <= 0) {
-        this.el.bankTomorrowPreview.innerHTML = isUpstairs
-          ? `A széf jelenleg üres. A következő esti műszakban bármennyi Aranyat (akár az összes pénzedet!) betehetsz <strong>${basePct}%/nap</strong> alapkamatra!`
-          : `A széf jelenleg üres. Tegyél be Aranyat most — reggel a(z) <strong>${nextMorningDay}. nap</strong> kezdetén azonnal kamatozik (alap: <strong>${basePct}%</strong>)!`;
+        this.el.bankTomorrowPreview.innerHTML =
+          lang === 'en'
+            ? `Strongbox is empty. Deposit any amount of Gold now (even 100%!) — it earns interest after your next night shift (base: <strong>${basePct}%</strong>)!`
+            : `A ládikó jelenleg üres. Rakj be most bármennyi Aranyat (akár az összes pénzedet!) — a következő sikeres éjszaka végén automatikusan kamatozik (alap: <strong>${basePct}%</strong>)!`;
       } else {
         const nextStreak = streak + 1;
         const preview = getBankPayoutRate(nextMorningDay, nextStreak);
@@ -1464,29 +1470,36 @@ export class TavernUI {
         const evTxt = preview.event
           ? preview.bonusTriggered
             ? `<span class="bank-ev-tag ok">★ ${preview.event.title} (${preview.event.mult}× = ${ratePct}%!)</span>`
-            : `<span class="bank-ev-tag warn">${preview.event.title} (kell még ${preview.event.minHoldDays - nextStreak} nap tartás a ${preview.event.mult}×-hez)</span>`
+            : `<span class="bank-ev-tag warn">${preview.event.title} (${lang === 'en' ? `hold ${preview.event.minHoldDays - nextStreak} more day(s) for ${preview.event.mult}×` : `kell még ${preview.event.minHoldDays - nextStreak} nap tartás a ${preview.event.mult}×-hez`})</span>`
+          : lang === 'en'
+          ? `Base interest: <strong>${ratePct}%</strong>`
           : `Alapkamat: <strong>${ratePct}%</strong>`;
-        this.el.bankTomorrowPreview.innerHTML = `
-          <div>Következő kamatfizetés (<strong>${nextMorningDay}. nap reggelén</strong>): ${evTxt}</div>
-          <div class="bank-preview-gain">Várható jóváírás: <strong>+${estInterest}g</strong> → új széf-egyenleg: <strong>${vault + estInterest}g</strong></div>
-        `;
+        this.el.bankTomorrowPreview.innerHTML =
+          lang === 'en'
+            ? `<div>Next interest payout (<strong>Day ${nextMorningDay} morning</strong>): ${evTxt}</div>
+               <div class="bank-preview-gain">Expected payout: <strong>+${estInterest}g</strong> → new balance: <strong>${vault + estInterest}g</strong></div>`
+            : `<div>Következő kamatfizetés (<strong>${nextMorningDay}. nap reggelén</strong>): ${evTxt}</div>
+               <div class="bank-preview-gain">Várható jóváírás: <strong>+${estInterest}g</strong> → új ládikó-egyenleg: <strong>${vault + estInterest}g</strong></div>`;
       }
     }
 
+    // Befizetés működik ESTE az Emeleti hálószobában ÉS lent a kocsmában is!
     const depBtns = this.el.bankModal.querySelectorAll('[data-bank-dep]');
     for (const btn of depBtns) {
       const val = btn.dataset.bankDep;
       const amt = val === 'all' ? cash : Number(val);
-      btn.disabled = isUpstairs || cash <= 0 || amt <= 0 || cash < (val === 'all' ? 1 : amt);
+      btn.disabled = cash <= 0 || amt <= 0 || cash < (val === 'all' ? 1 : amt);
     }
-    if (this.el.bankCustomInput) this.el.bankCustomInput.disabled = isUpstairs || cash <= 0;
-    if (this.el.btnBankCustomDep) this.el.btnBankCustomDep.disabled = isUpstairs || cash <= 0;
+    if (this.el.bankCustomInput) {
+      this.el.bankCustomInput.disabled = cash <= 0;
+      this.el.bankCustomInput.max = String(cash);
+    }
+    if (this.el.btnBankCustomDep) this.el.btnBankCustomDep.disabled = cash <= 0;
 
-    const wdBtns = this.el.bankModal.querySelectorAll('[data-bank-wd]');
-    for (const btn of wdBtns) {
-      const val = btn.dataset.bankWd;
-      const amt = val === 'all' ? vault : Number(val);
-      btn.disabled = isUpstairs || vault <= 0 || amt <= 0 || vault < (val === 'all' ? 1 : amt);
+    // Kizárólag egyben (all-or-nothing) vehető ki a ládikóból!
+    if (this.el.btnBankWdAll) {
+      this.el.btnBankWdAll.disabled = vault <= 0;
+      this.el.btnBankWdAll.textContent = t('bank.wdAll', { amount: vault });
     }
 
     if (this.el.bankScheduleList) {
@@ -1731,7 +1744,12 @@ export class TavernUI {
     const lang = getLanguage();
     this.el.upHirnev.textContent = `${this.storage.getHirnev()}`;
     if (this.el.upXp) this.el.upXp.textContent = `${this.storage.getXp()}`;
-    if (this.el.upBankVal) this.el.upBankVal.textContent = `${this.storage.getBankBalance()}g`;
+    const vaultBal = this.storage.getBankBalance();
+    if (this.el.upBankVal) this.el.upBankVal.textContent = `${vaultBal}g`;
+    if (this.el.upChestTitle) {
+      this.el.upChestTitle.textContent =
+        lang === 'en' ? `Strongbox (${vaultBal}g)` : `Pénzes Ládikó (${vaultBal}g)`;
+    }
     this.el.upDayLabel.textContent =
       lang === 'en'
         ? `${reg.shortName.toUpperCase()} • BEFORE DAY ${day}`
@@ -2005,6 +2023,8 @@ export class TavernUI {
       this.openHandbook();
     } else if (actionId === 'bed') {
       this.sleepAndStartNextDay();
+    } else if (actionId === 'chest') {
+      this.openBankModal();
     }
   }
 
@@ -2100,23 +2120,23 @@ export class TavernUI {
           if (moved > 0) {
             this.renderBankModal();
             this.refreshHUD();
+            this.refreshUpstairsUI();
           }
         });
       }
       for (const btn of this.el.bankModal.querySelectorAll('[data-bank-wd]')) {
         btn.addEventListener('click', () => {
           if (!this.game) return;
-          const raw = btn.dataset.bankWd;
-          const amt = raw === 'all' ? this.storage.getBankBalance() : Number(raw);
-          const moved = this.game.withdrawGoldFromBank(amt);
+          const moved = this.game.withdrawGoldFromBank();
           if (moved > 0) {
             this.renderBankModal();
             this.refreshHUD();
+            this.refreshUpstairsUI();
           }
         });
       }
     }
-    this.el.btnBankCustomDep?.addEventListener('click', () => {
+    const doCustomDep = () => {
       if (!this.game || !this.el.bankCustomInput) return;
       const amt = Math.floor(Number(this.el.bankCustomInput.value) || 0);
       if (amt <= 0) return;
@@ -2125,6 +2145,14 @@ export class TavernUI {
         this.el.bankCustomInput.value = '';
         this.renderBankModal();
         this.refreshHUD();
+        this.refreshUpstairsUI();
+      }
+    };
+    this.el.btnBankCustomDep?.addEventListener('click', doCustomDep);
+    this.el.bankCustomInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        doCustomDep();
       }
     });
 
@@ -4070,6 +4098,9 @@ export class TavernUI {
       placeTag(this.el.upTagBoard, pts.board.labelPos, near === 'board');
       placeTag(this.el.upTagHandbook, pts.handbook.labelPos, near === 'handbook');
       placeTag(this.el.upTagBed, pts.bed.labelPos, near === 'bed');
+      if (this.el.upTagChest && pts.chest) {
+        placeTag(this.el.upTagChest, pts.chest.labelPos, near === 'chest');
+      }
       return;
     }
 

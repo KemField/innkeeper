@@ -7660,6 +7660,18 @@ body {
   font-size: 12.5px;
 }
 
+.bank-wd-all-btn {
+  width: 100%;
+  padding: 11px 14px !important;
+  font-size: 13.5px !important;
+}
+
+.up-tag-badge.chest-badge {
+  background: linear-gradient(180deg, #b8821c, #7a4e0b);
+  color: #fff5cc;
+  border: 1px solid #ffe075;
+}
+
 .bank-wd-warn {
   font-size: 11px;
   color: #f6b97a;

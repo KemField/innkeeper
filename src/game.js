@@ -955,6 +955,9 @@ export class TavernGame {
     } else if (interactId === 'bed') {
       this.sfx.playMorningChime();
       this.cb.onUpstairsAction?.('bed');
+    } else if (interactId === 'chest') {
+      this.sfx.playCoinChime();
+      this.cb.onUpstairsAction?.('chest');
     }
   }
 
@@ -1351,8 +1354,8 @@ export class TavernGame {
     return amt;
   }
 
-  withdrawGoldFromBank(amount) {
-    const withdrawn = this.storage.withdrawFromBank(amount);
+  withdrawGoldFromBank() {
+    const withdrawn = this.storage.withdrawFromBank();
     if (withdrawn <= 0) return 0;
     if (this.mode === 'playing') {
       this.gold += withdrawn;
@@ -4297,6 +4300,13 @@ export class TavernGame {
       if (nx > 3.15 && nz > 1.35) {
         nx = 3.15;
       }
+      // Pénzes Ládikó kikerülése (bal elöl: x < -2.72 && z > 1.58)
+      if (nx < -2.72 && nz > 1.58) {
+        const pushX = -2.72 - nx;
+        const pushZ = nz - 1.58;
+        if (pushX < pushZ) nx = -2.72;
+        else nz = 1.58;
+      }
 
       p.x = nx;
       p.z = nz;
@@ -4345,6 +4355,7 @@ export class TavernGame {
     pulse(env.boardRing, near === 'board', 0.6);
     pulse(env.handbookRing, near === 'handbook', 0.58);
     pulse(env.bedRing, near === 'bed', 0.52);
+    pulse(env.chestRing, near === 'chest', 0.62);
   }
 
   updateCamera(dt) {

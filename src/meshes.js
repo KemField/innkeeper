@@ -5644,20 +5644,89 @@ export function buildUpstairsBedroom(scene) {
   stairsGroup.add(railNorth);
   root.add(stairsGroup);
 
-  // 8. Hangulatos kiegészítők (édesapád régi ládája, hordó, családi címerpajzs az ágy fölött)
-  const chest = new THREE.Mesh(getBoxGeo(1.3, 0.68, 0.78), woodMid);
-  chest.position.set(-4.15, 0.34, 3.25);
-  chest.rotation.y = 0.22;
-  chest.castShadow = true;
-  root.add(chest);
-  const chestBand = new THREE.Mesh(getBoxGeo(1.34, 0.1, 0.82), ironMat);
-  chestBand.position.set(-4.15, 0.56, 3.25);
-  chestBand.rotation.y = 0.22;
-  root.add(chestBand);
-  const chestLock = new THREE.Mesh(getBoxGeo(0.16, 0.2, 0.12), brassMat);
-  chestLock.position.set(-4.04, 0.5, 3.65);
-  chestLock.rotation.y = 0.22;
-  root.add(chestLock);
+  // 8. INTERAKTÍV PÉNZES LÁDIKÓ / SZÉF (bal elöl: x = -3.55, z = 2.35 — [E] Kamat-Széf!)
+  const chestGroup = new THREE.Group();
+  chestGroup.position.set(-3.55, 0, 2.35);
+  chestGroup.rotation.y = 0.52;
+
+  const chestBase = new THREE.Mesh(getBoxGeo(1.26, 0.56, 0.76), woodMid);
+  chestBase.position.set(0, 0.28, 0);
+  chestBase.castShadow = true;
+  chestBase.receiveShadow = true;
+  chestGroup.add(chestBase);
+
+  // Domború vasalt fedél
+  const chestLid = new THREE.Mesh(getCylGeo(0.38, 0.38, 1.26, 8), woodWarm);
+  chestLid.rotation.z = Math.PI / 2;
+  chestLid.scale.set(0.65, 1, 1);
+  chestLid.position.set(0, 0.56, 0);
+  chestLid.castShadow = true;
+  chestGroup.add(chestLid);
+
+  // Vasabroncsok és réz szegélyek
+  for (const bx of [-0.46, 0, 0.46]) {
+    const strap = new THREE.Mesh(getBoxGeo(0.09, 0.6, 0.8), ironMat);
+    strap.position.set(bx, 0.3, 0);
+    chestGroup.add(strap);
+    const lidStrap = new THREE.Mesh(getCylGeo(0.395, 0.395, 0.09, 8), ironMat);
+    lidStrap.rotation.z = Math.PI / 2;
+    lidStrap.scale.set(0.66, 1, 1);
+    lidStrap.position.set(bx, 0.56, 0);
+    chestGroup.add(lidStrap);
+  }
+  const chestRim = new THREE.Mesh(getBoxGeo(1.3, 0.08, 0.8), brassMat);
+  chestRim.position.set(0, 0.55, 0);
+  chestGroup.add(chestRim);
+
+  // Réz lakatpánt + fénylő arany lakat az elülső oldalon
+  const lockPlate = new THREE.Mesh(getBoxGeo(0.24, 0.24, 0.08), brassMat);
+  lockPlate.position.set(0, 0.47, 0.4);
+  chestGroup.add(lockPlate);
+  const goldGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xffd54f,
+    emissive: 0x8a5a08,
+    emissiveIntensity: 0.45,
+    roughness: 0.32,
+    metalness: 0.65,
+    flatShading: true,
+  });
+  const coinStack1 = new THREE.Mesh(getCylGeo(0.11, 0.11, 0.14, 7), goldGlowMat);
+  coinStack1.position.set(0.76, 0.07, 0.14);
+  chestGroup.add(coinStack1);
+  const coinStack2 = new THREE.Mesh(getCylGeo(0.1, 0.1, 0.09, 7), goldGlowMat);
+  coinStack2.position.set(0.92, 0.045, -0.05);
+  chestGroup.add(coinStack2);
+
+  root.add(chestGroup);
+
+  // Interakciós arany padlókör a Pénzes Ládikó előtt
+  const chestRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.68, 0.86, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0xffd857,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+    })
+  );
+  chestRing.rotation.x = -Math.PI / 2;
+  chestRing.position.set(-2.35, 0.04, 1.85);
+  root.add(chestRing);
+
+  const chestFill = new THREE.Mesh(
+    new THREE.CircleGeometry(0.7, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0xffc83b,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.12,
+      depthWrite: false,
+    })
+  );
+  chestFill.rotation.x = -Math.PI / 2;
+  chestFill.position.set(-2.35, 0.035, 1.85);
+  root.add(chestFill);
 
   const barrel = createBarrelProp(4.35, -3.45, 0.88);
   root.add(barrel);
@@ -5680,10 +5749,12 @@ export function buildUpstairsBedroom(scene) {
     boardRing,
     handbookRing,
     bedRing,
+    chestRing,
     interactPoints: {
       board: { x: 0.25, z: -2.55, labelPos: { x: 0.25, y: 3.18, z: -3.75 }, radius: 1.95 },
       handbook: { x: 2.25, z: -1.65, labelPos: { x: 3.65, y: 1.85, z: -1.65 }, radius: 1.95 },
       bed: { x: -1.65, z: -1.35, labelPos: { x: -3.4, y: 1.85, z: -2.25 }, radius: 2.0 },
+      chest: { x: -2.35, z: 1.85, labelPos: { x: -3.55, y: 1.55, z: 2.35 }, radius: 2.1 },
     },
   };
 }
