@@ -766,7 +766,6 @@ export class TavernUI {
       abilityButtons: document.getElementById('ability-buttons'),
       btnSpeedCycle: document.getElementById('btn-speed-cycle'),
       btnHudPause: document.getElementById('btn-hud-pause'),
-      btnHudMenu: document.getElementById('btn-hud-menu'),
       btnGuestList: document.getElementById('btn-guest-list'),
       pausedPill: document.getElementById('paused-pill'),
       btnPause: document.getElementById('btn-pause'),
@@ -932,6 +931,10 @@ export class TavernUI {
       btnPauseSettings: document.getElementById('btn-pause-settings'),
       settingsModal: document.getElementById('settings-modal'),
       settingsBody: document.getElementById('settings-body'),
+      settingsRunActions: document.getElementById('settings-run-actions'),
+      btnSetRunUpstairs: document.getElementById('btn-set-run-upstairs'),
+      btnSetRunRestart: document.getElementById('btn-set-run-restart'),
+      btnSetRunMainMenu: document.getElementById('btn-set-run-mainmenu'),
       btnCloseSettings: document.getElementById('btn-close-settings'),
       settingsTabs: Array.from(document.querySelectorAll('.settings-tabs .settings-tab')),
     };
@@ -2223,6 +2226,28 @@ export class TavernUI {
       this.openSettingsModal({ returnToPause: true });
     });
     this.el.btnCloseSettings?.addEventListener('click', () => this.closeSettingsModal());
+    this.el.btnSetRunUpstairs?.addEventListener('click', () => {
+      this._wasPausedBeforeSettings = false;
+      this.closeSettingsModal();
+      this.goUpstairs({ fromDayEnd: false });
+    });
+    this.el.btnSetRunRestart?.addEventListener('click', () => {
+      this._wasPausedBeforeSettings = false;
+      this.closeSettingsModal();
+      this.startNextDay();
+    });
+    this.el.btnSetRunMainMenu?.addEventListener('click', () => {
+      this._wasPausedBeforeSettings = false;
+      this.closeSettingsModal();
+      this.setTutorialStep(null);
+      this.game?.returnToMainMenu();
+      this.el.hud.classList.add('hidden');
+      this.el.worldUiLayer.classList.add('hidden');
+      this.el.upstairsHud.classList.add('hidden');
+      this.el.upstairsWorldLayer.classList.add('hidden');
+      this.el.mainMenu.classList.remove('hidden');
+      this.refreshMainMenuStats();
+    });
     this.el.settingsModal?.addEventListener('click', (e) => {
       if (e.target === this.el.settingsModal) this.closeSettingsModal();
     });
@@ -2362,8 +2387,7 @@ export class TavernUI {
       }
     });
 
-    // Jobb felső MENÜ gomb és Játékmenü ablak
-    this.el.btnHudMenu.addEventListener('click', () => this.openPauseMenu());
+    // Játékmenü ablak eseményei
     this.el.btnResumeGame.addEventListener('click', () => this.closePauseMenu(true));
     this.el.pauseMenuModal.addEventListener('click', (e) => {
       if (e.target === this.el.pauseMenuModal) this.closePauseMenu(true);
@@ -2980,6 +3004,9 @@ export class TavernUI {
       }
     } else if (this.game && this.game.mode === 'upstairs') {
       this.game.setUpstairsModalOpen(true);
+    }
+    if (this.el.settingsRunActions) {
+      this.el.settingsRunActions.classList.toggle('hidden', this.game?.mode !== 'playing');
     }
     this.el.settingsModal.classList.remove('hidden');
     this.renderSettingsModal();

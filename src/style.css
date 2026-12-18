@@ -8411,6 +8411,16 @@ body {
   gap: 14px;
 }
 
+.settings-run-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1.5px solid rgba(214, 166, 78, 0.32);
+}
+
 .settings-tabs {
   width: 192px;
   flex-shrink: 0;

@@ -288,7 +288,7 @@
         </div>
       </div>
 
-      <!-- Jobb felső sarok: Teljes Kocsma kamera [F] + 0.5x–4x sebességváltó + Szünet + Fogaskerék Beállítások + MENÜ -->
+      <!-- Jobb felső sarok: Teljes Kocsma kamera [F] + 0.5x–4x sebességváltó + Szünet + Fogaskerék Beállítások -->
       <div class="top-right-actions">
         <button id="btn-cam-overview" class="overview-cam-btn" data-i18n-title="hud.overview.title" title="1 kattintásos Teljes Kocsma nézet [F] — minden nyitott szoba egy képernyőn!">
           🗺 [F]
@@ -296,11 +296,8 @@
         <div id="speed-control" class="speed-bar">
           <button id="btn-speed-cycle" class="speed-seg speed-cycle-btn active" title="Játéksebesség váltása kattintásra (0.5x → 1x → 2x → 3x → 4x)">1x</button>
           <button id="btn-hud-pause" class="speed-seg pause-toggle-btn" title="Szünet / Tervezés mód (Szóköz — szünetben is építhetsz és fejleszthetsz!)">⏸</button>
-          <button id="btn-hud-settings" class="speed-seg hud-settings-btn" data-i18n-title="hud.settings.title" title="Beállítások" aria-label="Beállítások"></button>
+          <button id="btn-hud-settings" class="speed-seg hud-settings-btn" data-i18n-title="hud.settings.title" title="Beállítások &amp; Menü" aria-label="Beállítások"></button>
         </div>
-        <button id="btn-hud-menu" class="menu-plaque-btn" data-i18n="hud.menu" title="Játékmenü, Kamerakövetés, Hang">
-          MENÜ
-        </button>
       </div>
     </header>
 
@@ -892,6 +889,13 @@
         </nav>
 
         <div id="settings-body" class="settings-body"></div>
+      </div>
+
+      <!-- Run közbeni gyors műveletek a fogaskerék menüből (csak műszak alatt látszik!) -->
+      <div id="settings-run-actions" class="settings-run-actions hidden">
+        <button id="btn-set-run-upstairs" class="iron-btn hirnev-btn set-act-btn" data-i18n="pause.upstairs">Nap befejezése (Fel a szobába)</button>
+        <button id="btn-set-run-restart" class="iron-btn set-act-btn" data-i18n="pause.restart">Nap újraindítása</button>
+        <button id="btn-set-run-mainmenu" class="iron-btn sell-btn set-act-btn" data-i18n="pause.mainmenu">Kilépés a főmenübe</button>
       </div>
     </div>
   </div>
