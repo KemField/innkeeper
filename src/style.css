@@ -7843,9 +7843,24 @@ body {
 }
 
 .overview-cam-btn {
-  padding: 6px 10px !important;
+  padding: 7px 11px !important;
   font-size: 12px !important;
+  font-weight: 900;
   white-space: nowrap;
+  border-radius: 10px;
+  border: 2px solid #9e7338;
+  background: linear-gradient(180deg, #3c2614 0%, #211309 100%);
+  color: #ebd5ab;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 224, 156, 0.2);
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.overview-cam-btn:hover {
+  border-color: #e6b44c;
+  background: linear-gradient(180deg, #52351c 0%, #2e1b0d 100%);
+  color: #fff3d2;
+  transform: translateY(-1px);
 }
 
 .overview-cam-btn.active {
