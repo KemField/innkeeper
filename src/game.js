@@ -283,6 +283,8 @@ export class TavernGame {
     this.tutorialPaused = false;
     this.tutorialGuestNotified = false;
     this.waitingTutorialStart = false;
+    this.isTutorialRun = false;
+    this.tutorialRushAnnounced = false;
     this.waitingDoorOpen = false;
     this.speedMultiplier = 1;
     this.gold = initBonuses.startingGold;
@@ -584,7 +586,8 @@ export class TavernGame {
   }
 
   // Új roguelike menet indítása
-  startNewRun() {
+  startNewRun(options = {}) {
+    const { silentBanner = false } = options || {};
     // Előző entitások törlése
     for (const t of this.towers) {
       this.scene.remove(t.mesh);
@@ -661,7 +664,11 @@ export class TavernGame {
     this.sabotageTimer = this.activeEvent?.id === 'torony_szabotazs' ? Math.max(8, (this.activeEvent.sabotageInterval || 22) * 0.55) : 0;
     this.configureWeather(this.activeEvent?.weatherKind || null);
 
-    this.shiftSpec = generateDayShift(this.currentDay, bonuses.tableRank, bonuses, this.activeEvent);
+    this.isTutorialRun = !this.storage.isTutorialDone();
+    this.tutorialRushAnnounced = false;
+    this.shiftSpec = this.isTutorialRun
+      ? this.buildTutorialScriptedShift()
+      : generateDayShift(this.currentDay, bonuses.tableRank, bonuses, this.activeEvent);
     this.shiftDuration = this.shiftSpec.durationSeconds;
     this.shiftTime = 0;
     this.shiftQueue = this.shiftSpec.spawns.map((s) => ({ ...s }));
@@ -681,7 +688,7 @@ export class TavernGame {
 
     // Minden nap előkészületi fázissal (zárt kocsmaajtóval) indul:
     // addig szabadon építhetsz, majd odasétálsz a BEJÁRAT ajtóhoz és [E]-vel kinyitod a kocsmát!
-    this.waitingTutorialStart = !this.storage.isTutorialDone();
+    this.waitingTutorialStart = this.isTutorialRun;
     this.waitingDoorOpen = true;
     this.shiftActive = false;
     this.player.nearFrontDoor = false;
@@ -691,8 +698,10 @@ export class TavernGame {
     }
 
     this.applyRoomUnlocks(true);
-    this.restoreSavedTavernTowers();
-    this.storage.saveTavernSnapshot(this.gold, this.towers);
+    if (!this.isTutorialRun) {
+      this.restoreSavedTavernTowers();
+      this.storage.saveTavernSnapshot(this.gold, this.towers);
+    }
     this.hideRange();
     this.upstairsModalOpen = false;
     this.camPitch = 0.72;
@@ -707,6 +716,8 @@ export class TavernGame {
 
     if (this.waitingTutorialStart) {
       this.cb.onTutorialEvent?.('run_start');
+    } else if (silentBanner) {
+      // Hagyaték szinematic után tiszta visszatérés az örökölt kocsmába, felesleges plusz feliratok nélkül
     } else if (this.activeEvent) {
       this.cb.onBanner(
         `MAI HÍRLAP (${this.activeEvent.diffLabel}): ${this.activeEvent.icon} ${this.activeEvent.title} — ${this.activeEvent.description}`,
@@ -827,10 +838,12 @@ export class TavernGame {
   beginNightShift() {
     if (this.mode !== 'playing' || this.shiftActive) return;
     this.waitingTutorialStart = false;
+    this.tutorialRushAnnounced = false;
     this.waitingDoorOpen = false;
     this.player.nearFrontDoor = false;
     this.player.actionAnim = 0.4;
     this.shiftActive = true;
+    this.sfx.playDoorOpen();
     this.sfx.playWaveStart(false);
     if (this.env.frontDoor) {
       this.env.frontDoor.doorBeacon.visible = false;
@@ -961,9 +974,59 @@ export class TavernGame {
     }
   }
 
+  // Szkriptelt oktató este: természetes esti ritmus — 1 bemutató Melós, majd 3×3 fős Melós csoport (1 Sörágyúval kb. 1-et lehet kiszedni belőlük)
+  buildTutorialScriptedShift() {
+    const spawns = [
+      // 1. vendég: rajta mutatja meg a tutorial a kék Tűréshatárt, a ? gyengeséget és a Hírnév rendszert
+      { type: 'melos', delay: 0.45, tolMult: 0.88, intoxMult: 0.92 },
+      // 1. csoport (3 Melós egyszerre)
+      { type: 'melos', delay: 4.8, tolMult: 1.05, intoxMult: 1.08 },
+      { type: 'melos', delay: 5.55, tolMult: 1.05, intoxMult: 1.08 },
+      { type: 'melos', delay: 6.3, tolMult: 1.05, intoxMult: 1.08 },
+      // 2. csoport (3 Melós egyszerre)
+      { type: 'melos', delay: 13.2, tolMult: 1.12, intoxMult: 1.15 },
+      { type: 'melos', delay: 13.95, tolMult: 1.12, intoxMult: 1.15 },
+      { type: 'melos', delay: 14.7, tolMult: 1.12, intoxMult: 1.15 },
+      // 3. csoport (3 Melós egyszerre)
+      { type: 'melos', delay: 21.6, tolMult: 1.18, intoxMult: 1.2 },
+      { type: 'melos', delay: 22.35, tolMult: 1.18, intoxMult: 1.2 },
+      { type: 'melos', delay: 23.1, tolMult: 1.18, intoxMult: 1.2 },
+    ];
+    return {
+      dayNum: 1,
+      durationSeconds: 180,
+      isBossDay: false,
+      isBreakpointDay: false,
+      spawns,
+      counts: { melos: spawns.length },
+      hirnevBase: 10,
+      hirnevPerfectBonus: 4,
+      xpReward: 5,
+    };
+  }
+
+  // Ha a játékos a Kihagyás gombbal átugorja az oktatást: korlátozás feloldása és normál 1. nap betöltése
+  cancelTutorialScript() {
+    if (!this.isTutorialRun) return;
+    this.isTutorialRun = false;
+    this.waitingTutorialStart = false;
+    if (!this.shiftActive && this.mode === 'playing') {
+      const bonuses = this.storage.getBonuses();
+      this.shiftSpec = generateDayShift(this.currentDay, bonuses.tableRank, bonuses, this.activeEvent);
+      this.shiftDuration = this.shiftSpec.durationSeconds;
+      this.shiftTime = 0;
+      this.shiftQueue = this.shiftSpec.spawns.map((s) => ({ ...s }));
+    }
+    this.cb.onStateChange();
+  }
+
   selectBuildType(typeId) {
     if (this.mode !== 'playing') return;
     if (typeId && !this.storage.isTowerUnlocked(typeId)) return;
+    if (this.isTutorialRun && typeId && this.towers.length >= 1) {
+      this.cb.onBanner('Az oktató estén csak 1 Sörágyút rakhatsz le — nyisd ki a BEJÁRAT ajtót [E]-vel!', 'warn');
+      return;
+    }
     if (this.selectedBuildType === typeId) {
       this.selectedBuildType = null;
     } else {
@@ -1448,6 +1511,13 @@ export class TavernGame {
   placeTowerOnPad(pad, typeId, bypassReach = false) {
     const spec = TOWERS[typeId];
     if (!spec || !this.storage.isTowerUnlocked(typeId) || !pad.unlocked || pad.tower) return false;
+    if (this.isTutorialRun && this.towers.length >= 1) {
+      this.cb.onFloatingText(pad.x, 1.5, pad.z, 'Oktató módban csak 1 torony engedélyezett!', 'warn');
+      this.cb.onBanner('Az oktató estén csak 1 Sörágyút rakhatsz le!', 'warn');
+      this.selectedBuildType = null;
+      this.cb.onSelectBuild(null);
+      return false;
+    }
     const effCost = this.getTowerCost(typeId);
     if (this.gold < effCost) {
       this.cb.onFloatingText(pad.x, 1.4, pad.z, 'Nincs elég Arany!', 'warn');
@@ -1566,6 +1636,10 @@ export class TavernGame {
   sellSelectedTower() {
     const tower = this.selectedTower;
     if (!tower) return false;
+    if (this.isTutorialRun) {
+      this.cb.onFloatingText(tower.pad.x, 1.8, tower.pad.z, 'Az oktató ágyú nem eladható!', 'warn');
+      return false;
+    }
     const refund = this.getSellValue(tower);
     this.gold += refund;
 
@@ -1585,7 +1659,7 @@ export class TavernGame {
     tower.pad.tower = null;
     this.towers = this.towers.filter((t) => t !== tower);
 
-    this.sfx.playCoinChime();
+    this.sfx.playSell();
     this.cb.onFloatingText(tower.pad.x, 1.6, tower.pad.z, `+${refund} Arany`, 'gold');
     this.selectTower(null);
     this.storage.saveTavernSnapshot(this.gold, this.towers);
@@ -1740,6 +1814,20 @@ export class TavernGame {
     mesh.position.set(start.x, 0, start.z);
     mesh.rotation.y = start.angle;
     this.scene.add(mesh);
+
+    // Kiemelt vagy ritkább vendégek belépő karakterhangja (Boss, Agresszív, Adóbehajtó, Büdös, Szurkoló, Báró, Dandy)
+    const notableSpawn =
+      spec.isBoss ||
+      spec.isTaxCollector ||
+      spec.tauntsTurrets ||
+      spec.scaresAheadRadius > 0 ||
+      spec.drumAuraRadius > 0 ||
+      spawnEntry.type === 'baro' ||
+      spawnEntry.type === 'dandy' ||
+      Math.random() < 0.35;
+    if (notableSpawn) {
+      this.sfx.playGuestVoice(spawnEntry.type, 'spawn');
+    }
 
     const bonuses = this.storage.getBonuses();
     let maxTol = Math.round(spec.tolerance * spawnEntry.tolMult * 10) / 10;
@@ -1937,13 +2025,9 @@ export class TavernGame {
 
     tower.reloadAnim = tower.reloadDuration;
     tower.armAnim = 0.25;
-    if (tower.typeId === 'koktel') {
-      this.sfx.playCocktailShaker();
-    } else {
-      this.sfx.playMugClink(spec.drinkType);
-    }
+    this.sfx.playTurretFire(tower.typeId, tower.level);
     if (!isFreeVolley) {
-      setTimeout(() => this.sfx.playTrapdoorPop(), 90);
+      setTimeout(() => this.sfx.playTurretReload(tower.typeId), 95);
     }
 
     const spawnProjectileAt = (tgt, offsetAngle = 0) => {
@@ -2017,6 +2101,7 @@ export class TavernGame {
       this.particles.burstDrinkSplash(guest.mesh.position, 0xd8e4ec, 4);
       if (guest.immuneQuipCd <= 0) {
         guest.immuneQuipCd = 3.2;
+        this.sfx.playSpitReject(guest.type);
         const pct = Math.round((1 - resistDrinkMult) * 100);
         this.cb.onFloatingText(guest.mesh.position.x, 2.45, guest.mesh.position.z, `Ellenáll (-${pct}%)`, 'warn');
       }
@@ -2141,6 +2226,7 @@ export class TavernGame {
     const effTolDmg = tolDmg * targetSpecMult * vulnMult * beerAdaptMult * ironMult * resistDrinkMult;
 
     if (isSlotCrit || isPathCrit) {
+      this.sfx.playCritHit();
       this.particles.burstDrinkSplash(guest.mesh.position, 0xffe478, 5);
       this.cb.onFloatingText(guest.mesh.position.x, 2.45, guest.mesh.position.z, isPathCrit ? 'HABROBBANÁS 2×!' : 'KRITIKUS BÓDULAT!', 'gold');
     }
@@ -2151,6 +2237,7 @@ export class TavernGame {
       const gain = intoxDmg * mult;
       trackedImpact = gain;
       guest.intoxication = Math.min(guest.maxIntoxication, guest.intoxication + gain);
+      this.sfx.playWeaknessHit();
       this.particles.burstDrinkSplash(guest.mesh.position, 0xffd740, 6);
       const pctGain = Math.max(1, Math.round((gain / guest.maxIntoxication) * 100));
       this.cb.onFloatingText(
@@ -2210,6 +2297,7 @@ export class TavernGame {
       guest.ironWillRing.visible = false;
     }
     this.sfx.playShieldBreak();
+    this.sfx.playBartenderVoice('authority');
     this.particles.spawnRing(guest.mesh.position.clone(), 0xffd740, 2.6, 0.55);
     this.particles.burstShieldShatter(guest.mesh.position);
     this.cb.onFloatingText(
@@ -2260,6 +2348,7 @@ export class TavernGame {
         : 0;
     const totalHirnevBonus = (guest.hirnevBonus || 0) + evHirnevBonus;
     this.sfx.playCoinChime();
+    this.sfx.playGuestVoice(guest.type, 'served');
     this.particles.burstCelebration(guest.mesh.position);
     this.particles.burstDrinkSplash(guest.mesh.position, 0xfff6dc, 6);
 
@@ -2312,10 +2401,19 @@ export class TavernGame {
     guest.state = 'removed';
     this.dayLeaks += 1;
     this.sfx.playLeakWarn();
-    this.sfx.playAngryMutters();
+    this.sfx.playAngryMutters(guest.type);
 
     const bonuses = this.storage.getBonuses();
-    const loss = Math.max(1, Math.round((guest.hirnevDamage || 4) * (bonuses.hirnevLossMult || 1)));
+    let loss = Math.max(1, Math.round((guest.hirnevDamage || 4) * (bonuses.hirnevLossMult || 1)));
+    // Normál 18 Hírnévnél sima -4 (5 Melós = csőd); csak extra magas Hírnévvel való újrajátszáskor skálázunk
+    if (this.isTutorialRun) {
+      const curH = this.storage.getHirnev();
+      if (curH > 22) {
+        loss = Math.max(loss, Math.ceil(curH / 5));
+      } else {
+        loss = Math.max(loss, 4);
+      }
+    }
     if (!this.dayLeaksByType) this.dayLeaksByType = {};
     if (!this.dayLeaksByType[guest.type]) {
       this.dayLeaksByType[guest.type] = { count: 0, hirnevLost: 0 };
@@ -2358,29 +2456,44 @@ export class TavernGame {
   // Hírnév <= 0: CSŐD! Bezár a kocsma — kötelező újrakezdés az 1. Naptól (örökös tudás és Jackpotok megmaradnak)!
   triggerBankruptcy(lastGuest, lastLoss) {
     if (this.mode !== 'playing') return;
+    const wasTutorialRun = this.isTutorialRun;
     const failedDay = this.currentDay;
     const clockStr = this.getFormattedClock();
     const served = this.servedCount;
     const shiftAnalytics = this.buildShiftAnalytics();
 
     this.mode = 'bankrupt';
+    this.isTutorialRun = false;
+    this.waitingTutorialStart = false;
     this.shiftActive = false;
     this.shiftAfterHours = false;
     this.slotModalOpen = false;
     this.clearActiveShiftEntities();
 
-    // Vigasz-tapasztalat, ha már túljutottál az első rohamon (min. 1 XP, hogy sose akadj el!)
-    const consolationXp = failedDay >= 2 || served >= 10 ? 1 : 0;
+    if (wasTutorialRun) {
+      // Oktató este lezárása: garantált +5 Tapasztalat (XP), hogy biztosan ki tudjon venni 1–2 képességet a Kézikönyvben!
+      this.storage.setTutorialDone(true);
+    }
+
+    // Vigasz-tapasztalat (oktató estén +5 XP, normál bukásnál 1 XP, ha már túljutottál az első rohamon)
+    const consolationXp = wasTutorialRun ? 5 : failedDay >= 2 || served >= 10 ? 1 : 0;
     if (consolationXp > 0) {
       this.storage.addXp(consolationXp);
     }
 
     // Azonnali TELJES kocsma + Parafatabla + Hírnév nullázás + Tapasztalat-költés feloldása!
     this.storage.resetBankruptTavern();
+    if (wasTutorialRun) {
+      // Oktató este után a fiú ugyanezt a kocsmát örökli — nem kell újra országot választania a Világtérképen!
+      this.storage.selectRegion(this.storage.getRegionId());
+    }
 
-    this.cb.onBanner('Elveszett a kocsma hírneve — Csőd!', 'boss');
+    if (!wasTutorialRun) {
+      this.cb.onBanner('Elveszett a kocsma hírneve — Csőd!', 'boss');
+    }
     this.cb.onStateChange();
     this.cb.onBankruptcy?.({
+      isTutorialLegacy: wasTutorialRun,
       day: failedDay,
       clockStr,
       served,
@@ -2738,6 +2851,15 @@ export class TavernGame {
       this.cb.onStateChange();
     }
 
+    // Ha a 3×3 fős Melós csoport után mégis maradna Hírnév, természetes ritmusban jön újabb 3 Melós
+    if (this.isTutorialRun && this.shiftQueue.length === 0 && this.shiftTime > 24.5) {
+      this.shiftQueue.push(
+        { type: 'melos', delay: this.shiftTime + 4.5, tolMult: 1.25, intoxMult: 1.25 },
+        { type: 'melos', delay: this.shiftTime + 5.25, tolMult: 1.25, intoxMult: 1.25 },
+        { type: 'melos', delay: this.shiftTime + 6.0, tolMult: 1.25, intoxMult: 1.25 }
+      );
+    }
+
     // Vendégek folyamatos érkezése a 18:00–04:00 műszak görbéje mentén
     while (this.shiftQueue.length > 0 && this.shiftQueue[0].delay <= this.shiftTime) {
       const entry = this.shiftQueue.shift();
@@ -2828,7 +2950,7 @@ export class TavernGame {
       tower.mesh.userData.head.rotation.z = 0;
     }
     this.player.actionAnim = 0.45;
-    this.sfx.playBuild();
+    this.sfx.playRepair();
     this.particles.burstCelebration(new THREE.Vector3(tower.pad.x, 1.0, tower.pad.z));
     this.cb.onFloatingText(tower.pad.x, 2.35, tower.pad.z, 'Megjavítva! 🔧', 'gold');
     return true;
@@ -3169,6 +3291,7 @@ export class TavernGame {
 
       if (t >= 1) {
         const dColor = DRINK_TYPES[p.drinkType]?.hex || 0xffcc44;
+        this.sfx.playDrinkImpact(p.drinkType, p.splashRadius > 0);
         this.particles.burstDrinkSplash(p.lastTargetPos, dColor, p.splashRadius > 0 ? 8 : 5);
 
         if (p.splashRadius > 0) {
@@ -3508,6 +3631,7 @@ export class TavernGame {
             }
             if (other.scaredCalloutCooldown <= 0) {
               other.scaredCalloutCooldown = 4.8 + Math.random() * 2.2;
+              this.sfx.playGuestFleeGasp();
               const q = SCARED_FLEE_QUIPS[(Math.random() * SCARED_FLEE_QUIPS.length) | 0];
               this.cb.onFloatingText(other.mesh.position.x, 2.35, other.mesh.position.z, q, 'danger');
             }
@@ -3577,6 +3701,7 @@ export class TavernGame {
         g.drumPulseCd -= dt;
         if (g.drumPulseCd <= 0) {
           g.drumPulseCd = 1.15;
+          this.sfx.playFanDrumBeat();
           this.particles.spawnRing(g.mesh.position.clone(), 0xffb732, g.drumAuraRadius * 0.72, 0.45);
           for (const other of this.guests) {
             if (other.state !== 'walking' || other === g) continue;
@@ -3657,6 +3782,7 @@ export class TavernGame {
         const lines = GUEST_TYPES[g.type]?.callouts;
         if (lines && lines.length > 0 && (g.intoxication > 0 || Math.random() < 0.38)) {
           const phrase = lines[(Math.random() * lines.length) | 0];
+          this.sfx.playGuestVoice(g.type, 'callout');
           this.cb.onFloatingText(g.mesh.position.x, 2.35, g.mesh.position.z, phrase, 'callout');
         }
       }
@@ -4051,7 +4177,11 @@ export class TavernGame {
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       p.angle += diff * Math.min(1, dt * 14);
+      const prevStep = Math.floor(p.walkPhase / Math.PI);
       p.walkPhase += dt * 12;
+      if (Math.floor(p.walkPhase / Math.PI) !== prevStep) {
+        this.sfx.playBartenderFootstep(p.x < -10.4 ? 'stone' : 'wood');
+      }
 
       // Finom kamera-követés, ha a Kocsmáros a képernyő széle felé sétál
       if (!this.isDragging) {
@@ -4316,7 +4446,11 @@ export class TavernGame {
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       p.angle += diff * Math.min(1, dt * 14);
+      const prevStep = Math.floor(p.walkPhase / Math.PI);
       p.walkPhase += dt * 12;
+      if (Math.floor(p.walkPhase / Math.PI) !== prevStep) {
+        this.sfx.playBartenderFootstep('wood');
+      }
     }
 
     const u = p.mesh.userData;

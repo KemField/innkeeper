@@ -2604,7 +2604,7 @@ body {
 /* Dinamikus Tooltip */
 #tooltip {
   position: fixed;
-  z-index: 60;
+  z-index: 1200;
   max-width: 260px;
   padding: 9px 12px;
   background: rgba(26, 15, 9, 0.96);
@@ -4199,26 +4199,20 @@ body {
   max-width: 940px;
 }
 
-.handbook-xp-banner {
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.3px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+.handbook-bottom-actions {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 4px;
+  pointer-events: none;
 }
 
-.handbook-xp-banner.locked {
-  background: rgba(54, 26, 16, 0.92);
-  border: 1.5px solid #b86c3a;
-  color: #ffd7b3;
-}
-
-.handbook-xp-banner.unlocked {
-  background: linear-gradient(180deg, rgba(42, 92, 52, 0.96), rgba(24, 58, 32, 0.96));
-  border: 1.5px solid #7ee694;
-  color: #e4ffea;
-  box-shadow: 0 0 14px rgba(126, 230, 148, 0.4);
+.hb-start-corner-btn {
+  pointer-events: auto;
+  padding: 10px 20px !important;
+  font-size: 13.5px !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
 }
 
 .handbook-grid-wrap {
@@ -8760,4 +8754,721 @@ body.high-contrast .iron-btn {
   .set-keys-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* =========================================================================
+   TUTORIAL 1 TORONY KORLÁT + ÖRÖKSÉG SZINEMATIC (MEGÖREGEDÉS → GYEREK +5 XP)
+   ========================================================================= */
+.build-card.tutorial-locked-card {
+  opacity: 0.48;
+  filter: grayscale(0.75);
+  position: relative;
+}
+
+.build-card.tutorial-locked-card::after {
+  content: '1/1 MAX';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(24, 14, 7, 0.92);
+  border: 1px solid #d4a140;
+  color: #ffe394;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  pointer-events: none;
+}
+
+.cinematic-backdrop {
+  background: radial-gradient(circle at 50% 35%, rgba(36, 20, 10, 0.94) 0%, rgba(7, 4, 2, 0.98) 78%);
+  z-index: 950;
+  padding: 18px;
+}
+
+.cinematic-shell {
+  width: min(860px, 95vw);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #2b1a0e 0%, #190e07 100%);
+  border: 2.5px solid #c9963a;
+  box-shadow:
+    0 0 0 3px #120904,
+    0 24px 64px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(255, 228, 168, 0.25);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: cinShellIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes cinShellIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.cinematic-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background: linear-gradient(180deg, rgba(64, 38, 17, 0.95) 0%, rgba(34, 19, 9, 0.95) 100%);
+  border-bottom: 1.5px solid rgba(212, 161, 64, 0.38);
+}
+
+.cinematic-chapter-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(18, 10, 5, 0.72);
+  border: 1.5px solid rgba(226, 176, 78, 0.6);
+  color: #f6d58b;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.cinematic-skip-btn {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(20, 11, 6, 0.86);
+  border: 1.5px solid #a17942;
+  color: #eed8b0;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.cinematic-skip-btn:hover {
+  border-color: #ffd86b;
+  color: #ffffff;
+  background: rgba(74, 42, 16, 0.9);
+}
+
+.cinematic-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 7.2;
+  min-height: 240px;
+  max-height: 360px;
+  background: #120a05;
+  overflow: hidden;
+  border-bottom: 2px solid rgba(201, 150, 58, 0.45);
+  transition: max-height 0.3s ease, min-height 0.3s ease;
+}
+
+.cinematic-stage.compact-stage {
+  min-height: 165px;
+  max-height: 215px;
+}
+
+.cinematic-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.cin-choice-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255, 249, 232, 0.88) 0%, rgba(235, 212, 165, 0.92) 100%);
+  border: 2px solid #8a5c28;
+  box-shadow: 0 3px 10px rgba(42, 22, 8, 0.22);
+  text-align: left;
+  cursor: pointer;
+  color: #2d1809;
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  position: relative;
+}
+
+.cin-choice-card:hover {
+  transform: translateY(-2px);
+  border-color: #d98c18;
+  box-shadow: 0 6px 16px rgba(92, 46, 8, 0.32);
+}
+
+.cin-choice-card.selected {
+  background: linear-gradient(180deg, #fff9e0 0%, #f7dfa0 100%);
+  border-color: #c7770a;
+  box-shadow:
+    0 0 0 2.5px rgba(245, 184, 52, 0.92),
+    0 8px 20px rgba(138, 72, 8, 0.4);
+}
+
+.cin-choice-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #5a3418 0%, #2a1508 100%);
+  border: 2px solid #d9a43d;
+  padding: 5px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cin-choice-ico svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cin-choice-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cin-choice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cin-choice-name {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #4a2007;
+}
+
+.cin-choice-cost {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #581c87;
+  border: 1px solid #d8b4fe;
+  color: #fef3c7;
+  font-size: 10.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.cin-choice-quote {
+  font-size: 11.5px;
+  font-style: italic;
+  font-weight: 700;
+  color: #6e4118;
+}
+
+.cin-choice-effect {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #36200f;
+  line-height: 1.3;
+}
+
+.cin-choice-check {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  border: 2px solid #fef9c3;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.cinematic-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cinematic-sec-btn {
+  padding: 8px 14px !important;
+  font-size: 13px !important;
+}
+
+@media (max-width: 720px) {
+  .cinematic-choices {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cinematic-art {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: cinSceneFade 0.55s ease-out;
+}
+
+.cinematic-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  animation: cinKenBurns 11s ease-in-out infinite alternate;
+}
+
+@keyframes cinSceneFade {
+  from { opacity: 0; transform: scale(1.025); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cinKenBurns {
+  from { transform: scale(1) translateY(0); }
+  to { transform: scale(1.045) translateY(-4px); }
+}
+
+.cinematic-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 65px rgba(0, 0, 0, 0.78);
+}
+
+.cinematic-caption-box {
+  padding: 20px 26px 20px;
+  background: linear-gradient(180deg, #f3e4c3 0%, #e1c591 100%);
+  color: #2f1b0b;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cinematic-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  color: #4f2509;
+  letter-spacing: 0.3px;
+  text-shadow: 0 1px 0 rgba(255, 248, 224, 0.75);
+}
+
+.cinematic-text {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.56;
+  font-weight: 700;
+  color: #351f0e;
+  min-height: 68px;
+}
+
+.cinematic-text strong {
+  color: #8c3408;
+}
+
+.cinematic-xp-highlight {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #6d28d9 0%, #4c1d95 100%);
+  border: 1.5px solid #e9d5ff;
+  color: #fff7d6;
+  font-weight: 900;
+  font-size: 13px;
+  box-shadow: 0 3px 10px rgba(76, 29, 149, 0.45);
+}
+
+.cinematic-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1.5px solid rgba(107, 70, 32, 0.28);
+}
+
+.cinematic-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cinematic-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(92, 55, 24, 0.32);
+  border: 1.5px solid #75471e;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.cinematic-dot.done {
+  background: #b57622;
+}
+
+.cinematic-dot.active {
+  background: #ffd359;
+  border-color: #5c2e08;
+  transform: scale(1.25);
+  box-shadow: 0 0 8px rgba(217, 140, 20, 0.8);
+}
+
+.cinematic-hint {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #6b4622;
+  opacity: 0.85;
+}
+
+.cinematic-next-btn {
+  padding: 9px 22px !important;
+  font-size: 14px !important;
+}
+
+@media (max-width: 680px) {
+  .cinematic-hint {
+    display: none;
+  }
+  .cinematic-caption-box {
+    padding: 15px 16px;
+  }
+  .cinematic-title {
+    font-size: 18px;
+  }
+  .cinematic-text {
+    font-size: 13px;
+  }
+}
+
+/* =========================================================================
+   IKON-ALAPÚ SKILLFA / KÉZIKÖNYV / TORONY-PANEL + SZÁMOS TOOLTIP + RÉSZLETEK
+   ========================================================================= */
+.st-syn-bridge.icon-only-syn {
+  min-width: 48px;
+  max-width: 48px;
+  width: 48px;
+  height: 48px;
+  padding: 5px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.st-syn-ico {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.st-syn-ico svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Ikon-only apró passzív buff chipek a Parafatablán */
+.st-minor-cols .st-minor-col {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+
+.st-minor-grid {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-start;
+}
+
+.st-minor-chip.icon-only-chip {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 5px;
+  border-radius: 10px;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.st-minor-chip.icon-only-chip .st-mc-ico {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.st-minor-chip.icon-only-chip .st-mc-ico svg {
+  width: 100%;
+  height: 100%;
+}
+
+.st-minor-chip.icon-only-chip .st-mc-cost {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: rgba(24, 14, 7, 0.92);
+  border: 1px solid #d4a140;
+  color: #ffe394;
+  font-size: 8.5px;
+  line-height: 1.1;
+}
+
+.st-minor-chip.icon-only-chip.maxed .st-mc-cost {
+  background: #15803d;
+  border-color: #bbf7d0;
+  color: #ffffff;
+}
+
+/* Kézikönyv ikon-only rács */
+.handbook-stats-grid.is-icon-grid,
+.handbook-abilities-grid.is-icon-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hb-stat-card.icon-only-card {
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px 6px;
+  text-align: center;
+  position: relative;
+}
+
+.hb-stat-card.icon-only-card.keystone {
+  grid-column: span 2;
+}
+
+.hb-stat-card.icon-only-card.selected {
+  border-color: #d98c18;
+  box-shadow: 0 0 0 2px rgba(245, 184, 52, 0.8);
+}
+
+.hb-stat-card.icon-only-card .hb-stat-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+
+.hb-stat-card.icon-only-card .hb-stat-ico svg {
+  width: 32px;
+  height: 32px;
+}
+
+.hb-stat-card.icon-only-card .hb-stat-rank {
+  font-size: 9.5px;
+  font-weight: 900;
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+.hb-minor-chips.is-icon-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hb-minor-chip.icon-only-chip {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  padding: 5px;
+  border-radius: 10px;
+  justify-content: center;
+}
+
+.hb-minor-chip.icon-only-chip.selected {
+  border-color: #d98c18;
+  box-shadow: 0 0 0 2px rgba(245, 184, 52, 0.8);
+}
+
+.hb-minor-chip.icon-only-chip .hb-mc-ico {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hb-minor-chip.icon-only-chip .hb-mc-ico svg {
+  width: 100%;
+  height: 100%;
+}
+
+.hb-minor-chip.icon-only-chip .hb-mc-cost {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: #4c1d95;
+  border: 1px solid #d8b4fe;
+  color: #fef3c7;
+  font-size: 8.5px;
+  line-height: 1.1;
+}
+
+.hb-minor-chip.icon-only-chip.maxed .hb-mc-cost {
+  background: #15803d;
+  border-color: #bbf7d0;
+  color: #ffffff;
+}
+
+/* Torony skillfa & in-game torony-panel kompakt ikon-only igazítás */
+.st-vt-node-row.icon-only-vt {
+  justify-content: center;
+}
+
+.tud-trunk-node-row.icon-only-row {
+  justify-content: center;
+  gap: 0;
+}
+
+.tud-bnode-wrap.icon-only-bnode {
+  gap: 0;
+}
+
+/* Számos statisztika chipek a jobb oldali részletezőben és a lebegő tooltipen */
+.si-stat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin: 4px 0 6px;
+}
+
+.si-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(48, 25, 9, 0.88);
+  border: 1.5px solid #d9a43d;
+  color: #ffe89e;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+.si-details-toggle-btn {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(94, 56, 22, 0.16);
+  border: 1.5px dashed rgba(120, 76, 30, 0.65);
+  color: #4f2b0d;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.si-details-toggle-btn:hover,
+.si-details-toggle-btn.is-open {
+  background: rgba(186, 126, 38, 0.22);
+  border-style: solid;
+  border-color: #b5731a;
+  color: #361904;
+}
+
+.si-details-expanded {
+  margin-top: 6px;
+  animation: scrollIn 0.16s ease-out;
+}
+
+.si-details-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: #4f2509;
+  margin-bottom: 4px;
+}
+
+.tud-details-toggle-btn {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(44, 24, 10, 0.85);
+  border: 1.5px solid #9c723a;
+  color: #f3dfb8;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.tud-details-toggle-btn:hover,
+.tud-details-toggle-btn.is-open {
+  border-color: #ffd75e;
+  background: rgba(92, 54, 18, 0.95);
+  color: #fff6d6;
+}
+
+/* Lebegő számos tooltip chipek */
+.tt-stat-only {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tt-stat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tt-stat-chip {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 218, 102, 0.16);
+  border: 1px solid rgba(255, 218, 102, 0.6);
+  color: #ffea9c;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.tt-stat-status {
+  font-size: 11px;
+  font-weight: 800;
+  border-top: 1px solid rgba(255, 232, 175, 0.18);
+  padding-top: 4px;
+}
+
+.tt-detail-prose {
+  margin: 5px 0 4px;
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: #f5e6c8;
+}
+
+/* Kattintással kijelölt skill ikon kiemelés (hover nem váltja el!) */
+.st-sq-node.selected,
+.st-circ-node.selected,
+.st-syn-bridge.selected {
+  box-shadow:
+    0 0 0 3px #fff4b8,
+    0 0 18px rgba(255, 204, 64, 0.95) !important;
+  border-color: #fff6cc !important;
+  z-index: 6;
+}
+
+.si-dblclick-hint {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+  color: #6b451f;
+  opacity: 0.85;
+  margin-top: 4px;
 }

@@ -66,6 +66,7 @@ export const DEFAULT_SETTINGS = {
   showInsults: true,
   rangeRingsMode: 'selected', // 'selected' | 'build' | 'always'
   guestBarsMode: 'always', // 'always' | 'damaged'
+  skillDetailsMode: 'collapsed', // 'collapsed' | 'expanded'
   highContrast: false,
   // Irányítás
   panSensitivity: 1.0, // 0.5..2.0

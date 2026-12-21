@@ -4,13 +4,677 @@ import * as THREE from 'three';
 
 const materialCache = new Map();
 const geometryCache = new Map();
+const surfaceTexCache = new Map();
+const specialTexCache = new Map();
 
-// Gyors, megosztott Lambert anyag (flatShading-gel alacsony poligonszámú stílus, 3-5x gyorsabb a PBR-nél)
+// Determinisztikus álvéletlen generátor a kézzel festett textúrákhoz
+function makeRand(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+// Semleges (szürkeárnyalatos) kézzel festett felület-textúrák — bármilyen színnel szorozva gazdag részletet adnak!
+function getSurfaceTexture(kind = 'painterly') {
+  if (surfaceTexCache.has(kind)) return surfaceTexCache.get(kind);
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const rand = makeRand(kind.split('').reduce((a, ch) => a * 33 + ch.charCodeAt(0), 5381));
+
+  // Alap világos-semleges szürke, hogy a material.color eredeti élénk színe megmaradjon!
+  ctx.fillStyle = '#efefef';
+  ctx.fillRect(0, 0, size, size);
+
+  if (kind === 'wood') {
+    // Meleg faerezet, finom deszka-illesztések és csomók
+    for (let y = 0; y < size; y += 2) {
+      const n = Math.sin(y * 0.22) * 14 + (rand() - 0.5) * 18;
+      const v = Math.max(175, Math.min(252, Math.round(228 + n)));
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(0, y, size, 2);
+    }
+    ctx.strokeStyle = 'rgba(70, 50, 35, 0.24)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 6; i++) {
+      const y = (i / 6) * size + 6;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(42, y + (rand() - 0.5) * 8, 86, y + (rand() - 0.5) * 8, size, y);
+      ctx.stroke();
+    }
+    // Deszka elválasztó vonalak + kis faszegek
+    ctx.fillStyle = 'rgba(40, 28, 18, 0.34)';
+    for (const py of [0, 42, 85]) {
+      ctx.fillRect(0, py, size, 2);
+      ctx.fillRect(8, py + 6, 3, 3);
+      ctx.fillRect(size - 12, py + 6, 3, 3);
+    }
+  } else if (kind === 'barrel') {
+    // Függőleges hordódongák, mély donga-rések és faerezet!
+    const staves = 8;
+    const sw = size / staves;
+    for (let i = 0; i < staves; i++) {
+      const x = i * sw;
+      const g = ctx.createLinearGradient(x, 0, x + sw, 0);
+      const tone = 218 + Math.round((rand() - 0.5) * 26);
+      g.addColorStop(0, `rgb(${tone - 36},${tone - 36},${tone - 36})`);
+      g.addColorStop(0.25, `rgb(${Math.min(255, tone + 14)},${Math.min(255, tone + 14)},${Math.min(255, tone + 14)})`);
+      g.addColorStop(0.75, `rgb(${tone},${tone},${tone})`);
+      g.addColorStop(1, `rgb(${tone - 42},${tone - 42},${tone - 42})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x, 0, sw, size);
+      // Függőleges szálak
+      ctx.fillStyle = 'rgba(50,35,20,0.14)';
+      ctx.fillRect(x + sw * 0.42, 0, 1.4, size);
+      // Donga rés
+      ctx.fillStyle = 'rgba(25,15,8,0.52)';
+      ctx.fillRect(x, 0, 1.8, size);
+    }
+  } else if (kind === 'metal' || kind === 'brass') {
+    // Kalapált kovácsoltvas / sárgaréz fémes csillogással és szegecsekkel
+    const grad = ctx.createLinearGradient(0, 0, size, size);
+    grad.addColorStop(0, '#d6d6d6');
+    grad.addColorStop(0.35, '#fbfbfb');
+    grad.addColorStop(0.65, '#c8c8c8');
+    grad.addColorStop(1, '#ececec');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    // Kalapált bemélyedések és finom karcok
+    for (let i = 0; i < 42; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const r = 3 + rand() * 7;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(30,30,35,0.15)';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 14; i++) {
+      const y = rand() * size;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(size, y + (rand() - 0.5) * 10);
+      ctx.stroke();
+    }
+    // Szegély-szegecsek
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    for (let rx = 14; rx < size; rx += 26) {
+      ctx.beginPath();
+      ctx.arc(rx, 10, 2.4, 0, Math.PI * 2);
+      ctx.arc(rx, size - 10, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (kind === 'fabric') {
+    // Szőtt vászon / gyapjú textília kereszt-szálakkal és lágy ráncokkal
+    for (let y = 0; y < size; y += 4) {
+      ctx.fillStyle = y % 8 === 0 ? 'rgba(0,0,0,0.065)' : 'rgba(255,255,255,0.06)';
+      ctx.fillRect(0, y, size, 2);
+    }
+    for (let x = 0; x < size; x += 4) {
+      ctx.fillStyle = x % 8 === 0 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.05)';
+      ctx.fillRect(x, 0, 2, size);
+    }
+    // Lágy ruha-redők
+    for (let i = 0; i < 5; i++) {
+      const x = i * 26 + 8;
+      const g = ctx.createLinearGradient(x, 0, x + 16, 0);
+      g.addColorStop(0, 'rgba(0,0,0,0.12)');
+      g.addColorStop(0.5, 'rgba(255,255,255,0.14)');
+      g.addColorStop(1, 'rgba(0,0,0,0.1)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, 0, 16, size);
+    }
+  } else if (kind === 'velvet') {
+    // Nemesi brokát / rombusz damaszt szövet
+    ctx.fillStyle = '#e5e5e5';
+    ctx.fillRect(0, 0, size, size);
+    ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+    ctx.lineWidth = 1.6;
+    const step = 24;
+    for (let y = 0; y <= size + step; y += step) {
+      for (let x = 0; x <= size + step; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, y - 9);
+        ctx.lineTo(x + 9, y);
+        ctx.lineTo(x, y + 9);
+        ctx.lineTo(x - 9, y);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(40,20,30,0.12)';
+        ctx.beginPath();
+        ctx.arc(x, y, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (kind === 'leather') {
+    // Finoman szemcsés, varrott szélű bőr (kötény, csizma, öv)
+    ctx.fillStyle = '#e4e4e4';
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 160; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.09)' : 'rgba(255,255,255,0.09)';
+      ctx.beginPath();
+      ctx.arc(rand() * size, rand() * size, 1.5 + rand() * 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Öltés-vonal a széleken
+    ctx.strokeStyle = 'rgba(255,245,220,0.45)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeRect(7, 7, size - 14, size - 14);
+    ctx.setLineDash([]);
+  } else if (kind === 'fur') {
+    // Bolyhos szőrme / szakáll / haj ecsetvonások
+    for (let i = 0; i < 140; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.18)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (rand() - 0.5) * 6, y + 8 + rand() * 10);
+      ctx.stroke();
+    }
+  } else if (kind === 'felt') {
+    // Biliárdposztó + krétapor + finom fehér játéktér vonal
+    for (let i = 0; i < 220; i++) {
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
+      ctx.fillRect(rand() * size, rand() * size, 2, 2);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.36)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(8, 8, size - 16, size - 16);
+    ctx.beginPath();
+    ctx.moveTo(size * 0.28, 8);
+    ctx.lineTo(size * 0.28, size - 8);
+    ctx.stroke();
+  } else if (kind === 'foam') {
+    // Buborékos, krémes sörhab
+    ctx.fillStyle = '#f8f8f8';
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 55; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const r = 3 + rand() * 7;
+      ctx.strokeStyle = 'rgba(180,155,110,0.25)';
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (kind === 'skin') {
+    // Meleg, finoman árnyalt bőrtónus
+    const g = ctx.createRadialGradient(size * 0.5, size * 0.45, 8, size * 0.5, size * 0.5, size * 0.65);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.7, '#f1f1f1');
+    g.addColorStop(1, '#dcdcdc');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  } else {
+    // 'painterly' alap: finom kézzel festett ecset-szemcsézettség minden felületre!
+    for (let i = 0; i < 65; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.08)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 8 + rand() * 14, 4 + rand() * 8, rand() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  surfaceTexCache.set(kind, tex);
+  return tex;
+}
+
+// Különleges, egyedi kézzel festett textúrák (tornyok, darts, könyv, ruhák, kötény, focimez, hermelin!)
+function getSpecialTexture(name) {
+  if (specialTexCache.has(name)) return specialTexCache.get(name);
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  if (name === 'dartboard') {
+    // Valódi 20 szektoros angol darts tábla (fekete-krém, piros-zöld dupla/tripla gyűrűk, bullseye!)
+    ctx.fillStyle = '#18181c';
+    ctx.fillRect(0, 0, 256, 256);
+    const cx = 128;
+    const cy = 128;
+    const drawRings = (rOuter, colA, colB) => {
+      for (let i = 0; i < 20; i++) {
+        const a0 = (i / 20) * Math.PI * 2 - Math.PI / 20;
+        const a1 = ((i + 1) / 20) * Math.PI * 2 - Math.PI / 20;
+        ctx.fillStyle = i % 2 === 0 ? colA : colB;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, rOuter, a0, a1);
+        ctx.closePath();
+        ctx.fill();
+      }
+    };
+    drawRings(104, '#c92a2a', '#247d3d'); // Dupla gyűrű
+    drawRings(94, '#1b1b20', '#f4e6c6');  // Külső szektor
+    drawRings(64, '#c92a2a', '#247d3d');  // Tripla gyűrű
+    drawRings(54, '#1b1b20', '#f4e6c6');  // Belső szektor
+    // Külső és belső bullseye
+    ctx.fillStyle = '#247d3d';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d92828';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+    ctx.fill();
+    // Fém drótháló és külső számgyűrű pöttyök
+    ctx.strokeStyle = '#c4c9d4';
+    ctx.lineWidth = 1.6;
+    for (const r of [104, 94, 64, 54, 17]) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2 - Math.PI / 20;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * 17, cy + Math.sin(a) * 17);
+      ctx.lineTo(cx + Math.cos(a) * 104, cy + Math.sin(a) * 104);
+      ctx.stroke();
+    }
+  } else if (name === 'pressureGauge') {
+    // Részletes nyomásmérő óra számlap piros veszélyzónával
+    ctx.fillStyle = '#f6ecd1';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = '#c9302c';
+    ctx.lineWidth = 22;
+    ctx.beginPath();
+    ctx.arc(128, 128, 92, -Math.PI * 0.15, Math.PI * 0.35);
+    ctx.stroke();
+    ctx.strokeStyle = '#2a221b';
+    ctx.lineWidth = 5;
+    for (let i = 0; i <= 10; i++) {
+      const a = Math.PI * 0.75 + (i / 10) * Math.PI * 1.5;
+      ctx.beginPath();
+      ctx.moveTo(128 + Math.cos(a) * 76, 128 + Math.sin(a) * 76);
+      ctx.lineTo(128 + Math.cos(a) * 104, 128 + Math.sin(a) * 104);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#b02420';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(128, 128);
+    ctx.lineTo(192, 84);
+    ctx.stroke();
+    ctx.fillStyle = '#3b332c';
+    ctx.beginPath();
+    ctx.arc(128, 128, 14, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (name === 'ledgerBook') {
+    // Nyitott pergamen vendégkönyv kézírásos sorokkal és piros pecséttel
+    ctx.fillStyle = '#f3e5c2';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = 'rgba(70,40,15,0.28)';
+    ctx.fillRect(124, 0, 8, 256);
+    ctx.strokeStyle = '#5c3c1e';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(10, 10, 236, 236);
+    ctx.fillStyle = '#4f3620';
+    for (let r = 0; r < 9; r++) {
+      const y = 34 + r * 22;
+      ctx.fillRect(24, y, 82 - (r % 3) * 14, 5);
+      ctx.fillRect(144, y, 84 - ((r + 1) % 3) * 12, 5);
+    }
+    ctx.fillStyle = '#b82424';
+    ctx.beginPath();
+    ctx.arc(204, 212, 18, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (name === 'lemonSlice') {
+    // Részletes citromkarika 8 cikkelyel!
+    ctx.fillStyle = '#f7cf2c';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#fff9de';
+    ctx.beginPath();
+    ctx.arc(128, 128, 108, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 8; i++) {
+      const a0 = (i / 8) * Math.PI * 2 + 0.08;
+      const a1 = ((i + 1) / 8) * Math.PI * 2 - 0.08;
+      ctx.fillStyle = '#ffe552';
+      ctx.beginPath();
+      ctx.moveTo(128, 128);
+      ctx.arc(128, 128, 96, a0, a1);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (name === 'umbrellaStripes') {
+    // Piros-krém csíkos koktél-esernyő
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#e03535' : '#fff5dc';
+      ctx.fillRect(i * 32, 0, 32, 256);
+    }
+    ctx.fillStyle = '#ffd046';
+    ctx.fillRect(0, 232, 256, 24);
+  } else if (name === 'rumLabel') {
+    // Kalóz RUM címke pergamenen
+    ctx.fillStyle = '#ead5a5';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = '#5c2c12';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(14, 14, 228, 228);
+    ctx.fillStyle = '#6e1d14';
+    ctx.font = 'bold 78px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('RUM', 128, 134);
+  } else if (name === 'innkeeperApron') {
+    // Kocsmáros varrott bőrkötény rézszegecsekkel, zsebbel és konyharuhával!
+    ctx.fillStyle = '#73411e';
+    ctx.fillRect(0, 0, 256, 256);
+    // Bőr árnyalat + kopás
+    const g = ctx.createLinearGradient(0, 0, 256, 256);
+    g.addColorStop(0, 'rgba(255,210,160,0.14)');
+    g.addColorStop(0.5, 'rgba(0,0,0,0.02)');
+    g.addColorStop(1, 'rgba(30,12,4,0.28)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+    // Szegélyvarrás
+    ctx.strokeStyle = '#d9b584';
+    ctx.lineWidth = 5;
+    ctx.setLineDash([10, 7]);
+    ctx.strokeRect(14, 14, 228, 228);
+    ctx.setLineDash([]);
+    // Mellrész keresztpánt + arany szegecsek
+    ctx.fillStyle = '#4c2810';
+    ctx.fillRect(14, 92, 228, 26);
+    ctx.fillStyle = '#e5b242';
+    for (const [rx, ry] of [[28, 28], [228, 28], [28, 105], [228, 105]]) {
+      ctx.beginPath();
+      ctx.arc(rx, ry, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Elülső zseb + becsúsztatott fehér-piros csíkos kocsmai törlőruha!
+    ctx.fillStyle = '#5c3115';
+    ctx.fillRect(58, 138, 140, 82);
+    ctx.strokeStyle = '#d9b584';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(58, 138, 140, 82);
+    ctx.fillStyle = '#f5ebd6';
+    ctx.fillRect(156, 120, 32, 62);
+    ctx.fillStyle = '#b82e2e';
+    ctx.fillRect(162, 120, 6, 62);
+    ctx.fillRect(176, 120, 6, 62);
+  } else if (name === 'ermineFur') {
+    // Hermelin prém: krémfehér bunda fekete hermelin-pöttyökkel (Báró & Boss!)
+    ctx.fillStyle = '#f5efe2';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#1e1b18';
+    for (let y = 26; y < 250; y += 52) {
+      for (let x = 24; x < 250; x += 48) {
+        const ox = (Math.floor(y / 52) % 2) * 22;
+        ctx.beginPath();
+        ctx.ellipse(x + ox, y, 5, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (name === 'drumBody') {
+    // Fa focidob keresztbe feszített fehér kötélzettel!
+    ctx.fillStyle = '#9c5924';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#c92e2e';
+    ctx.fillRect(0, 0, 256, 36);
+    ctx.fillRect(0, 220, 256, 36);
+    ctx.strokeStyle = '#f4ead2';
+    ctx.lineWidth = 7;
+    for (let i = 0; i < 6; i++) {
+      const x = i * 44;
+      ctx.beginPath();
+      ctx.moveTo(x, 34);
+      ctx.lineTo(x + 22, 222);
+      ctx.lineTo(x + 44, 34);
+      ctx.stroke();
+    }
+  } else if (name === 'outfit_melos') {
+    // Melós: kockás munkásing + kopott barna bőr mellény/szíj
+    ctx.fillStyle = '#965d32';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = 'rgba(55, 25, 10, 0.25)';
+    for (let i = 0; i < 256; i += 32) {
+      ctx.fillRect(i, 0, 12, 256);
+      ctx.fillRect(0, i, 256, 12);
+    }
+    ctx.fillStyle = '#5c3318';
+    ctx.fillRect(0, 180, 256, 32);
+    ctx.fillStyle = '#e0ab3c';
+    ctx.fillRect(108, 176, 40, 40);
+  } else if (name === 'outfit_holgy') {
+    // Hölgy: nemesi bíbor brokát ruha arany fűzővel és csipkeszegéllyel!
+    ctx.fillStyle = '#9c2b7b';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = 'rgba(255, 215, 130, 0.35)';
+    ctx.lineWidth = 3;
+    for (let y = 24; y < 240; y += 36) {
+      for (let x = 24; x < 240; x += 36) {
+        ctx.beginPath();
+        ctx.arc(x, y, 10, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    // Arany fűző + fehér csipke alsó szegély
+    ctx.fillStyle = '#f8efd8';
+    ctx.fillRect(98, 12, 60, 96);
+    ctx.strokeStyle = '#e5b242';
+    ctx.lineWidth = 5;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(104, 24 + i * 20);
+      ctx.lineTo(152, 42 + i * 20);
+      ctx.moveTo(152, 24 + i * 20);
+      ctx.lineTo(104, 42 + i * 20);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#f8efd8';
+    ctx.fillRect(0, 226, 256, 30);
+  } else if (name === 'outfit_uriember') {
+    // Úriember: csíkos kék zakó, fehér ingmell, vörös csokornyakkendő és arany gombok!
+    ctx.fillStyle = '#254a6e';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    for (let x = 8; x < 256; x += 18) ctx.fillRect(x, 0, 3, 256);
+    ctx.fillStyle = '#f5f0e4';
+    ctx.beginPath();
+    ctx.moveTo(92, 0);
+    ctx.lineTo(164, 0);
+    ctx.lineTo(128, 124);
+    ctx.closePath();
+    ctx.fill();
+    // Vörös csokornyakkendő
+    ctx.fillStyle = '#c92e2e';
+    ctx.beginPath();
+    ctx.moveTo(102, 18);
+    ctx.lineTo(128, 30);
+    ctx.lineTo(102, 42);
+    ctx.moveTo(154, 18);
+    ctx.lineTo(128, 30);
+    ctx.lineTo(154, 42);
+    ctx.fill();
+    ctx.fillStyle = '#e5b242';
+    for (const by of [136, 174, 212]) {
+      ctx.beginPath();
+      ctx.arc(114, by, 7, 0, Math.PI * 2);
+      ctx.arc(142, by, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (name === 'outfit_adobehajto') {
+    // Adóbehajtó: szigorú fekete-lila hivatalnoki kabát arany vállrojttal és vörös szalaggal
+    ctx.fillStyle = '#2c2734';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    for (let x = 10; x < 256; x += 20) ctx.fillRect(x, 0, 3, 256);
+    ctx.strokeStyle = '#c93030';
+    ctx.lineWidth = 26;
+    ctx.beginPath();
+    ctx.moveTo(20, 0);
+    ctx.lineTo(236, 256);
+    ctx.stroke();
+    ctx.fillStyle = '#e5b242';
+    for (const by of [55, 105, 155, 205]) {
+      ctx.beginPath();
+      ctx.arc(96, by, 7, 0, Math.PI * 2);
+      ctx.arc(160, by, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (name === 'outfit_agressziv') {
+    // Agresszív iszákos: vörös verekedős mellény, bőr keresztszíj és szegecsek
+    ctx.fillStyle = '#9e2121';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = '#3b1d0c';
+    ctx.lineWidth = 34;
+    ctx.beginPath();
+    ctx.moveTo(10, 10);
+    ctx.lineTo(246, 246);
+    ctx.moveTo(246, 10);
+    ctx.lineTo(10, 246);
+    ctx.stroke();
+    ctx.fillStyle = '#d4a438';
+    for (let i = 0; i < 5; i++) {
+      const p = 44 + i * 42;
+      ctx.beginPath();
+      ctx.arc(p, p, 7, 0, Math.PI * 2);
+      ctx.arc(256 - p, p, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (name === 'outfit_budos') {
+    // Büdös alkesz: foltozott, koszos rongy-kabát varrott foltokkal!
+    ctx.fillStyle = '#5a6648';
+    ctx.fillRect(0, 0, 256, 256);
+    const patches = [
+      [24, 32, 72, 62, '#7d6c49'],
+      [148, 86, 80, 74, '#464d36'],
+      [42, 158, 88, 66, '#6e5c3e'],
+    ];
+    for (const [px, py, pw, ph, col] of patches) {
+      ctx.fillStyle = col;
+      ctx.fillRect(px, py, pw, ph);
+      ctx.strokeStyle = '#2d2618';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([8, 6]);
+      ctx.strokeRect(px, py, pw, ph);
+      ctx.setLineDash([]);
+    }
+  } else if (name === 'outfit_dandy') {
+    // Hiú Dandy: arannyal hímzett lila bársony zeke
+    ctx.fillStyle = '#7a2ca6';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = '#ffd55c';
+    ctx.lineWidth = 7;
+    ctx.strokeRect(18, 14, 220, 228);
+    for (let y = 44; y <= 212; y += 34) {
+      ctx.beginPath();
+      ctx.moveTo(42, y);
+      ctx.lineTo(214, y);
+      ctx.stroke();
+    }
+  } else if (name === 'outfit_baro') {
+    // Főúri Báró: királyi bordó bársony arany liliom-hímzéssel és arany övvel
+    ctx.fillStyle = '#6e1424';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#e5b84b';
+    ctx.fillRect(114, 0, 28, 256);
+    ctx.fillRect(0, 176, 256, 24);
+    ctx.strokeStyle = 'rgba(255, 218, 120, 0.5)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(16, 16, 224, 224);
+  } else if (name === 'outfit_boss') {
+    // Kocsmatöltelék Bajnok: vasalt bőr bajnoki mellvért óriás arany bajnoki övcsattal!
+    ctx.fillStyle = '#7a1f1f';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#404550';
+    ctx.fillRect(0, 0, 256, 46);
+    ctx.fillRect(0, 172, 256, 42);
+    ctx.fillStyle = '#ffd24c';
+    ctx.beginPath();
+    ctx.arc(128, 193, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#5c3105';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.fillStyle = '#c8d0dc';
+    for (let x = 22; x < 250; x += 36) {
+      ctx.beginPath();
+      ctx.arc(x, 23, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (name === 'outfit_szurkolo') {
+    // Fociszurkoló: kék-fehér csíkos mez elöl-hátul "10"-es mezszámmal!
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#1b66c9' : '#f4f7fc';
+      ctx.fillRect(i * 32, 0, 32, 256);
+    }
+    ctx.fillStyle = '#ffd24c';
+    ctx.strokeStyle = '#0e2854';
+    ctx.lineWidth = 8;
+    ctx.font = '900 108px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeText('10', 128, 134);
+    ctx.fillText('10', 128, 134);
+  } else if (name === 'outfit_regular') {
+    // Törzsvendég: hímzett zöld kocsmai mellény arany gombokkal
+    ctx.fillStyle = '#2d7a49';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = '#d9a83e';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(14, 14, 228, 228);
+    ctx.fillStyle = '#ffd454';
+    for (const by of [62, 114, 166, 212]) {
+      ctx.beginPath();
+      ctx.arc(100, by, 7, 0, Math.PI * 2);
+      ctx.arc(156, by, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  specialTexCache.set(name, tex);
+  return tex;
+}
+
+// Különleges festett textúrájú gyorsítótárazott anyag
+function specialMat(name, opts = {}) {
+  const key = `sp_${name}_${opts.color ?? 0xffffff}_${opts.emissive || 0}_${opts.flat === false ? 0 : 1}`;
+  if (materialCache.has(key)) return materialCache.get(key);
+  const mat = new THREE.MeshLambertMaterial({
+    color: opts.color ?? 0xffffff,
+    map: getSpecialTexture(name),
+    flatShading: opts.flat !== false,
+    emissive: opts.emissive || 0x000000,
+    emissiveIntensity: opts.emissiveIntensity || 0,
+  });
+  materialCache.set(key, mat);
+  return mat;
+}
+
+// Gyors, megosztott Lambert anyag kézzel festett procedurális textúrával!
 function lowMat(color, opts = {}) {
-  const key = `${color}_${opts.emissive || 0}_${opts.emissiveIntensity || 0}_${opts.opacity ?? 1}_${opts.flat === false ? 0 : 1}`;
+  const texKind = opts.tex === null ? 'none' : opts.tex || 'painterly';
+  const key = `${color}_${texKind}_${opts.emissive || 0}_${opts.emissiveIntensity || 0}_${opts.opacity ?? 1}_${opts.flat === false ? 0 : 1}`;
   if (materialCache.has(key)) return materialCache.get(key);
   const mat = new THREE.MeshLambertMaterial({
     color,
+    map: texKind === 'none' ? null : getSurfaceTexture(texKind),
     flatShading: opts.flat !== false,
     emissive: opts.emissive || 0x000000,
     emissiveIntensity: opts.emissiveIntensity || 0,
@@ -289,27 +953,27 @@ function createTableSet(x, z, isVip = false) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
 
-  const woodDark = lowMat(isVip ? 0x4d1d22 : 0x4c2b14);
-  const woodTop = lowMat(isVip ? 0x7b2d34 : 0x7f4c26);
-  const iron = lowMat(0x2f2f35);
+  const woodDark = lowMat(isVip ? 0x4d1d22 : 0x4c2b14, { tex: 'wood' });
+  const woodTop = lowMat(isVip ? 0x7b2d34 : 0x87522a, { tex: 'wood' });
+  const iron = lowMat(0x363840, { tex: 'metal' });
 
   // Kerek fa asztallap
-  const top = new THREE.Mesh(getCylGeo(0.95, 0.95, 0.13, 10), woodTop);
+  const top = new THREE.Mesh(getCylGeo(0.95, 0.95, 0.13, 12), woodTop);
   top.position.y = 0.86;
   top.castShadow = true;
   top.receiveShadow = true;
   g.add(top);
 
   if (isVip) {
-    const cloth = new THREE.Mesh(getCylGeo(0.84, 0.88, 0.04, 10), lowMat(0x9e1b30));
+    const cloth = new THREE.Mesh(getCylGeo(0.84, 0.88, 0.04, 12), lowMat(0xa61d34, { tex: 'velvet' }));
     cloth.position.y = 0.94;
     g.add(cloth);
     const leg = new THREE.Mesh(getCylGeo(0.22, 0.36, 0.82, 8), woodDark);
     leg.position.y = 0.41;
     g.add(leg);
   } else {
-    // Vaspántos hordó talpazat (pont mint a referencia képen!)
-    const barrelLeg = new THREE.Mesh(getCylGeo(0.46, 0.42, 0.8, 9), lowMat(0x633a1d));
+    // Vaspántos dongázott hordó talpazat
+    const barrelLeg = new THREE.Mesh(getCylGeo(0.46, 0.42, 0.8, 10), lowMat(0x6e4120, { tex: 'barrel' }));
     barrelLeg.position.y = 0.4;
     barrelLeg.castShadow = true;
     g.add(barrelLeg);
@@ -376,13 +1040,13 @@ function createTableSet(x, z, isVip = false) {
   return g;
 }
 
-// Hordó díszlet
+// Hordó díszlet (dongázott tölgy + kalapált vaspántok!)
 function createBarrelProp(x, z, scale = 1, lying = false) {
   const g = new THREE.Group();
   g.position.set(x, lying ? 0.52 * scale : 0, z);
 
-  const wood = lowMat(0x734625);
-  const iron = lowMat(0x3a3a40);
+  const wood = lowMat(0x824f29, { tex: 'barrel' });
+  const iron = lowMat(0x3f424a, { tex: 'metal' });
 
   const body = new THREE.Mesh(getCylGeo(0.46, 0.46, 1.08, 8), wood);
   body.castShadow = true;
@@ -767,13 +1431,13 @@ function createBarCounter(x, z) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
 
-  const oak = lowMat(0x633b1d);
-  const darkOak = lowMat(0x3f2311);
-  const counterTop = lowMat(0x9a6234);
-  const brass = lowMat(0xe5b242);
-  const silver = lowMat(0xaeb3bc);
-  const iron = lowMat(0x33353b);
-  const caskWood = lowMat(0x7c4a24);
+  const oak = lowMat(0x6c4020, { tex: 'wood' });
+  const darkOak = lowMat(0x452713, { tex: 'wood' });
+  const counterTop = lowMat(0xa36838, { tex: 'wood' });
+  const brass = lowMat(0xe8b544, { tex: 'brass' });
+  const silver = lowMat(0xb6bcc6, { tex: 'metal' });
+  const iron = lowMat(0x3a3d45, { tex: 'metal' });
+  const caskWood = lowMat(0x844f27, { tex: 'barrel' });
 
   // Elülső pulttest + pultlap
   const front = new THREE.Mesh(getBoxGeo(5.8, 1.18, 1.05), oak);
@@ -2994,10 +3658,10 @@ export function createBuildPadMesh(padData) {
 // Friss ital-kellék és lövedékek (Sörágyú = Repülő Söröskorsó!)
 function createBeerMugMesh(scale = 1) {
   const g = new THREE.Group();
-  const wood = lowMat(0xa16430);
-  const woodDark = lowMat(0x70411c);
-  const iron = lowMat(0x454b56);
-  const foamMat = lowMat(0xfff6dc);
+  const wood = lowMat(0xad6c34, { tex: 'barrel' });
+  const woodDark = lowMat(0x70411c, { tex: 'wood' });
+  const iron = lowMat(0x4a505c, { tex: 'metal' });
+  const foamMat = lowMat(0xfff6dc, { tex: 'foam' });
 
   // Fa korsótest (enyhén kúpos hordódonga forma)
   const body = new THREE.Mesh(getCylGeo(0.145, 0.165, 0.32, 8), wood);
@@ -3091,42 +3755,42 @@ export function createDrinkPropMesh(drinkType) {
     cone.rotation.x = Math.PI;
     cone.position.y = 0.3;
     g.add(cone);
-    const umbrella = new THREE.Mesh(getConeGeo(0.14, 0.1, 6), lowMat(0x4be3e8));
+    const umbrella = new THREE.Mesh(getConeGeo(0.14, 0.1, 6), specialMat('umbrellaStripes'));
     umbrella.position.set(0.08, 0.48, 0);
     umbrella.rotation.z = -0.35;
     g.add(umbrella);
   } else {
-    const body = new THREE.Mesh(getCylGeo(0.14, 0.16, 0.36, 7), lowMat(0x6e2414));
+    const body = new THREE.Mesh(getCylGeo(0.14, 0.16, 0.36, 7), lowMat(0x6e2414, { tex: 'barrel' }));
     body.position.y = 0.18;
     g.add(body);
-    const neck = new THREE.Mesh(getCylGeo(0.06, 0.08, 0.18, 6), lowMat(0x4f1a0e));
+    const neck = new THREE.Mesh(getCylGeo(0.06, 0.08, 0.18, 6), lowMat(0x4f1a0e, { tex: 'metal' }));
     neck.position.y = 0.43;
     g.add(neck);
-    const label = new THREE.Mesh(getBoxGeo(0.2, 0.14, 0.3), lowMat(0xe8d2a2));
+    const label = new THREE.Mesh(getBoxGeo(0.2, 0.14, 0.3), specialMat('rumLabel'));
     label.position.y = 0.2;
     g.add(label);
   }
   return g;
 }
 
-// 3 szintű, részletes low-poly SÖRÁGYÚ (Korsó-kilövő torony — nyitott padló-csapóajtós akna, lift/rugó, óriás söröskorsó-ágyú!)
+// 3 szintű, részletes low-poly SÖRÁGYÚ (dongázott hordókorsó + kalapált fém/réz + festett nyomásmérő + sörhab!)
 function createBeerCannonMesh(level = 1) {
   const g = new THREE.Group();
-  const wood = lowMat(0x8c5527);
-  const woodLight = lowMat(0xa86b35);
-  const woodRim = lowMat(0xbf8044);
-  const woodDark = lowMat(0x4f2e15);
-  const woodPit = lowMat(0x361e0e);
-  const woodDeck = lowMat(0x965f2f);
-  const iron = lowMat(0x464c56);
-  const ironDark = lowMat(0x2f333b);
-  const ironLight = lowMat(0x6f7785);
-  const brass = lowMat(0xe0aa3c);
-  const brassDark = lowMat(0xb88428);
-  const copper = lowMat(0xc46b32);
-  const foamMat = lowMat(0xfff6dc);
-  const dialMat = lowMat(0xf7f0d8);
-  const boreMat = lowMat(0x1a0f08);
+  const wood = lowMat(0x965b2b, { tex: 'barrel' });
+  const woodLight = lowMat(0xb2733a, { tex: 'wood' });
+  const woodRim = lowMat(0xc78748, { tex: 'wood' });
+  const woodDark = lowMat(0x543117, { tex: 'wood' });
+  const woodPit = lowMat(0x3a210f, { tex: 'wood' });
+  const woodDeck = lowMat(0x9e6533, { tex: 'wood' });
+  const iron = lowMat(0x4b515c, { tex: 'metal' });
+  const ironDark = lowMat(0x31363f, { tex: 'metal' });
+  const ironLight = lowMat(0x767f8e, { tex: 'metal' });
+  const brass = lowMat(0xe8b240, { tex: 'brass' });
+  const brassDark = lowMat(0xc28c2b, { tex: 'brass' });
+  const copper = lowMat(0xcc7035, { tex: 'brass' });
+  const foamMat = lowMat(0xfff6dc, { tex: 'foam' });
+  const dialMat = specialMat('pressureGauge');
+  const boreMat = lowMat(0x1a0f08, { tex: 'none' });
 
   // Segédfüggvény: fogazott bronz/réz fogaskerék az aknába
   const buildGear = (radius, teeth, mat) => {
@@ -3767,16 +4431,16 @@ function getRainbowCocktailTexture() {
 // 3 szintű, részletes low-poly KOKTÉLÁGYÚ (a beküldött Koktélágyú toronyterv alapján!)
 function createCocktailCannonMesh(level = 1) {
   const g = new THREE.Group();
-  const wood = lowMat(0x7d4e28);
-  const woodDark = lowMat(0x523117);
-  const woodDeck = lowMat(0x9b6637);
-  const brass = lowMat(0xdca83b);
-  const copper = lowMat(0xc46b32);
-  const iron = lowMat(0x464b54);
-  const steelLight = lowMat(0x88919e);
-  const glassTint = lowMat(0xd8f3f8, { opacity: 0.45 });
-  const lemonMat = lowMat(0xffe042);
-  const redUmbMat = lowMat(0xd93636);
+  const wood = lowMat(0x84542b, { tex: 'wood' });
+  const woodDark = lowMat(0x573418, { tex: 'wood' });
+  const woodDeck = lowMat(0xa26c3a, { tex: 'wood' });
+  const brass = lowMat(0xe4b03f, { tex: 'brass' });
+  const copper = lowMat(0xcc7035, { tex: 'brass' });
+  const iron = lowMat(0x4b515c, { tex: 'metal' });
+  const steelLight = lowMat(0x9099a6, { tex: 'metal' });
+  const glassTint = lowMat(0xd8f3f8, { opacity: 0.45, tex: 'none' });
+  const lemonMat = specialMat('lemonSlice');
+  const redUmbMat = specialMat('umbrellaStripes');
   const liquidMat = new THREE.MeshBasicMaterial({ map: getRainbowCocktailTexture() });
 
   // Forgatható fa talpazat
@@ -4076,15 +4740,16 @@ export function createTowerMesh(typeId, level = 1) {
   }
 
   const g = new THREE.Group();
-  const wood = lowMat(0x6b4123);
-  const woodLight = lowMat(0x8e5c34);
-  const iron = lowMat(0x3a3d45);
-  const brass = lowMat(0xdca83b);
+  const wood = lowMat(0x754726, { tex: 'wood' });
+  const barrelWood = lowMat(0x804e28, { tex: 'barrel' });
+  const woodLight = lowMat(0x996438, { tex: 'wood' });
+  const iron = lowMat(0x40444e, { tex: 'metal' });
+  const brass = lowMat(0xe4b03f, { tex: 'brass' });
 
   // Saját anyag a fejlesztéskor aranyosodó gyűrűhöz
   const trimRing = new THREE.Mesh(
     getCylGeo(0.84, 0.88, 0.12, 9),
-    new THREE.MeshLambertMaterial({ color: 0x3a3d45, flatShading: true })
+    new THREE.MeshLambertMaterial({ color: 0x424650, map: getSurfaceTexture('metal'), flatShading: true })
   );
   trimRing.position.y = 0.12;
   g.add(trimRing);
@@ -4092,10 +4757,14 @@ export function createTowerMesh(typeId, level = 1) {
   const isTurret = ['palinka', 'rum'].includes(typeId);
 
   if (isTurret) {
-    const base = new THREE.Mesh(getCylGeo(0.76, 0.82, 0.62, 9), wood);
+    const base = new THREE.Mesh(getCylGeo(0.76, 0.82, 0.62, 10), barrelWood);
     base.position.y = 0.44;
     base.castShadow = true;
     g.add(base);
+    // Vasalt abroncs a hordótalpon
+    const baseHoop = new THREE.Mesh(getCylGeo(0.805, 0.82, 0.08, 10), iron);
+    baseHoop.position.y = 0.44;
+    g.add(baseHoop);
 
     const hole = new THREE.Mesh(getBoxGeo(0.46, 0.08, 0.42), lowMat(0x1b120b));
     hole.position.set(0.32, 0.74, 0.24);
@@ -4125,11 +4794,19 @@ export function createTowerMesh(typeId, level = 1) {
     let arm = null;
 
     if (typeId === 'palinka') {
-      const copper = lowMat(0xc96528);
-      const still = new THREE.Mesh(getCylGeo(0.28, 0.42, 0.62, 8), copper);
+      const copper = lowMat(0xd46d2c, { tex: 'brass' });
+      const still = new THREE.Mesh(getCylGeo(0.28, 0.42, 0.62, 10), copper);
       still.position.set(-0.22, 0.32, -0.18);
       still.castShadow = true;
       head.add(still);
+      // Réz lepárló kupola + spirálcső
+      const dome = new THREE.Mesh(getSphereGeo(0.28, 8, 6), copper);
+      dome.position.set(-0.22, 0.62, -0.18);
+      head.add(dome);
+      const coil = new THREE.Mesh(getTorusGeo(0.14, 0.032, 6, 10), brass);
+      coil.position.set(-0.22, 0.82, -0.02);
+      coil.rotation.x = 0.45;
+      head.add(coil);
 
       const frameGeo = getBoxGeo(0.1, 0.68, 0.14);
       const frameL = new THREE.Mesh(frameGeo, wood);
@@ -4168,22 +4845,33 @@ export function createTowerMesh(typeId, level = 1) {
       garnish.rotation.z = -0.4;
       head.add(garnish);
     } else if (typeId === 'rum') {
-      const cannon = new THREE.Mesh(getCylGeo(0.18, 0.3, 1.15, 8), iron);
+      const cannon = new THREE.Mesh(getCylGeo(0.18, 0.3, 1.15, 10), iron);
       cannon.rotation.x = Math.PI / 2 - 0.12;
       cannon.position.set(0, 0.42, 0.18);
       cannon.castShadow = true;
       head.add(cannon);
 
-      const muzzle = new THREE.Mesh(getTorusGeo(0.19, 0.05, 5, 9), brass);
+      // Réz megerősítő abroncsok a rumos ágyúcsövön
+      for (const [cz, cr] of [[-0.08, 0.27], [0.35, 0.22]]) {
+        const band = new THREE.Mesh(getTorusGeo(cr, 0.032, 5, 10), brass);
+        band.position.set(0, 0.42 + cz * 0.12, 0.18 + cz);
+        head.add(band);
+      }
+
+      const muzzle = new THREE.Mesh(getTorusGeo(0.19, 0.05, 5, 10), brass);
       muzzle.position.set(0, 0.49, 0.74);
       head.add(muzzle);
 
-      const wheelGeo = getCylGeo(0.26, 0.26, 0.1, 8);
+      const wheelGeo = getCylGeo(0.26, 0.26, 0.1, 10);
       for (const sx of [-0.36, 0.36]) {
         const wheel = new THREE.Mesh(wheelGeo, woodLight);
         wheel.rotation.z = Math.PI / 2;
         wheel.position.set(sx, 0.22, 0.05);
         head.add(wheel);
+        const hub = new THREE.Mesh(getCylGeo(0.08, 0.08, 0.13, 6), brass);
+        hub.rotation.z = Math.PI / 2;
+        hub.position.set(sx, 0.22, 0.05);
+        head.add(hub);
       }
     }
 
@@ -4197,10 +4885,20 @@ export function createTowerMesh(typeId, level = 1) {
     desk.castShadow = true;
     g.add(desk);
 
-    const book = new THREE.Mesh(getBoxGeo(0.55, 0.09, 0.42), lowMat(0xf4e8cb));
-    book.position.set(0, 1.19, 0);
+    const deskTop = new THREE.Mesh(getBoxGeo(1.06, 0.09, 0.82), woodLight);
+    deskTop.position.y = 1.16;
+    g.add(deskTop);
+
+    // Kézírásos nyitott vendégkönyv + réz pultcsengő
+    const book = new THREE.Mesh(getBoxGeo(0.58, 0.09, 0.44), specialMat('ledgerBook'));
+    book.position.set(-0.08, 1.24, 0.02);
     book.rotation.x = 0.22;
     g.add(book);
+
+    const deskBell = new THREE.Mesh(getSphereGeo(0.09, 8, 6), brass);
+    deskBell.scale.set(1, 0.65, 1);
+    deskBell.position.set(0.32, 1.24, 0.18);
+    g.add(deskBell);
 
     const pole = new THREE.Mesh(getCylGeo(0.05, 0.06, 0.85, 6), brass);
     pole.position.set(0.32, 1.48, -0.2);
@@ -4208,7 +4906,7 @@ export function createTowerMesh(typeId, level = 1) {
 
     const orb = new THREE.Mesh(
       getDodecaGeo(0.22),
-      lowMat(0x52c8ff, { emissive: 0x2596e8, emissiveIntensity: 0.75 })
+      lowMat(0x52c8ff, { emissive: 0x2596e8, emissiveIntensity: 0.75, tex: 'none' })
     );
     orb.position.set(0.32, 1.98, -0.2);
     g.add(orb);
@@ -4218,7 +4916,7 @@ export function createTowerMesh(typeId, level = 1) {
   }
 
   if (typeId === 'darts') {
-    const post = new THREE.Mesh(getBoxGeo(0.2, 1.55, 0.2), wood);
+    const post = new THREE.Mesh(getBoxGeo(0.22, 1.55, 0.22), wood);
     post.position.set(0, 0.88, -0.18);
     post.castShadow = true;
     g.add(post);
@@ -4226,48 +4924,59 @@ export function createTowerMesh(typeId, level = 1) {
     const boardGroup = new THREE.Group();
     boardGroup.position.set(0, 1.45, 0.0);
 
-    const outer = new THREE.Mesh(getCylGeo(0.62, 0.62, 0.14, 10), lowMat(0x222226));
-    outer.rotation.x = Math.PI / 2;
-    boardGroup.add(outer);
+    // Festett 20 szektoros darts tábla + fa keret!
+    const backing = new THREE.Mesh(getCylGeo(0.68, 0.68, 0.12, 16), woodLight);
+    backing.rotation.x = Math.PI / 2;
+    boardGroup.add(backing);
 
-    const ring1 = new THREE.Mesh(getCylGeo(0.46, 0.46, 0.155, 10), lowMat(0xf0e4c8));
-    ring1.rotation.x = Math.PI / 2;
-    boardGroup.add(ring1);
+    const face = new THREE.Mesh(
+      new THREE.CircleGeometry(0.61, 24),
+      specialMat('dartboard', { flat: false })
+    );
+    face.position.z = 0.07;
+    boardGroup.add(face);
 
-    const ring2 = new THREE.Mesh(getCylGeo(0.28, 0.28, 0.17, 10), lowMat(0x2f8f4e));
-    ring2.rotation.x = Math.PI / 2;
-    boardGroup.add(ring2);
+    const rim = new THREE.Mesh(getTorusGeo(0.62, 0.04, 6, 18), iron);
+    rim.position.z = 0.06;
+    boardGroup.add(rim);
 
-    const bull = new THREE.Mesh(getCylGeo(0.12, 0.12, 0.185, 8), lowMat(0xd93636));
-    bull.rotation.x = Math.PI / 2;
-    boardGroup.add(bull);
-
-    const dartGeo = getConeGeo(0.05, 0.32, 5);
-    const dartMat = lowMat(0xffd046);
-    for (const [dx, dy] of [
+    const dartGeo = getConeGeo(0.045, 0.3, 5);
+    const dartCols = [0xffd046, 0xe84848];
+    [
       [0.14, 0.1],
       [-0.18, -0.06],
-    ]) {
-      const dart = new THREE.Mesh(dartGeo, dartMat);
+    ].forEach(([dx, dy], idx) => {
+      const dart = new THREE.Mesh(dartGeo, lowMat(dartCols[idx], { tex: 'brass' }));
       dart.rotation.x = -Math.PI / 2;
-      dart.position.set(dx, dy, 0.22);
+      dart.position.set(dx, dy, 0.19);
       boardGroup.add(dart);
-    }
+    });
 
     g.add(boardGroup);
     g.userData = { typeId, boardGroup, trimRing };
     return g;
   }
 
-  // Biliárdasztal
+  // Biliárdasztal (tölgy keret, posztó textúra, 6 golyózseb, számozott golyók!)
   const tableFrame = new THREE.Mesh(getBoxGeo(1.55, 0.28, 1.05), wood);
   tableFrame.position.y = 0.82;
   tableFrame.castShadow = true;
   g.add(tableFrame);
 
-  const felt = new THREE.Mesh(getBoxGeo(1.36, 0.08, 0.86), lowMat(0x1f8a4c));
+  const felt = new THREE.Mesh(getBoxGeo(1.36, 0.08, 0.86), lowMat(0x219452, { tex: 'felt' }));
   felt.position.y = 0.96;
   g.add(felt);
+
+  // 6 sötét biliárd-zseb a sarkokon és az oldalak közepén
+  const pocketMat = lowMat(0x161414, { tex: 'none' });
+  const pocketGeo = getCylGeo(0.075, 0.075, 0.095, 8);
+  for (const px of [-0.66, 0, 0.66]) {
+    for (const pz of [-0.41, 0.41]) {
+      const pocket = new THREE.Mesh(pocketGeo, pocketMat);
+      pocket.position.set(px, 0.965, pz);
+      g.add(pocket);
+    }
+  }
 
   const legGeo = getBoxGeo(0.14, 0.72, 0.14);
   for (const lx of [-0.62, 0.62]) {
@@ -4296,13 +5005,15 @@ export function createTowerMesh(typeId, level = 1) {
   return g;
 }
 
-// 5 Különböző vendég archetípus (teljesen megosztott geometriákkal és anyagokkal)
+// 10 Különböző, kézzel festett textúrájú vendég archetípus (egyedi ruhák, arcvonások, csizmák és kellékek!)
 export function createGuestMesh(guestType) {
   const root = new THREE.Group();
   const bodyPivot = new THREE.Group();
   root.add(bodyPivot);
 
-  const skin = lowMat(0xf0c29c);
+  const skin = lowMat(0xf0c29c, { tex: 'skin' });
+  const cheekMat = lowMat(0xe8907e, { tex: 'skin' });
+  const bootMat = lowMat(0x422614, { tex: 'leather' });
   let torsoColor = 0x5c4738;
   let pantsColor = 0x3b3530;
   let hatMesh = null;
@@ -4339,31 +5050,62 @@ export function createGuestMesh(guestType) {
     pantsColor = 0x222a38;
   }
 
+  // Lábak szőtt szövet textúrával + varrott bőrcsizmák!
   const legGeo = getBoxGeo(0.22, 0.56, 0.24);
-  const pantsMat = lowMat(pantsColor);
+  const bootGeo = getBoxGeo(0.24, 0.18, 0.29);
+  const pantsMat = lowMat(pantsColor, { tex: 'fabric' });
   const leftLeg = new THREE.Mesh(legGeo, pantsMat);
   leftLeg.position.set(-0.15, 0.28, 0);
+  const lBoot = new THREE.Mesh(bootGeo, bootMat);
+  lBoot.position.set(0, -0.2, 0.025);
+  leftLeg.add(lBoot);
   bodyPivot.add(leftLeg);
 
   const rightLeg = new THREE.Mesh(legGeo, pantsMat);
   rightLeg.position.set(0.15, 0.28, 0);
+  const rBoot = new THREE.Mesh(bootGeo, bootMat);
+  rBoot.position.set(0, -0.2, 0.025);
+  rightLeg.add(rBoot);
   bodyPivot.add(rightLeg);
 
-  const torsoMat = lowMat(torsoColor);
+  // Egyedi festett ruhatextúra a felsőtestre, szövet/bársony az ujjakra!
+  const outfitMap = {
+    melos: 'outfit_melos',
+    holgy: 'outfit_holgy',
+    uriember: 'outfit_uriember',
+    adobehajto: 'outfit_adobehajto',
+    agressziv: 'outfit_agressziv',
+    budos: 'outfit_budos',
+    dandy: 'outfit_dandy',
+    baro: 'outfit_baro',
+    boss: 'outfit_boss',
+    szurkolo: 'outfit_szurkolo',
+  };
+  const torsoMat = outfitMap[guestType]
+    ? specialMat(outfitMap[guestType])
+    : lowMat(torsoColor, { tex: 'fabric' });
+  const sleeveMat = lowMat(torsoColor, {
+    tex: guestType === 'holgy' || guestType === 'dandy' || guestType === 'baro' ? 'velvet' : 'fabric',
+  });
   let torso;
   if (guestType === 'holgy') {
-    torso = new THREE.Mesh(getConeGeo(0.46, 1.02, 7), torsoMat);
+    torso = new THREE.Mesh(getConeGeo(0.46, 1.02, 8), torsoMat);
     torso.position.y = 0.78;
+    // Fehér gyöngysor + csipkegallér
+    const collar = new THREE.Mesh(getTorusGeo(0.22, 0.045, 5, 10), lowMat(0xfff5e4, { tex: 'fabric' }));
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(0, 1.24, 0.02);
+    bodyPivot.add(collar);
   } else if (guestType === 'melos') {
     torso = new THREE.Mesh(getBoxGeo(0.68, 0.74, 0.44), torsoMat);
     torso.position.y = 0.9;
-    const apron = new THREE.Mesh(getBoxGeo(0.56, 0.76, 0.08), lowMat(0x52311b));
+    const apron = new THREE.Mesh(getBoxGeo(0.56, 0.76, 0.08), lowMat(0x5c371d, { tex: 'leather' }));
     apron.position.set(0, 0.78, 0.23);
     bodyPivot.add(apron);
   } else if (guestType === 'agressziv') {
     torso = new THREE.Mesh(getBoxGeo(0.76, 0.82, 0.5), torsoMat);
     torso.position.y = 0.94;
-    const strap = new THREE.Mesh(getBoxGeo(0.8, 0.14, 0.54), lowMat(0x2b190e));
+    const strap = new THREE.Mesh(getBoxGeo(0.8, 0.14, 0.54), lowMat(0x2f1b0f, { tex: 'leather' }));
     strap.position.y = 0.72;
     bodyPivot.add(strap);
     const tauntRing = new THREE.Mesh(
@@ -4383,7 +5125,7 @@ export function createGuestMesh(guestType) {
   } else if (guestType === 'budos') {
     torso = new THREE.Mesh(getBoxGeo(0.58, 0.78, 0.4), torsoMat);
     torso.position.y = 0.86;
-    const patch = new THREE.Mesh(getBoxGeo(0.24, 0.22, 0.42), lowMat(0x7c6a48));
+    const patch = new THREE.Mesh(getBoxGeo(0.24, 0.22, 0.42), lowMat(0x7c6a48, { tex: 'fabric' }));
     patch.position.set(0.14, 0.78, 0.01);
     bodyPivot.add(patch);
     const stinkRing = new THREE.Mesh(
@@ -4402,7 +5144,7 @@ export function createGuestMesh(guestType) {
 
     // 5 lebegő zöld bűzfelhő-pamacs körülötte
     const stinkClouds = [];
-    const stinkMat = lowMat(0x7ac73c, { emissive: 0x3b6e12, emissiveIntensity: 0.45 });
+    const stinkMat = lowMat(0x7ac73c, { emissive: 0x3b6e12, emissiveIntensity: 0.45, tex: 'foam' });
     for (let s = 0; s < 5; s++) {
       const puff = new THREE.Mesh(getDodecaGeo(0.14 + (s % 2) * 0.04), stinkMat);
       const ang = (s / 5) * Math.PI * 2;
@@ -4413,13 +5155,14 @@ export function createGuestMesh(guestType) {
     root.userData.stinkClouds = stinkClouds;
     root.userData.stinkRing = stinkRing;
   } else if (guestType === 'boss') {
-    torso = new THREE.Mesh(getCylGeo(0.48, 0.56, 0.92, 8), torsoMat);
+    torso = new THREE.Mesh(getCylGeo(0.48, 0.56, 0.92, 10), torsoMat);
     torso.position.y = 0.96;
-    const shoulder = new THREE.Mesh(getBoxGeo(1.12, 0.24, 0.52), lowMat(0xdcc7a1));
+    // Hermelin prém vállvédő a Bajnokon!
+    const shoulder = new THREE.Mesh(getBoxGeo(1.16, 0.25, 0.54), specialMat('ermineFur'));
     shoulder.position.y = 1.32;
     bodyPivot.add(shoulder);
     const aura = new THREE.Mesh(
-      new THREE.RingGeometry(0.65, 0.85, 14),
+      new THREE.RingGeometry(0.65, 0.85, 16),
       new THREE.MeshBasicMaterial({ color: 0xffa726, side: THREE.DoubleSide, transparent: true, opacity: 0.7, depthWrite: false })
     );
     aura.rotation.x = -Math.PI / 2;
@@ -4432,191 +5175,249 @@ export function createGuestMesh(guestType) {
   torso.castShadow = true;
   bodyPivot.add(torso);
 
-  const armGeo = getBoxGeo(0.18, 0.56, 0.18);
-  const leftArm = new THREE.Mesh(armGeo, torsoMat);
-  leftArm.position.set(-0.42, 0.96, 0);
+  // Karok + kézfejek (bőrszínű kezek!)
+  const armGeo = getBoxGeo(0.18, 0.44, 0.18);
+  const handGeo = getBoxGeo(0.15, 0.15, 0.15);
+  const leftArm = new THREE.Mesh(armGeo, sleeveMat);
+  leftArm.position.set(-0.42, 1.0, 0);
+  const lHand = new THREE.Mesh(handGeo, skin);
+  lHand.position.set(0, -0.27, 0);
+  leftArm.add(lHand);
   bodyPivot.add(leftArm);
 
-  const rightArm = new THREE.Mesh(armGeo, torsoMat);
-  rightArm.position.set(0.42, 0.96, 0);
+  const rightArm = new THREE.Mesh(armGeo, sleeveMat);
+  rightArm.position.set(0.42, 1.0, 0);
+  const rHand = new THREE.Mesh(handGeo, skin);
+  rHand.position.set(0, -0.27, 0);
+  rightArm.add(rHand);
   bodyPivot.add(rightArm);
 
+  // Részletesebb fej: fülek, orr, kipirult orcák, fehér szemgolyó + pupilla!
   const head = new THREE.Group();
   head.position.set(0, 1.5, 0);
   const skull = new THREE.Mesh(getDodecaGeo(0.27), skin);
   head.add(skull);
 
-  const eyeGeo = getBoxGeo(0.05, 0.05, 0.05);
-  const eyeMat = lowMat(0x1b1a1e);
-  for (const ex of [-0.09, 0.09]) {
-    const eye = new THREE.Mesh(eyeGeo, eyeMat);
-    eye.position.set(ex, 0.04, 0.24);
+  const nose = new THREE.Mesh(getSphereGeo(0.052, 6, 5), guestType === 'budos' || guestType === 'boss' ? cheekMat : skin);
+  nose.position.set(0, 0.0, 0.26);
+  head.add(nose);
+
+  const earGeo = getSphereGeo(0.065, 5, 4);
+  for (const ex of [-0.26, 0.26]) {
+    const ear = new THREE.Mesh(earGeo, skin);
+    ear.position.set(ex, 0.01, 0);
+    head.add(ear);
+  }
+
+  const scleraMat = lowMat(0xfdfbf5, { tex: 'none' });
+  const eyeMat = lowMat(0x1b1a1e, { tex: 'none' });
+  for (const ex of [-0.095, 0.095]) {
+    const sclera = new THREE.Mesh(getBoxGeo(0.075, 0.065, 0.04), scleraMat);
+    sclera.position.set(ex, 0.045, 0.235);
+    head.add(sclera);
+    const eye = new THREE.Mesh(getBoxGeo(0.042, 0.045, 0.05), eyeMat);
+    eye.position.set(ex, 0.045, 0.248);
     head.add(eye);
+    const cheek = new THREE.Mesh(getBoxGeo(0.065, 0.036, 0.03), cheekMat);
+    cheek.position.set(ex * 1.45, -0.025, 0.23);
+    head.add(cheek);
   }
 
   if (guestType === 'melos') {
-    hatMesh = new THREE.Mesh(getCylGeo(0.28, 0.3, 0.14, 7), lowMat(0x4a3b2c));
+    hatMesh = new THREE.Mesh(getCylGeo(0.28, 0.3, 0.14, 8), lowMat(0x4a3b2c, { tex: 'fabric' }));
     hatMesh.position.y = 0.22;
-    const stache = new THREE.Mesh(getBoxGeo(0.26, 0.07, 0.08), lowMat(0x4a2c17));
+    const stache = new THREE.Mesh(getBoxGeo(0.28, 0.08, 0.09), lowMat(0x4a2c17, { tex: 'fur' }));
     stache.position.set(0, -0.06, 0.26);
     head.add(stache);
+    for (const bx of [-0.095, 0.095]) {
+      const brow = new THREE.Mesh(getBoxGeo(0.095, 0.035, 0.05), lowMat(0x4a2c17, { tex: 'fur' }));
+      brow.position.set(bx, 0.1, 0.245);
+      head.add(brow);
+    }
   } else if (guestType === 'holgy') {
-    const brim = new THREE.Mesh(getCylGeo(0.45, 0.45, 0.06, 8), lowMat(0xd9387a));
+    const brim = new THREE.Mesh(getCylGeo(0.45, 0.45, 0.06, 10), lowMat(0xd9387a, { tex: 'velvet' }));
     brim.position.y = 0.22;
-    const feather = new THREE.Mesh(getConeGeo(0.07, 0.36, 5), lowMat(0xffe066));
-    feather.position.set(0.22, 0.38, -0.05);
+    const hatCrown = new THREE.Mesh(getCylGeo(0.22, 0.26, 0.14, 8), lowMat(0xb82462, { tex: 'velvet' }));
+    hatCrown.position.y = 0.1;
+    brim.add(hatCrown);
+    const feather = new THREE.Mesh(getConeGeo(0.07, 0.36, 5), lowMat(0xffe066, { tex: 'fur' }));
+    feather.position.set(0.22, 0.28, -0.05);
     feather.rotation.z = -0.45;
     brim.add(feather);
     hatMesh = brim;
   } else if (guestType === 'uriember') {
     const topHat = new THREE.Group();
-    const brim = new THREE.Mesh(getCylGeo(0.36, 0.36, 0.05, 8), lowMat(0x1a1c22));
+    const brim = new THREE.Mesh(getCylGeo(0.36, 0.36, 0.05, 10), lowMat(0x1f222a, { tex: 'velvet' }));
     brim.position.y = 0.22;
-    const cyl = new THREE.Mesh(getCylGeo(0.23, 0.25, 0.44, 8), lowMat(0x1a1c22));
+    const cyl = new THREE.Mesh(getCylGeo(0.23, 0.25, 0.44, 10), lowMat(0x1f222a, { tex: 'velvet' }));
     cyl.position.y = 0.45;
-    const ribbon = new THREE.Mesh(getCylGeo(0.255, 0.255, 0.08, 8), lowMat(0xc93838));
+    const ribbon = new THREE.Mesh(getCylGeo(0.255, 0.255, 0.08, 10), lowMat(0xc93838, { tex: 'fabric' }));
     ribbon.position.y = 0.29;
     topHat.add(brim, cyl, ribbon);
     hatMesh = topHat;
 
-    const cane = new THREE.Mesh(getCylGeo(0.03, 0.03, 0.92, 5), lowMat(0x523118));
+    // Pödört bajusz + arany monokli
+    const uStache = new THREE.Mesh(getBoxGeo(0.24, 0.055, 0.07), lowMat(0x3a2818, { tex: 'fur' }));
+    uStache.position.set(0, -0.06, 0.26);
+    const uMonocle = new THREE.Mesh(getTorusGeo(0.065, 0.014, 5, 10), lowMat(0xf0c240, { tex: 'brass' }));
+    uMonocle.position.set(0.095, 0.045, 0.255);
+    head.add(uStache, uMonocle);
+
+    const cane = new THREE.Mesh(getCylGeo(0.03, 0.03, 0.92, 6), lowMat(0x523118, { tex: 'wood' }));
     cane.position.set(0, -0.35, 0.22);
-    rightArm.add(cane);
+    const caneKnob = new THREE.Mesh(getSphereGeo(0.055, 6, 5), lowMat(0xf0c240, { tex: 'brass' }));
+    caneKnob.position.set(0, 0.12, 0.22);
+    rightArm.add(cane, caneKnob);
   } else if (guestType === 'adobehajto') {
-    const hat = new THREE.Mesh(getBoxGeo(0.68, 0.18, 0.36), lowMat(0x1a1822));
+    const hat = new THREE.Mesh(getBoxGeo(0.68, 0.18, 0.36), lowMat(0x1f1c28, { tex: 'velvet' }));
     hat.position.y = 0.26;
-    const band = new THREE.Mesh(getBoxGeo(0.7, 0.06, 0.38), lowMat(0xd9a83e));
+    const band = new THREE.Mesh(getBoxGeo(0.7, 0.06, 0.38), lowMat(0xe5b242, { tex: 'brass' }));
     band.position.y = 0.2;
     hat.add(band);
     hatMesh = hat;
 
-    const ledger = new THREE.Mesh(getBoxGeo(0.36, 0.42, 0.1), lowMat(0x9e1b24));
+    // Szigorú szemüveg
+    for (const gx of [-0.095, 0.095]) {
+      const rim = new THREE.Mesh(getTorusGeo(0.058, 0.012, 5, 10), lowMat(0xe5b242, { tex: 'brass' }));
+      rim.position.set(gx, 0.045, 0.258);
+      head.add(rim);
+    }
+
+    const ledger = new THREE.Mesh(getBoxGeo(0.36, 0.42, 0.1), lowMat(0x9e1b24, { tex: 'leather' }));
     ledger.position.set(0, -0.1, 0.24);
-    const goldSeal = new THREE.Mesh(getBoxGeo(0.14, 0.14, 0.12), lowMat(0xffd046));
+    const goldSeal = new THREE.Mesh(getBoxGeo(0.14, 0.14, 0.12), lowMat(0xffd046, { tex: 'brass' }));
     ledger.add(goldSeal);
     rightArm.add(ledger);
   } else if (guestType === 'agressziv') {
-    // Vörös fejpánt + dühös összevont szemöldök + kecskeszakáll
-    const headband = new THREE.Mesh(getCylGeo(0.295, 0.295, 0.1, 8), lowMat(0xe02828));
+    const headband = new THREE.Mesh(getCylGeo(0.295, 0.295, 0.1, 10), lowMat(0xe02828, { tex: 'fabric' }));
     headband.position.y = 0.12;
     hatMesh = headband;
-    const browL = new THREE.Mesh(getBoxGeo(0.13, 0.04, 0.06), lowMat(0x3a1c0e));
-    browL.position.set(-0.09, 0.1, 0.25);
+    const browL = new THREE.Mesh(getBoxGeo(0.13, 0.045, 0.06), lowMat(0x3a1c0e, { tex: 'fur' }));
+    browL.position.set(-0.09, 0.105, 0.255);
     browL.rotation.z = -0.35;
-    const browR = new THREE.Mesh(getBoxGeo(0.13, 0.04, 0.06), lowMat(0x3a1c0e));
-    browR.position.set(0.09, 0.1, 0.25);
+    const browR = new THREE.Mesh(getBoxGeo(0.13, 0.045, 0.06), lowMat(0x3a1c0e, { tex: 'fur' }));
+    browR.position.set(0.09, 0.105, 0.255);
     browR.rotation.z = 0.35;
     head.add(browL, browR);
-    const goatee = new THREE.Mesh(getBoxGeo(0.22, 0.16, 0.12), lowMat(0x3d2214));
+    const goatee = new THREE.Mesh(getBoxGeo(0.22, 0.16, 0.12), lowMat(0x3d2214, { tex: 'fur' }));
     goatee.position.set(0, -0.15, 0.22);
     head.add(goatee);
   } else if (guestType === 'budos') {
-    // Kócos szakáll + szakadt gyapjú sapka + zöld üveg a kezében
-    const beanie = new THREE.Mesh(getConeGeo(0.29, 0.32, 6), lowMat(0x4a4f38));
+    const beanie = new THREE.Mesh(getConeGeo(0.29, 0.32, 7), lowMat(0x4a4f38, { tex: 'fabric' }));
     beanie.position.set(0, 0.28, -0.04);
     beanie.rotation.x = -0.25;
     hatMesh = beanie;
-    const beard = new THREE.Mesh(getBoxGeo(0.32, 0.24, 0.18), lowMat(0x635b49));
+    const beard = new THREE.Mesh(getBoxGeo(0.32, 0.24, 0.18), lowMat(0x635b49, { tex: 'fur' }));
     beard.position.set(0, -0.15, 0.18);
     head.add(beard);
     const bottle = new THREE.Mesh(
       getCylGeo(0.06, 0.09, 0.36, 7),
-      lowMat(0x4c8a36, { emissive: 0x1c3d10, emissiveIntensity: 0.35 })
+      lowMat(0x4c8a36, { emissive: 0x1c3d10, emissiveIntensity: 0.35, tex: 'painterly' })
     );
     bottle.position.set(0, -0.26, 0.18);
     bottle.rotation.x = 0.45;
     rightArm.add(bottle);
   } else if (guestType === 'dandy') {
-    // Hiú Dandy: fehér rizsporos paróka + tollas kalap + csipkés nyakkendő + arany kézitükör!
-    const wig = new THREE.Mesh(getBoxGeo(0.56, 0.28, 0.48), lowMat(0xf5f0e4));
+    const wig = new THREE.Mesh(getBoxGeo(0.56, 0.28, 0.48), lowMat(0xf5f0e4, { tex: 'fur' }));
     wig.position.set(0, 0.06, -0.06);
     head.add(wig);
     const hatGroup = new THREE.Group();
-    const brim = new THREE.Mesh(getCylGeo(0.46, 0.46, 0.06, 9), lowMat(0x4e1b70));
+    const brim = new THREE.Mesh(getCylGeo(0.46, 0.46, 0.06, 10), lowMat(0x4e1b70, { tex: 'velvet' }));
     brim.position.y = 0.24;
-    const crown = new THREE.Mesh(getCylGeo(0.24, 0.28, 0.24, 8), lowMat(0x6a2496));
+    const crown = new THREE.Mesh(getCylGeo(0.24, 0.28, 0.24, 10), lowMat(0x6a2496, { tex: 'velvet' }));
     crown.position.y = 0.36;
-    const plume = new THREE.Mesh(getConeGeo(0.11, 0.56, 6), lowMat(0x52e3e8, { emissive: 0x145e66, emissiveIntensity: 0.3 }));
+    const plume = new THREE.Mesh(getConeGeo(0.11, 0.56, 6), lowMat(0x52e3e8, { emissive: 0x145e66, emissiveIntensity: 0.3, tex: 'fur' }));
     plume.position.set(0.24, 0.48, -0.06);
     plume.rotation.z = -0.62;
     hatGroup.add(brim, crown, plume);
     hatMesh = hatGroup;
-    const cravat = new THREE.Mesh(getBoxGeo(0.24, 0.34, 0.12), lowMat(0xfff7eb));
+    const cravat = new THREE.Mesh(getBoxGeo(0.24, 0.34, 0.12), lowMat(0xfff7eb, { tex: 'fabric' }));
     cravat.position.set(0, 1.02, 0.22);
     bodyPivot.add(cravat);
     const handMirror = new THREE.Group();
-    const hmFrame = new THREE.Mesh(getCylGeo(0.14, 0.14, 0.04, 8), lowMat(0xf0c240));
+    const hmFrame = new THREE.Mesh(getCylGeo(0.14, 0.14, 0.04, 8), lowMat(0xf0c240, { tex: 'brass' }));
     hmFrame.rotation.x = Math.PI / 2;
-    const hmGlass = new THREE.Mesh(getCylGeo(0.1, 0.1, 0.05, 8), lowMat(0xd6f4ff, { emissive: 0x3b7899, emissiveIntensity: 0.4 }));
+    const hmGlass = new THREE.Mesh(getCylGeo(0.1, 0.1, 0.05, 8), lowMat(0xd6f4ff, { emissive: 0x3b7899, emissiveIntensity: 0.4, tex: 'none' }));
     hmGlass.rotation.x = Math.PI / 2;
-    const hmHandle = new THREE.Mesh(getCylGeo(0.028, 0.028, 0.18, 6), lowMat(0xf0c240));
+    const hmHandle = new THREE.Mesh(getCylGeo(0.028, 0.028, 0.18, 6), lowMat(0xf0c240, { tex: 'brass' }));
     hmHandle.position.y = -0.18;
     handMirror.add(hmFrame, hmGlass, hmHandle);
     handMirror.position.set(0, -0.22, 0.22);
     rightArm.add(handMirror);
   } else if (guestType === 'baro') {
-    // Főúri Báró: fehér hermelin szőrmegallér, aranylánc, aranygombos sétapálca, nemesi süveg + monokli!
-    const furCollar = new THREE.Mesh(getBoxGeo(0.76, 0.22, 0.54), lowMat(0xf2ece0));
+    // Főúri Báró: valódi hermelin prém gallér + nemesi aranylánc + bársony süveg + ősz bajusz + monokli!
+    const furCollar = new THREE.Mesh(getBoxGeo(0.78, 0.23, 0.56), specialMat('ermineFur'));
     furCollar.position.set(0, 1.2, 0);
     bodyPivot.add(furCollar);
-    const goldChain = new THREE.Mesh(getTorusGeo(0.22, 0.04, 6, 12), lowMat(0xffcf3d, { emissive: 0x6b4504, emissiveIntensity: 0.3 }));
+    const goldChain = new THREE.Mesh(getTorusGeo(0.22, 0.04, 6, 12), lowMat(0xffcf3d, { emissive: 0x6b4504, emissiveIntensity: 0.3, tex: 'brass' }));
     goldChain.position.set(0, 1.05, 0.22);
     bodyPivot.add(goldChain);
     const hatGroup = new THREE.Group();
-    const hatBase = new THREE.Mesh(getCylGeo(0.32, 0.34, 0.32, 8), lowMat(0x5c111e));
+    const hatBase = new THREE.Mesh(getCylGeo(0.32, 0.34, 0.32, 10), lowMat(0x5c111e, { tex: 'velvet' }));
     hatBase.position.y = 0.32;
-    const hatTrim = new THREE.Mesh(getCylGeo(0.35, 0.35, 0.09, 8), lowMat(0xf2ece0));
+    const hatTrim = new THREE.Mesh(getCylGeo(0.355, 0.355, 0.1, 10), specialMat('ermineFur'));
     hatTrim.position.y = 0.2;
-    const hatGem = new THREE.Mesh(getSphereGeo(0.09, 6, 4), lowMat(0xffd24c, { emissive: 0x8f5b08, emissiveIntensity: 0.4 }));
+    const hatGem = new THREE.Mesh(getSphereGeo(0.09, 6, 4), lowMat(0xffd24c, { emissive: 0x8f5b08, emissiveIntensity: 0.4, tex: 'brass' }));
     hatGem.position.set(0, 0.32, 0.32);
     hatGroup.add(hatBase, hatTrim, hatGem);
     hatMesh = hatGroup;
-    const monocle = new THREE.Mesh(getTorusGeo(0.08, 0.018, 5, 10), lowMat(0xffd24c));
-    monocle.position.set(0.11, 0.03, 0.25);
+    const bStache = new THREE.Mesh(getBoxGeo(0.3, 0.075, 0.08), lowMat(0xd8d2c6, { tex: 'fur' }));
+    bStache.position.set(0, -0.06, 0.26);
+    head.add(bStache);
+    const monocle = new THREE.Mesh(getTorusGeo(0.08, 0.018, 5, 10), lowMat(0xffd24c, { tex: 'brass' }));
+    monocle.position.set(0.11, 0.04, 0.258);
     head.add(monocle);
-    const cane = new THREE.Mesh(getCylGeo(0.032, 0.025, 1.05, 6), lowMat(0x2e1a10));
+    const cane = new THREE.Mesh(getCylGeo(0.032, 0.025, 1.05, 6), lowMat(0x2e1a10, { tex: 'wood' }));
     cane.position.set(0, -0.45, 0.16);
-    const caneHead = new THREE.Mesh(getSphereGeo(0.08, 7, 6), lowMat(0xffcf3d));
+    const caneHead = new THREE.Mesh(getSphereGeo(0.08, 7, 6), lowMat(0xffcf3d, { tex: 'brass' }));
     caneHead.position.set(0, 0.08, 0.16);
     rightArm.add(cane, caneHead);
   } else if (guestType === 'boss') {
-    const crown = new THREE.Mesh(getCylGeo(0.3, 0.24, 0.26, 6), lowMat(0xffc933));
+    const crown = new THREE.Mesh(getCylGeo(0.3, 0.24, 0.26, 8), lowMat(0xffc933, { tex: 'brass' }));
     crown.position.y = 0.28;
     hatMesh = crown;
+    // Bajnok dús szakálla és zord szemöldöke!
+    const bossBeard = new THREE.Mesh(getBoxGeo(0.4, 0.26, 0.22), lowMat(0x4a2410, { tex: 'fur' }));
+    bossBeard.position.set(0, -0.15, 0.18);
+    head.add(bossBeard);
+    for (const [bx, rz] of [[-0.095, -0.25], [0.095, 0.25]]) {
+      const brow = new THREE.Mesh(getBoxGeo(0.13, 0.05, 0.06), lowMat(0x4a2410, { tex: 'fur' }));
+      brow.position.set(bx, 0.11, 0.255);
+      brow.rotation.z = rz;
+      head.add(brow);
+    }
 
     const tankard = createDrinkPropMesh('sor');
     tankard.scale.setScalar(1.3);
     tankard.position.set(0, -0.25, 0.25);
     rightArm.add(tankard);
   } else if (guestType === 'szurkolo') {
-    // Fociszurkoló: csíkos szurkolói sál, bojtos sapka, hasára csatolt 3D fa dob és két dobverő + dob-aura gyűrű!
     const beanie = new THREE.Group();
-    const bCap = new THREE.Mesh(getCylGeo(0.24, 0.3, 0.22, 8), lowMat(0xd62828));
+    const bCap = new THREE.Mesh(getCylGeo(0.24, 0.3, 0.22, 10), lowMat(0xd62828, { tex: 'fabric' }));
     bCap.position.y = 0.24;
-    const bBand = new THREE.Mesh(getCylGeo(0.305, 0.305, 0.08, 8), lowMat(0xf5f5f5));
+    const bBand = new THREE.Mesh(getCylGeo(0.305, 0.305, 0.08, 10), lowMat(0xf5f5f5, { tex: 'fabric' }));
     bBand.position.y = 0.16;
-    const bPom = new THREE.Mesh(getSphereGeo(0.09, 6, 5), lowMat(0x2ea043));
+    const bPom = new THREE.Mesh(getSphereGeo(0.09, 6, 5), lowMat(0x2ea043, { tex: 'fur' }));
     bPom.position.y = 0.38;
     beanie.add(bCap, bBand, bPom);
     hatMesh = beanie;
 
-    // Csíkos szurkolói sál a nyak körül
-    const scarf = new THREE.Mesh(getTorusGeo(0.28, 0.07, 5, 10), lowMat(0xd62828));
+    const scarf = new THREE.Mesh(getTorusGeo(0.28, 0.07, 5, 10), lowMat(0xd62828, { tex: 'fabric' }));
     scarf.rotation.x = Math.PI / 2;
     scarf.position.set(0, 1.24, 0.02);
     bodyPivot.add(scarf);
-    const scarfTail = new THREE.Mesh(getBoxGeo(0.14, 0.42, 0.06), lowMat(0xf5f5f5));
+    const scarfTail = new THREE.Mesh(getBoxGeo(0.14, 0.42, 0.06), lowMat(0xf5f5f5, { tex: 'fabric' }));
     scarfTail.position.set(-0.22, 1.0, 0.22);
     scarfTail.rotation.z = 0.18;
     bodyPivot.add(scarfTail);
 
-    // 3D fa szurkolói dob elöl + dobverők a két kézben!
+    // Kötélzettel festett 3D szurkolói dob + dobverők!
     const drumGroup = new THREE.Group();
     drumGroup.position.set(0, 0.84, 0.42);
-    const drumBody = new THREE.Mesh(getCylGeo(0.26, 0.26, 0.34, 10), lowMat(0x9e5b24));
-    const drumTop = new THREE.Mesh(getCylGeo(0.24, 0.24, 0.04, 10), lowMat(0xf4e8c8));
+    const drumBody = new THREE.Mesh(getCylGeo(0.26, 0.26, 0.34, 12), specialMat('drumBody'));
+    const drumTop = new THREE.Mesh(getCylGeo(0.24, 0.24, 0.04, 12), lowMat(0xf4e8c8, { tex: 'leather' }));
     drumTop.position.y = 0.18;
-    const drumRim = new THREE.Mesh(getTorusGeo(0.265, 0.03, 5, 10), lowMat(0xd4a438));
+    const drumRim = new THREE.Mesh(getTorusGeo(0.265, 0.03, 5, 12), lowMat(0xd4a438, { tex: 'brass' }));
     drumRim.rotation.x = Math.PI / 2;
     drumRim.position.y = 0.16;
     drumGroup.add(drumBody, drumTop, drumRim);
@@ -4624,10 +5425,10 @@ export function createGuestMesh(guestType) {
     root.userData.drumMesh = drumGroup;
 
     for (const arm of [leftArm, rightArm]) {
-      const stick = new THREE.Mesh(getCylGeo(0.02, 0.022, 0.42, 5), lowMat(0xe5c488));
+      const stick = new THREE.Mesh(getCylGeo(0.02, 0.022, 0.42, 5), lowMat(0xe5c488, { tex: 'wood' }));
       stick.position.set(0, -0.22, 0.24);
       stick.rotation.x = Math.PI / 2 - 0.25;
-      const tip = new THREE.Mesh(getSphereGeo(0.045, 5, 4), lowMat(0xfff5dc));
+      const tip = new THREE.Mesh(getSphereGeo(0.045, 5, 4), lowMat(0xfff5dc, { tex: 'foam' }));
       tip.position.set(0, -0.22, 0.45);
       arm.add(stick, tip);
     }
@@ -4713,29 +5514,37 @@ export function createSabotageWarningMesh() {
   return g;
 }
 
-// Barátságos 3D Törzsvendég (Kocsmáros skilltree — dumál és feltartja a többi vendéget!)
+// Barátságos 3D Törzsvendég (hímzett kocsmai mellény, vászon ing, varrott csizma, részletes arc!)
 export function createRegularPatronMesh() {
   const root = new THREE.Group();
   const bodyPivot = new THREE.Group();
   root.add(bodyPivot);
 
-  const skin = lowMat(0xf0be95);
-  const noseRed = lowMat(0xd96b5c);
-  const vestMat = lowMat(0x2f7d4b);
-  const shirtMat = lowMat(0xf2e4c4);
-  const pantsMat = lowMat(0x4a3b2c);
-  const hatMat = lowMat(0x5c3c1e);
+  const skin = lowMat(0xf0be95, { tex: 'skin' });
+  const noseRed = lowMat(0xd96b5c, { tex: 'skin' });
+  const vestMat = specialMat('outfit_regular');
+  const shirtMat = lowMat(0xf2e4c4, { tex: 'fabric' });
+  const pantsMat = lowMat(0x4a3b2c, { tex: 'fabric' });
+  const bootMat = lowMat(0x3d2210, { tex: 'leather' });
+  const hatMat = lowMat(0x5c3c1e, { tex: 'felt' });
 
   const legGeo = getBoxGeo(0.22, 0.5, 0.24);
+  const bootGeo = getBoxGeo(0.24, 0.16, 0.28);
   const leftLeg = new THREE.Mesh(legGeo, pantsMat);
   leftLeg.position.set(-0.15, 0.25, 0);
+  const lB = new THREE.Mesh(bootGeo, bootMat);
+  lB.position.set(0, -0.18, 0.025);
+  leftLeg.add(lB);
   bodyPivot.add(leftLeg);
   const rightLeg = new THREE.Mesh(legGeo, pantsMat);
   rightLeg.position.set(0.15, 0.25, 0);
+  const rB = new THREE.Mesh(bootGeo, bootMat);
+  rB.position.set(0, -0.18, 0.025);
+  rightLeg.add(rB);
   bodyPivot.add(rightLeg);
 
-  // Kerek kis sörhas + zöld mellény
-  const torso = new THREE.Mesh(getCylGeo(0.36, 0.42, 0.78, 8), vestMat);
+  // Kerek kis sörhas + hímzett zöld mellény
+  const torso = new THREE.Mesh(getCylGeo(0.36, 0.42, 0.78, 10), vestMat);
   torso.position.y = 0.88;
   torso.castShadow = true;
   bodyPivot.add(torso);
@@ -4744,48 +5553,59 @@ export function createRegularPatronMesh() {
   shirtFront.position.set(0, 0.9, 0.35);
   bodyPivot.add(shirtFront);
 
-  const armGeo = getBoxGeo(0.18, 0.52, 0.18);
+  const armGeo = getBoxGeo(0.18, 0.42, 0.18);
+  const handGeo = getBoxGeo(0.15, 0.14, 0.15);
   const leftArm = new THREE.Mesh(armGeo, shirtMat);
-  leftArm.position.set(-0.44, 0.98, 0);
+  leftArm.position.set(-0.44, 1.0, 0);
+  const lh = new THREE.Mesh(handGeo, skin);
+  lh.position.set(0, -0.25, 0);
+  leftArm.add(lh);
   bodyPivot.add(leftArm);
 
   const rightArm = new THREE.Mesh(armGeo, shirtMat);
-  rightArm.position.set(0.44, 0.98, 0);
+  rightArm.position.set(0.44, 1.0, 0);
+  const rh = new THREE.Mesh(handGeo, skin);
+  rh.position.set(0, -0.25, 0);
+  rightArm.add(rh);
   bodyPivot.add(rightArm);
 
   const mug = createDrinkPropMesh('sor');
   mug.position.set(0, -0.26, 0.24);
   rightArm.add(mug);
 
-  // Fej (pirosas orr, ősz bajusz, tollas kocsmai kalap)
+  // Fej (pirosas orr, bozontos ősz bajusz, fülek, kifejező szemek, tollas kalap)
   const head = new THREE.Group();
   head.position.set(0, 1.48, 0);
   const skull = new THREE.Mesh(getDodecaGeo(0.27), skin);
   skull.castShadow = true;
   head.add(skull);
 
-  const nose = new THREE.Mesh(getSphereGeo(0.065, 6, 5), noseRed);
+  const nose = new THREE.Mesh(getSphereGeo(0.068, 6, 5), noseRed);
   nose.position.set(0, 0.0, 0.27);
   head.add(nose);
 
-  const stache = new THREE.Mesh(getBoxGeo(0.32, 0.08, 0.1), lowMat(0xd6cfc2));
+  const stache = new THREE.Mesh(getBoxGeo(0.34, 0.09, 0.1), lowMat(0xd6cfc2, { tex: 'fur' }));
   stache.position.set(0, -0.07, 0.25);
   head.add(stache);
 
-  const eyeMat = lowMat(0x1f1914);
-  for (const ex of [-0.09, 0.09]) {
-    const eye = new THREE.Mesh(getBoxGeo(0.05, 0.05, 0.05), eyeMat);
-    eye.position.set(ex, 0.06, 0.24);
+  const scleraMat = lowMat(0xfdfbf5, { tex: 'none' });
+  const eyeMat = lowMat(0x1f1914, { tex: 'none' });
+  for (const ex of [-0.095, 0.095]) {
+    const sc = new THREE.Mesh(getBoxGeo(0.072, 0.062, 0.04), scleraMat);
+    sc.position.set(ex, 0.06, 0.235);
+    head.add(sc);
+    const eye = new THREE.Mesh(getBoxGeo(0.042, 0.044, 0.05), eyeMat);
+    eye.position.set(ex, 0.06, 0.248);
     head.add(eye);
   }
 
-  const brim = new THREE.Mesh(getCylGeo(0.38, 0.4, 0.06, 8), hatMat);
+  const brim = new THREE.Mesh(getCylGeo(0.38, 0.4, 0.06, 10), hatMat);
   brim.position.y = 0.21;
   head.add(brim);
-  const crown = new THREE.Mesh(getCylGeo(0.22, 0.27, 0.22, 7), hatMat);
+  const crown = new THREE.Mesh(getCylGeo(0.22, 0.27, 0.22, 8), hatMat);
   crown.position.y = 0.34;
   head.add(crown);
-  const feather = new THREE.Mesh(getConeGeo(0.055, 0.3, 5), lowMat(0xf5c842));
+  const feather = new THREE.Mesh(getConeGeo(0.055, 0.3, 5), lowMat(0xf5c842, { tex: 'fur' }));
   feather.position.set(0.22, 0.42, 0);
   feather.rotation.z = -0.5;
   head.add(feather);
@@ -4824,15 +5644,15 @@ export function createRegularPatronMesh() {
   return root;
 }
 
-// Óriáshordó
+// Óriáshordó (dongázott tölgy + kalapált vas abroncsok!)
 export function createGiantBarrelMesh() {
   const g = new THREE.Group();
   const roller = new THREE.Group();
   roller.position.y = 0.92;
   g.add(roller);
 
-  const wood = lowMat(0x7c4820);
-  const iron = lowMat(0x2f3138);
+  const wood = lowMat(0x885024, { tex: 'barrel' });
+  const iron = lowMat(0x3a3e47, { tex: 'metal' });
 
   const body = new THREE.Mesh(getCylGeo(0.86, 0.86, 1.55, 10), wood);
   body.rotation.z = Math.PI / 2;
@@ -4851,22 +5671,25 @@ export function createGiantBarrelMesh() {
   return g;
 }
 
-// Játszható 3D Kocsmáros karakter (kötényben, söröstálcával, lábánál arany iránytű-gyűrűvel!)
+// Játszható 3D Kocsmáros karakter (varrott bőrkötény törlőruhával, vászon ing, részletes arc és fa söröstálca!)
 export function createInnkeeperMesh() {
   const root = new THREE.Group();
   const bodyPivot = new THREE.Group();
   root.add(bodyPivot);
 
-  const skin = lowMat(0xebb588);
-  const shirt = lowMat(0xf0e4cc);
-  const apronMat = lowMat(0x6e3f1f);
-  const apronDark = lowMat(0x472611);
-  const pantsMat = lowMat(0x364457);
-  const bootMat = lowMat(0x4a2a14);
-  const beardMat = lowMat(0x5b4638);
-  const brass = lowMat(0xe5b242);
+  const skin = lowMat(0xebb588, { tex: 'skin' });
+  const rosyMat = lowMat(0xe08972, { tex: 'skin' });
+  const shirt = lowMat(0xf0e4cc, { tex: 'fabric' });
+  const apronMat = specialMat('innkeeperApron');
+  const apronStrapMat = lowMat(0x522e16, { tex: 'leather' });
+  const apronDark = lowMat(0x472611, { tex: 'leather' });
+  const pantsMat = lowMat(0x364457, { tex: 'fabric' });
+  const bootMat = lowMat(0x4a2a14, { tex: 'leather' });
+  const beardMat = lowMat(0x5b4638, { tex: 'fur' });
+  const trayWood = lowMat(0x7c4a24, { tex: 'wood' });
+  const brass = lowMat(0xe5b242, { tex: 'brass' });
 
-  // Lábak + csizmák
+  // Lábak + varrott bőrcsizmák
   const legGeo = getBoxGeo(0.24, 0.52, 0.26);
   const leftLeg = new THREE.Mesh(legGeo, pantsMat);
   leftLeg.position.set(-0.17, 0.3, 0);
@@ -4882,7 +5705,7 @@ export function createInnkeeperMesh() {
   rightBoot.position.set(0, -0.18, 0.03);
   rightLeg.add(rightBoot);
 
-  // Zömök felsőtest (krémszínű ing + barna bőr kocsmároskötény + réz övcsat)
+  // Zömök felsőtest (szőtt vászon ing + varrott bőr kocsmároskötény vállpánttal + kalapált réz övcsat)
   const torso = new THREE.Mesh(getBoxGeo(0.76, 0.78, 0.48), shirt);
   torso.position.y = 0.94;
   torso.castShadow = true;
@@ -4892,6 +5715,16 @@ export function createInnkeeperMesh() {
   apronFront.position.set(0, 0.84, 0.24);
   bodyPivot.add(apronFront);
 
+  // Bőr köténypántok a vállakon + réz csatok
+  for (const sx of [-0.21, 0.21]) {
+    const strap = new THREE.Mesh(getBoxGeo(0.11, 0.32, 0.52), apronStrapMat);
+    strap.position.set(sx, 1.24, 0.02);
+    bodyPivot.add(strap);
+    const rivet = new THREE.Mesh(getBoxGeo(0.09, 0.09, 0.06), brass);
+    rivet.position.set(sx, 1.18, 0.28);
+    bodyPivot.add(rivet);
+  }
+
   const belt = new THREE.Mesh(getBoxGeo(0.8, 0.12, 0.54), apronDark);
   belt.position.set(0, 0.68, 0);
   bodyPivot.add(belt);
@@ -4900,7 +5733,7 @@ export function createInnkeeperMesh() {
   buckle.position.set(0, 0.68, 0.28);
   bodyPivot.add(buckle);
 
-  // Bal kar (felgyűrt ujjú izmos alkar)
+  // Bal kar (felgyűrt ujjú izmos alkar + bőr csuklópánt)
   const leftArm = new THREE.Group();
   leftArm.position.set(-0.48, 1.2, 0);
   const lSleeve = new THREE.Mesh(getBoxGeo(0.22, 0.28, 0.24), shirt);
@@ -4909,9 +5742,12 @@ export function createInnkeeperMesh() {
   const lFore = new THREE.Mesh(getBoxGeo(0.19, 0.36, 0.2), skin);
   lFore.position.y = -0.36;
   leftArm.add(lFore);
+  const lCuff = new THREE.Mesh(getBoxGeo(0.21, 0.08, 0.22), apronDark);
+  lCuff.position.y = -0.44;
+  leftArm.add(lCuff);
   bodyPivot.add(leftArm);
 
-  // Jobb kar + fatálca habzó söröskorsóval!
+  // Jobb kar + tölgyfa tálca dongázott habzó söröskorsóval!
   const rightArm = new THREE.Group();
   rightArm.position.set(0.48, 1.2, 0);
   const rSleeve = new THREE.Mesh(getBoxGeo(0.22, 0.28, 0.24), shirt);
@@ -4922,7 +5758,7 @@ export function createInnkeeperMesh() {
   rFore.rotation.x = -0.6;
   rightArm.add(rFore);
 
-  const tray = new THREE.Mesh(getCylGeo(0.32, 0.28, 0.05, 10), apronMat);
+  const tray = new THREE.Mesh(getCylGeo(0.32, 0.28, 0.05, 12), trayWood);
   tray.position.set(0.05, -0.38, 0.36);
   rightArm.add(tray);
 
@@ -4931,27 +5767,41 @@ export function createInnkeeperMesh() {
   rightArm.add(mug);
   bodyPivot.add(rightArm);
 
-  // Fej (kopasz fejtető + dús barna-ősz szakáll + szemöldökök)
+  // Részletes Kocsmáros fej (fülek, pirosas orr, dús szőrmés barna-ősz szakáll, kifejező szemek, szemöldök!)
   const head = new THREE.Group();
   head.position.set(0, 1.56, 0);
   const skull = new THREE.Mesh(getDodecaGeo(0.3), skin);
   skull.castShadow = true;
   head.add(skull);
 
-  const beard = new THREE.Mesh(getBoxGeo(0.42, 0.28, 0.28), beardMat);
+  const nose = new THREE.Mesh(getSphereGeo(0.064, 6, 5), rosyMat);
+  nose.position.set(0, 0.01, 0.29);
+  head.add(nose);
+
+  for (const ex of [-0.29, 0.29]) {
+    const ear = new THREE.Mesh(getSphereGeo(0.072, 5, 4), skin);
+    ear.position.set(ex, 0.02, 0);
+    head.add(ear);
+  }
+
+  const beard = new THREE.Mesh(getBoxGeo(0.44, 0.3, 0.28), beardMat);
   beard.position.set(0, -0.15, 0.14);
   head.add(beard);
-  const stache = new THREE.Mesh(getBoxGeo(0.32, 0.08, 0.1), beardMat);
-  stache.position.set(0, -0.04, 0.28);
+  const stache = new THREE.Mesh(getBoxGeo(0.34, 0.09, 0.11), beardMat);
+  stache.position.set(0, -0.04, 0.285);
   head.add(stache);
 
-  const eyeMat = lowMat(0x1e1612);
-  for (const ex of [-0.1, 0.1]) {
-    const eye = new THREE.Mesh(getBoxGeo(0.055, 0.055, 0.055), eyeMat);
-    eye.position.set(ex, 0.05, 0.27);
+  const scleraMat = lowMat(0xfdfbf5, { tex: 'none' });
+  const eyeMat = lowMat(0x1e1612, { tex: 'none' });
+  for (const ex of [-0.105, 0.105]) {
+    const sc = new THREE.Mesh(getBoxGeo(0.08, 0.07, 0.04), scleraMat);
+    sc.position.set(ex, 0.055, 0.262);
+    head.add(sc);
+    const eye = new THREE.Mesh(getBoxGeo(0.048, 0.05, 0.055), eyeMat);
+    eye.position.set(ex, 0.055, 0.275);
     head.add(eye);
-    const brow = new THREE.Mesh(getBoxGeo(0.11, 0.04, 0.06), beardMat);
-    brow.position.set(ex, 0.11, 0.27);
+    const brow = new THREE.Mesh(getBoxGeo(0.12, 0.045, 0.065), beardMat);
+    brow.position.set(ex, 0.12, 0.272);
     head.add(brow);
   }
   bodyPivot.add(head);

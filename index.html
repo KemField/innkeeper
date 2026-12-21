@@ -530,12 +530,6 @@
             <strong id="handbook-hirnev-val">0</strong>
           </div>
         </div>
-        <div id="handbook-xp-banner" class="handbook-xp-banner locked">
-          🔒 Tapasztalatot csak Új kocsma nyitásakor költhetsz el!
-        </div>
-        <button id="btn-handbook-start-tavern" class="iron-btn primary-btn hidden">
-          Tovább a Világtérképre (Helyszín választás) ▶
-        </button>
       </div>
 
       <div class="handbook-body-split">
@@ -588,6 +582,12 @@
         <aside id="handbook-detail-bar" class="st-side-inspector hb-side-inspector">
           <div class="si-empty">Válassz egy fejezet-képességet a könyvből!</div>
         </aside>
+      </div>
+
+      <div class="handbook-bottom-actions">
+        <button id="btn-handbook-start-tavern" class="iron-btn primary-btn hb-start-corner-btn hidden">
+          Új kocsma nyitása ▶
+        </button>
       </div>
     </div>
   </div>
@@ -948,6 +948,41 @@
       <div class="menu-actions">
         <button id="btn-bankrupt-restart" class="iron-btn primary-btn large-btn">Tapasztalat elköltése &amp; Világtérkép (1. NAP)</button>
         <button id="btn-bankrupt-menu" class="iron-btn large-btn">Vissza a főmenübe</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TUTORIAL ÖRÖKSÉG SZINEMATIC (ÁTSKIPPELHETŐ 4 JELENETES TÖRTÉNET: MEGÖREGEDÉS → ELMÚLÁS → HAGYATÉK A GYEREKNEK + 5 XP) -->
+  <div id="legacy-cinematic-modal" class="modal-backdrop cinematic-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cinematic-title">
+    <div class="cinematic-shell">
+      <div class="cinematic-topbar">
+        <span id="cinematic-chapter" class="cinematic-chapter-pill">I. FEJEZET • AZ ÉVEK MÚLÁSA</span>
+        <button id="btn-cinematic-skip" class="cinematic-skip-btn" title="Jelenet átugrása (ESC)">Átugrás ⏭</button>
+      </div>
+
+      <div id="cinematic-stage" class="cinematic-stage">
+        <div id="cinematic-art" class="cinematic-art"></div>
+        <div class="cinematic-vignette" aria-hidden="true"></div>
+      </div>
+
+      <div class="cinematic-caption-box">
+        <h2 id="cinematic-title" class="cinematic-title">Az öreg kocsmáros elfáradt…</h2>
+        <p id="cinematic-text" class="cinematic-text"></p>
+        <div id="cinematic-choices" class="cinematic-choices hidden"></div>
+
+        <div class="cinematic-footer">
+          <div id="cinematic-dots" class="cinematic-dots" aria-hidden="true">
+            <span class="cinematic-dot active"></span>
+            <span class="cinematic-dot"></span>
+            <span class="cinematic-dot"></span>
+            <span class="cinematic-dot"></span>
+          </div>
+          <div class="cinematic-hint">Szóköz: Tovább • ESC: Átugrás</div>
+          <div class="cinematic-footer-actions">
+            <button id="btn-cinematic-handbook" class="iron-btn xp-btn cinematic-sec-btn hidden">📖 Kézikönyv</button>
+            <button id="btn-cinematic-next" class="iron-btn primary-btn cinematic-next-btn">Tovább ➔</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
